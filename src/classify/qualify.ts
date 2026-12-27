@@ -42,7 +42,8 @@ const CUES: [Cue, RegExp][] = [
   ['not required', /\b(?:not|isn['’]t|no longer)\s+(?:strictly\s+|necessarily\s+)?(?:be\s+)?(?:required|necessary|mandatory|needed)\b|\bdoes\s+not\s+require\b|\bwithout\s+(?:an?\s+)?(?=pharm)/gi],
   ['preferred', /\b(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|preferable|preferably|prefers?)\b|\bpreference\b|\b(?:a|an|is)\s+(?:big\s+|strong\s+|definite\s+|huge\s+)?(?:plus|bonus|asset|advantage)\b|\bnice\s+to\s+have\b|\bideally\b|\badvantageous\b|\bbeneficial\b/gi],
   ['accepted', /\b(?:accepted|acceptable|considered|in\s+lieu\s+of|qualif(?:y|ies)|open\s+to(?=\s+(?:candidates\s+with\s+an?\s+)?pharm))\b/gi],
-  ['required', /\b(?:required|requires?|requirement|mandatory|must)\b|\b(?:seeking|looking\s+for|hiring)\b/gi],
+  // "You have a PharmD and an active license" describes who the employer wants. "If you have a PharmD" does not.
+  ['required', /\b(?:required|requires?|requirement|mandatory|must)\b|\b(?:seeking|looking\s+for|hiring)\b|(?<!\bif\s)\byou\s+(?:have|hold|possess)\b|\byou['’]ve\s+got\b/gi],
 ];
 
 interface FoundCue {
@@ -222,10 +223,28 @@ export interface LicenseFinding extends Finding<LicenseStatus> {
 const AFTER_HIRE = /\bwithin\s+(?:\w+\s+){1,3}(?:days?|weeks?|months?|years?)\b|\b(?:ability|able|willing(?:ness)?|eligible|eligibility)\s+(?:to\s+(?:obtain|become|acquire|get|apply)|for\s+licen)|\blicen[sc]e[- ]eligible\b|\bobtain\w*\s+(?:\w+\s+){0,6}licen[sc]|\bafter\s+(?:hire|start)/i;
 const AT_HIRE = /\b(?:active|current|valid|unrestricted|existing|good standing|at (?:the )?time of (?:hire|application)|upon hire|prior to (?:hire|start)|at hire)\b|\bmust\s+(?:have|hold|possess|be|maintain)\b/i;
 
+/** Under "Licensure / Certification / Registration": "Pharmacist obtained prior to hire date." The line names the license, the heading says that it is one. */
+const CREDENTIAL_HEADING = /licen[sc]|certif|registr|credential/i;
+const CREDENTIAL_LINE = /^\W*(?:(?:registered|licensed|clinical|staff)\s+)?pharmacist\b(?!\s*(?:tech|intern|assist))[^.;,]{0,30}?(?:\s+(?:obtained|credentialed|(?:is\s+)?required)\b|\s*$)/i;
+/** "Must hold at least one active license in the following states: IL, IN, WI." Another sentence says that it is the pharmacist license. */
+const LICENSE_LIST = /\b(?:hold|have|possess|maintain|requires?|required)\b[^.;]{0,60}\blicen[sc](?:e|es|ure)\b[^.;]{0,20}\b(?:in|from)\b[^.;]{0,40}\bstates?\b/i;
+
 export function readLicense(segments: Segment[]): LicenseFinding[] {
   const findings: LicenseFinding[] = [];
+  const named = segments.some((segment) => segment.section !== 'boilerplate' && new RegExp(LICENSE, 'i').test(segment.text));
   segments.forEach((segment, index) => {
-    if (segment.section === 'boilerplate' || !new RegExp(LICENSE, 'i').test(segment.text)) return;
+    if (segment.section === 'boilerplate') return;
+    if (!new RegExp(LICENSE, 'i').test(segment.text)) {
+      const states = statesIn(segment.text);
+      const listed = named && inQualifications(segment) && states.length > 0 && LICENSE_LIST.test(segment.text) && !/\b(?:nurs|driver|technician|insurance|physician|medical)\w*/i.test(segment.text);
+      const credential = segment.heading !== null && CREDENTIAL_HEADING.test(segment.heading) && CREDENTIAL_LINE.test(segment.text) && segment.text !== segment.heading;
+      if (listed || credential) {
+        const timing: LicenseTiming = AFTER_HIRE.test(segment.text) ? 'after hire' : AT_HIRE.test(segment.text) ? 'at hire' : 'not stated';
+        const status: LicenseStatus = segment.section === 'preferred' || /\bprefer/i.test(segment.text) ? 'Preferred' : 'Required';
+        findings.push({ status, segment, sure: true, explicit: false, scope: listed ? 'listed states' : 'not stated', states: listed ? states : [], timing, reason: status === 'Required' ? 'The posting requires a pharmacist license' : 'The posting prefers a pharmacist license' });
+      }
+      return;
+    }
     const clauses = clausesOf(segment.text);
     clauses.forEach((clause, position) => {
       for (const mention of mentionsOf(clause, LICENSE)) {

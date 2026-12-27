@@ -32,7 +32,8 @@ export interface Pay {
   text: string;
 }
 
-const AMOUNT = String.raw`\$?\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s?([kK])?`;
+/** Some postings leave a stray dot, as in "$99,000. - $115,000". */
+const AMOUNT = String.raw`\$?\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\.?\s?([kK])?`;
 const RANGE = new RegExp(String.raw`${AMOUNT}\s*(?:usd|per\s+hour|\/\s?(?:hr|hour|yr|year))?\s*(?:[-–—]\s*to|-|–|—|to|and)\s*${AMOUNT}`, 'gi');
 /** "$153,000 - $246,400" on a line of its own. */
 const ONLY_A_RANGE = new RegExp(String.raw`^\s*\$${AMOUNT.slice(3)}\s*(?:-|–|—|to)\s*${AMOUNT}\s*$`, 'i');
@@ -94,14 +95,14 @@ export function readTravel(segments: Segment[]): Travel | null {
     }
     // "Travel Requirement:" with nothing after it is only a heading.
     if (/^\W*travel(?:\s+[a-z]+){0,3}\s*:?\s*$/i.test(segment.text)) continue;
-    if (/\btravel\s+(?:reimburse\w*|insurance|benefits?|expenses?|assistance|discounts?|industry|arrangements?|agency|allowance|distance|pass(?:es)?)\b|\btravell?ers?\b/i.test(segment.text)) continue;
+    if (/\btravel\s+(?:reimburse\w*|insurance|benefits?|expenses?|assistance|support|stipends?|coverage|discounts?|industry|arrangements?|agency|allowance|distance|pass(?:es)?)\b|\btravell?ers?\b/i.test(segment.text)) continue;
     // A checklist of physical demands: "Travel regularly from the office to various work sites: Rarely".
     if (/\bfrom\s+(?:the\s+)?office\s+to\s+(?:various|other)\b|\bsite[- ]to[- ]site\b/i.test(segment.text)) continue;
     const after = under ? /(\d{1,3})\s?%/.exec(segment.text) : /\btravel\w*\b[^.;]{0,90}?(\d{1,3})\s?%/i.exec(segment.text) ?? /(\d{1,3})\s?%[^.;%]{0,40}\btravel/i.exec(segment.text);
     // "20% to 30%", and "at least 30% and as high as 50% during busy periods".
     const span = /(\d{1,3})\s?%?\s?(?:-|–|to|(?:and|but|or)\s+(?:as\s+(?:high|much)\s+as|up\s+to))\s?(\d{1,3})\s?%/.exec(segment.text);
     const maxPercent = span ? Number(span[2]) : after ? Number(after[1]) : null;
-    if (!best || (best.maxPercent === null && maxPercent !== null)) best = { text: clip(segment.text, HOW_MUCH_TRAVEL.test(segment.text) ? HOW_MUCH_TRAVEL : /\btravel\w*/i, /\d{1,3}\s?%/).text, maxPercent };
+    if (!best || (best.maxPercent === null && maxPercent !== null)) best = { text: clip(segment.text, HOW_MUCH_TRAVEL.test(segment.text) ? HOW_MUCH_TRAVEL : /\btravel\w*/i, span ? new RegExp(span[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : /\d{1,3}\s?%/).text, maxPercent };
   }
   return best;
 }
@@ -125,10 +126,13 @@ const ZONES: Record<string, string> = { E: 'Eastern', C: 'Central', M: 'Mountain
 const zonesIn = (text: string): string[] =>
   [...new Set([...text.matchAll(NAMES_A_ZONE), ...text.matchAll(/\b(?:[ECMP][SD]?T|GMT)\b/g)].sort((a, b) => a.index - b.index).map((match) => ZONES[match[0][0]!.toUpperCase()]!))];
 
+/** "Ability to work well across cultures and time zones" sets no hours. */
+const ACROSS_ZONES = /\bacross\s+(?:[\w,]+\s+){0,4}time\s+zones\b/i;
+
 /** Working hours tied to a clock or a time zone: what the employer demands first, then what it would like. */
 export function readHours(segments: Segment[]): Hours[] {
   const all = segments
-    .filter(({ section, text }) => section !== 'boilerplate' && (ZONE_NAME.test(text) || ZONE_CODE.test(text)) && !/\b(?:multiple|various|different|across)\s+(?:\w+\s+)?time\s+zones\b|deadline|clos(?:es|ing)\s+(?:date|on|at)/i.test(text))
+    .filter(({ section, text }) => section !== 'boilerplate' && (ZONE_NAME.test(text) || ZONE_CODE.test(text)) && !/\b(?:multiple|various|different|across)\s+(?:\w+\s+)?time\s+zones\b|deadline|clos(?:es|ing)\s+(?:date|on|at)/i.test(text) && !(ACROSS_ZONES.test(text) && zonesIn(text).length === 0))
     .map(({ text }): Hours => ({
       text: clip(text.replace(/^\W+|[\s*]+$/g, ''), ZONE_CODE.test(text) ? ZONE_CODE : ZONE_NAME, /\d{1,2}(?::\d{2})?\s?[ap]\.?m/i).text,
       zones: zonesIn(text),
