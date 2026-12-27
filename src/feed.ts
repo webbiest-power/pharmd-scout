@@ -2,7 +2,7 @@ import type { Classification, View } from './classify/index.ts';
 import { config } from './config.ts';
 import { addDays, localDate } from './dates.ts';
 import { all, one, parseJson, type DB, type Row } from './db.ts';
-import { scanIsAlive } from './scan.ts';
+import { INTERRUPTED, scanIsAlive } from './scan.ts';
 
 /** One job as the app and the API show it. Missing facts stay null so the screen can say "Not stated". */
 export interface JobCard {
@@ -116,8 +116,9 @@ export function sourceStatus(db: DB): Row[] {
        r.started_at, r.finished_at, r.reported_total, r.listed, r.skipped_old, r.skipped_non_us, r.details_fetched, r.details_reused, r.details_failed, r.details_deferred,
        r.matched, r.in_review, r.new_postings, r.closed_postings, r.link_retries, r.requests, r.coverage_note, (SELECT trigger FROM scans WHERE id = r.scan_id) AS trigger
      FROM sources s JOIN employers e ON e.id = s.employer_id
-     LEFT JOIN source_scans r ON r.id = (SELECT id FROM source_scans WHERE source_id = s.id AND finished_at IS NOT NULL ORDER BY id DESC LIMIT 1)
+     LEFT JOIN source_scans r ON r.id = (SELECT id FROM source_scans WHERE source_id = s.id AND finished_at IS NOT NULL AND COALESCE(error, '') <> ? ORDER BY id DESC LIMIT 1)
      ORDER BY e.name COLLATE NOCASE, s.id`,
+    INTERRUPTED,
   );
 }
 

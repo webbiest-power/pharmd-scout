@@ -42,6 +42,9 @@ export class ScanBusy extends Error {}
 /** A running scan leaves a sign of life every minute. After this long without one it has stopped, and another may start. */
 const SILENT_MINUTES = 15;
 const OLD_IN_A_ROW = 40;
+/** A link tested less than this long ago, for example by the scan this one continues, is not tested again right away. */
+const LINK_HOURS = 2;
+export const INTERRUPTED = 'The scan was interrupted';
 /** Employers read side by side. Each one's own site still gets one request at a time. */
 const SIDE_BY_SIDE = 8;
 /** What the employer's own search is asked for in the first look. It decides what is read first, never what is left out. */
@@ -79,7 +82,7 @@ export function scanIsAlive(db: DB, now: Date): boolean {
 /** Marks whatever is running as cut off, so the next scan can continue at once. */
 export function cutOff(db: DB, at: string): void {
   run(db, "UPDATE scans SET status = 'interrupted', finished_at = ? WHERE status = 'running'", at);
-  run(db, "UPDATE source_scans SET status = 'failed', error = 'The scan was interrupted', finished_at = ? WHERE status = 'running'", at);
+  run(db, "UPDATE source_scans SET status = 'failed', error = ?, finished_at = ? WHERE status = 'running'", INTERRUPTED, at);
 }
 
 /** When the scan that was cut off began, also across several cuts. Null when the last scan finished or is too old to build on. */
@@ -138,6 +141,8 @@ async function readSources(db: DB, scanId: number, since: string | null, options
     results.push(result);
     log(`${row.id}: ${result.status}, ${result.matched} matches. ${result.note}`);
   };
+
+  if (!options.linksOnly && options.trigger !== 'capture') await freshen(db, scanId, wanted, runOf, ready);
 
   // Reading every description takes an hour or more the first time. So first come the sources that answer in one
   // request, and the postings each employer's own search finds for pharmacy words. Matches show within minutes.
@@ -521,8 +526,21 @@ async function reclassifyStale(db: DB, source: SourceConfig, options: Ready): Pr
   for (const row of stale) await classifyPosting(db, row.id, options);
 }
 
+/**
+ * What people can already see comes first. Shown and unclear jobs are judged by the newest rules, and their links are
+ * tested. A long scan can be cut off before an employer's turn comes, and its jobs would stay online untested.
+ */
+async function freshen(db: DB, scanId: number, sources: Row[], runOf: (row: Row) => SourceRun, options: Ready): Promise<void> {
+  const old = all(db, "SELECT p.id FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE c.decision IN ('publish', 'review') AND c.version <> ? AND p.closed_at IS NULL", RULES_VERSION);
+  for (const row of old) await classifyPosting(db, row.id, options);
+  const before = new Date(options.now().getTime() - LINK_HOURS * 3_600_000).toISOString();
+  const waiting = new Set(all(db, "SELECT DISTINCT p.source_id FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE c.decision = 'publish' AND p.closed_at IS NULL AND (p.last_verified_at IS NULL OR p.last_verified_at < ?)", before).map((row) => row.source_id));
+  await sideBySide(sources.filter((row) => waiting.has(row.id)), (row) => checkLinks(db, scanId, runOf(row), options, before));
+  if (old.length > 0 || waiting.size > 0) options.log(`Jobs already shown were checked first: ${old.length} judged by newer rules, links tested at ${waiting.size} career sites.`);
+}
+
 /** Opens every publishable posting again. Only links confirmed open in this pass stay in the feed. */
-async function checkLinks(db: DB, scanId: number, current: SourceRun, options: Ready): Promise<void> {
+async function checkLinks(db: DB, scanId: number, current: SourceRun, options: Ready, before: string | null = null): Promise<void> {
   const { context, connector, tally, checked } = current;
   const cutoff = addDays(context.today, -context.windowDays);
   const rows = all(
@@ -530,8 +548,9 @@ async function checkLinks(db: DB, scanId: number, current: SourceRun, options: R
     `SELECT p.id, p.requisition_id, p.title, p.url, p.link_state, (SELECT key FROM listings l WHERE l.posting_id = p.id AND l.url = p.url ORDER BY last_seen_at DESC LIMIT 1) AS listing_key
      FROM postings p JOIN classifications c ON c.posting_id = p.id
      WHERE p.source_id = ? AND c.decision = 'publish' AND p.closed_at IS NULL AND (p.posted_on IS NULL OR p.posted_on >= ?) ${options.linksOnly ? "AND p.link_state IN ('retry', 'unchecked')" : ''}
+       AND (? IS NULL OR p.last_verified_at IS NULL OR p.last_verified_at < ?)
      ORDER BY p.id`,
-    context.source.id, cutoff,
+    context.source.id, cutoff, before, before,
   );
   for (const row of rows) {
     if (checked.has(row.id)) continue;

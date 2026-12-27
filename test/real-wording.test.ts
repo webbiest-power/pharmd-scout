@@ -239,6 +239,9 @@ describe('facts that were wrong or missing on live cards', () => {
     const card = await read('# Licensure / Certification / Registration\nRequired Credential(s):\n- Pharmacist obtained prior to hire date or job transfer date. Active and unrestricted license required.\n# Education\n- Master’s degree or Doctorate of Pharmacy preferred.', director);
     assert.deepEqual([card.license.status, card.degree.status, card.views.includes('pharmacist')], ['Required', 'Preferred', true]);
     assert.equal((await read('# Licensure / Certification / Registration\n- Pharmacy Technician obtained within 90 days of hire.', director)).license.status, 'Not stated');
+    // On its own, "pharmacy license" can be the store's. Under this heading it is the applicant's.
+    assert.equal((await read('# LICENSES and CERTIFICATIONS\n- Pharmacy license', { title: 'Senior Pharmacist' })).license.status, 'Required');
+    assert.notEqual((await read('# About us\n- Our pharmacy license covers 50 states.', director)).license.status, 'Required');
   });
   test('a list of states in a sentence that only says license', async () => {
     const { license } = await read('# Qualifications\n- Active pharmacy license(s) in state of residence as well as state of original licensure.\n- Must hold at least one active license in the following states - IL, IN, WI, NE, SD, ND, IA, MI, MO, or MT.', { title: 'PRN Pharmacist, Remote' });

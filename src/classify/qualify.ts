@@ -260,7 +260,8 @@ export function readLicense(segments: Segment[]): LicenseFinding[] {
           previous: clauses[position - 1] ?? '',
         });
         // "pharmacy license" can mean the store's own license, so it needs a personal cue.
-        const facility = /^pharmacy\s+licen/i.test(phrase) && !/\b(?:active|current|valid|unrestricted|must|hold|possess|state)\b/i.test(clause);
+        // Under "Licenses and certifications" it is the applicant's.
+        const facility = /^pharmacy\s+licen/i.test(phrase) && !/\b(?:active|current|valid|unrestricted|must|hold|possess|state)\b/i.test(clause) && !CREDENTIAL_HEADING.test(segment.heading ?? '');
         const states = statesIn(segment.text);
         const scope: LicenseScope = /\bstate\s+(?:of\s+(?:residence|residency|domicile)|(?:in\s+which|where)\s+(?:you|they|the\s+\w+)\s+(?:live|reside))|\b(?:resident|home)\s+state\b/i.test(segment.text)
           ? 'state of residence'
