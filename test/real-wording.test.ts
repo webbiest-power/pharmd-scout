@@ -241,6 +241,7 @@ describe('facts that were wrong or missing on live cards', () => {
     assert.equal((await read('# Licensure / Certification / Registration\n- Pharmacy Technician obtained within 90 days of hire.', director)).license.status, 'Not stated');
     // On its own, "pharmacy license" can be the store's. Under this heading it is the applicant's.
     assert.equal((await read('# LICENSES and CERTIFICATIONS\n- Pharmacy license', { title: 'Senior Pharmacist' })).license.status, 'Required');
+    assert.equal((await read('# Required\n- Pharmacy license', { title: 'Senior Pharmacist (Hybrid/Remote)' })).license.status, 'Required');
     assert.notEqual((await read('# About us\n- Our pharmacy license covers 50 states.', director)).license.status, 'Required');
   });
   test('a list of states in a sentence that only says license', async () => {

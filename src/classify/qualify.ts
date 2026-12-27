@@ -229,7 +229,7 @@ const CREDENTIAL_LINE = /^\W*(?:(?:registered|licensed|clinical|staff)\s+)?pharm
 /** "Must hold at least one active license in the following states: IL, IN, WI." Another sentence says that it is the pharmacist license. */
 const LICENSE_LIST = /\b(?:hold|have|possess|maintain|requires?|required)\b[^.;]{0,60}\blicen[sc](?:e|es|ure)\b[^.;]{0,20}\b(?:in|from)\b[^.;]{0,40}\bstates?\b/i;
 
-export function readLicense(segments: Segment[]): LicenseFinding[] {
+export function readLicense(segments: Segment[], forPharmacist = false): LicenseFinding[] {
   const findings: LicenseFinding[] = [];
   const named = segments.some((segment) => segment.section !== 'boilerplate' && new RegExp(LICENSE, 'i').test(segment.text));
   segments.forEach((segment, index) => {
@@ -260,8 +260,9 @@ export function readLicense(segments: Segment[]): LicenseFinding[] {
           previous: clauses[position - 1] ?? '',
         });
         // "pharmacy license" can mean the store's own license, so it needs a personal cue.
-        // Under "Licenses and certifications" it is the applicant's.
-        const facility = /^pharmacy\s+licen/i.test(phrase) && !/\b(?:active|current|valid|unrestricted|must|hold|possess|state)\b/i.test(clause) && !CREDENTIAL_HEADING.test(segment.heading ?? '');
+        // Under "Licenses and certifications", or among the qualifications of a pharmacist job, it is the applicant's.
+        const applicant = CREDENTIAL_HEADING.test(segment.heading ?? '') || (forPharmacist && inQualifications(segment));
+        const facility = /^pharmacy\s+licen/i.test(phrase) && !applicant && !/\b(?:active|current|valid|unrestricted|must|hold|possess|state)\b/i.test(clause);
         const states = statesIn(segment.text);
         const scope: LicenseScope = /\bstate\s+(?:of\s+(?:residence|residency|domicile)|(?:in\s+which|where)\s+(?:you|they|the\s+\w+)\s+(?:live|reside))|\b(?:resident|home)\s+state\b/i.test(segment.text)
           ? 'state of residence'
