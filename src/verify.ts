@@ -63,7 +63,7 @@ export async function checkLink(context: ConnectorContext, connector: Connector,
       ? applyLink(context.source.options, response.text, posting.requisitionId) !== null
       : Boolean(systemRecord(response.text)?.applyUrl) || /\bapply\b|\bsubmit\s+(?:your\s+)?(?:interest|application|resume)\b/i.test(pageText(response.text));
     if (!canApply) return { ...verdict, state: 'retry', note: 'The page shows the job but no way to apply' };
-    return { ...verdict, note: applyPattern ? 'The page shows this job and links to the employer’s application form for the same requisition' : 'The page shows this job and a way to apply' };
+    return { ...verdict, page: response.text, note: applyPattern ? 'The page shows this job and links to the employer’s application form for the same requisition' : 'The page shows this job and a way to apply' };
   } catch (error) {
     const reason = error instanceof HttpError ? error : new HttpError('temporary', (error as Error).message);
     if (reason.kind === 'not_allowed_host') return { state: 'mismatch', url: posting.url, finalUrl: null, httpStatus: null, note: reason.message };

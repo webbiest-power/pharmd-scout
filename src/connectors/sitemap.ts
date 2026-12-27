@@ -160,6 +160,8 @@ export const sitemap: Connector = {
     expectOk(response, 'The job page');
     return readJobPage(context, response.text, job.url, job.requisitionId);
   },
+
+  fromPage: (context, html, job) => readJobPage(context, html, job.url, job.requisitionId),
 };
 
 /** Pages of a site's own job list that one scan reads, and pages of answers for each word searched there. */

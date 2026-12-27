@@ -443,6 +443,33 @@ describe('career sites read from a sitemap', () => {
     await runScan(db, null as any, '2026-12-27T21:00:00Z', { makeClient: client(dates, second) });
     assert.deepEqual([...new Set(second)].sort(), [1196, 1197, 1198, 1199, 1200]);
   });
+
+  test('a link test also notices that the words of a posting changed, without opening the page twice', async () => {
+    const db = testDb(registry);
+    const opened: number[] = [];
+    let words = PHARMD_REQUIRED;
+    const makeClient = () => new PoliteClient({
+      allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {},
+      fetchImpl: (async (input: URL) => {
+        const { pathname } = new URL(String(input));
+        if (pathname === '/robots.txt') return new Response('');
+        if (pathname === '/sitemap.xml') return new Response(`<urlset><url><loc>https://${host}/job/manager/1200</loc></url></urlset>`);
+        opened.push(1200);
+        const data = { '@type': 'JobPosting', title: 'Manager', datePosted: '2026-12-22', identifier: 'Q-1200', description: words, jobLocation: { address: { addressRegion: 'Ohio', addressCountry: 'US' } } };
+        return new Response(`<h1>Manager</h1><script type="application/ld+json">${JSON.stringify(data)}</script><a>Apply</a>`);
+      }) as unknown as typeof fetch,
+    });
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient });
+    assert.equal(feedAt(db).length, 1);
+    // Half a page says nothing about the job.
+    words = '<p>Loading</p>';
+    await runScan(db, null as any, '2026-12-27T18:00:00Z', { makeClient });
+    assert.equal(feedAt(db, '2026-12-27T18:00:00Z').length, 1);
+    words = `${PHARMD_REQUIRED.replace(/fully remote/i, 'hybrid')}<p>You will work in our Ohio office three days per week.</p>`;
+    opened.length = 0;
+    await runScan(db, null as any, '2026-12-27T21:00:00Z', { makeClient });
+    assert.deepEqual([feedAt(db, '2026-12-27T21:00:00Z').length, opened.length], [0, 1]);
+  });
 });
 
 describe('a list that is cut short', () => {
