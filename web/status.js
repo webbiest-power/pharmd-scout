@@ -178,7 +178,7 @@ function render(data) {
   $('sign-in').hidden = true;
   const { running, finishedAt, cutOffAt, byHand } = data.scan;
   const when = byHand ? `These jobs were copied by hand ${timeLabel(finishedAt)}. The app has not scanned by itself since.` : `Last scan finished ${timeLabel(finishedAt)}.`;
-  $('status-note').textContent = running ? 'A scan is running. This page updates by itself.' : cutOffAt ? `Read so far: ${timeLabel(cutOffAt)}. The rest of the lists is still being read.` : finishedAt ? `${when} ${data.aiReview ? 'AI review is on.' : 'AI review is off, so unclear jobs wait for you.'}` : 'No scan has finished yet.';
+  $('status-note').textContent = running ? 'A scan is running. This page updates by itself.' : cutOffAt ? `Last updated ${timeLabel(cutOffAt)}. The rest of the lists is still being read.` : finishedAt ? `${when} ${data.aiReview ? 'AI review is on.' : 'AI review is off, so unclear jobs wait for you.'}` : 'No scan has finished yet.';
   $('scan-all').disabled = running;
   $('sources').replaceChildren(...sourceGroups(data.sources.filter((source) => source.enabled)));
   $('review').replaceChildren(...(data.review.length > 0 ? data.review.map(reviewLabel) : [nothing('Nothing is waiting.')]));

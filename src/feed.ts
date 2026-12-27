@@ -18,6 +18,8 @@ export interface JobCard {
   postedBasis: string;
   refreshedOn: string | null;
   closesOn: string | null;
+  /** The last day is the employer's estimate, so the job may stay open longer. */
+  closesEstimated?: boolean;
   firstSeenAt: string;
   initialImport: boolean;
   lastVerifiedAt: string | null;
@@ -39,11 +41,13 @@ export interface JobCard {
   searchText?: string;
 }
 
-const toCard = (row: Row): JobCard => {
+const toCard = (row: Row, now: Date): JobCard => {
   const result = parseJson<Classification>(row.result, null as unknown as Classification);
+  // A day in the text that has passed proves nothing when the page still takes applications.
+  const written = row.closes_on || !result.deadline || result.deadline.on < today(now) ? null : result.deadline;
   return {
     id: row.id, title: row.title, employer: row.employer, brand: row.brand ?? null, employerId: row.employer_id, requisitionId: row.requisition_id, url: row.url,
-    postedOn: row.posted_on, postedBasis: row.posted_basis, refreshedOn: row.latest_posted_on, closesOn: row.closes_on,
+    postedOn: row.posted_on, postedBasis: row.posted_basis, refreshedOn: row.latest_posted_on, closesOn: row.closes_on ?? written?.on ?? null, ...(written ? { closesEstimated: written.estimated } : {}),
     firstSeenAt: row.first_seen_at, initialImport: row.initial_import === 1, lastVerifiedAt: row.last_verified_at,
     views: result.views, titleSaysPharmacist: result.titleSaysPharmacist, degree: result.degree, license: result.license,
     remote: result.remote, employment: result.employment, pay: result.pay, travel: result.travel, hours: result.hours ?? [],
@@ -66,7 +70,7 @@ export function publishedJobs(db: DB, now = new Date()): JobCard[] {
      WHERE c.decision = 'publish' AND p.link_state = 'open' AND p.closed_at IS NULL AND s.enabled = 1
        AND (p.posted_on IS NULL OR p.posted_on >= ?) AND (p.closes_on IS NULL OR p.closes_on >= ?)`,
     addDays(today(now), -config.windowDays), today(now),
-  ).map(toCard);
+  ).map((row) => toCard(row, now));
 }
 
 export const withoutSearchText = ({ searchText: _hidden, ...card }: JobCard): JobCard => card;

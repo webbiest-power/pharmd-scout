@@ -1,3 +1,4 @@
+import { parseEmployerDate } from '../dates.ts';
 import { clip } from './excerpt.ts';
 import type { Segment } from './text.ts';
 
@@ -140,6 +141,31 @@ export function readHours(segments: Segment[]): Hours[] {
       atFirst: /\bduring\s+(?:the\s+|your\s+)?(?:first|initial|training|onboarding)\b/i.test(text),
     }));
   return [all.find((hours) => !hours.preferred), all.find((hours) => hours.preferred)].filter((hours) => hours !== undefined);
+}
+
+export interface Deadline {
+  on: string;
+  /** "Anticipated to close", or an employer that says it may go on accepting applications. */
+  estimated: boolean;
+}
+
+const DATE_WORDS = String.raw`(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})(?!\d)`;
+const LAST_DAY = new RegExp(
+  String.raw`\b(?:application\s+(?:window|period|deadline)|applications?\b[^.;]{0,40}\b(?:clos\w+|accepted|received|submitted)|accepting\s+applications|deadline\s+to\s+apply|apply\s+(?:by|before|no\s+later\s+than)|advert\s+closes|job\s+posting\s+(?:end\s+date|clos\w+))\b[^;]{0,60}?${DATE_WORDS}`,
+  'i',
+);
+
+/** The last day to apply, where the employer writes it in the text. "Not stated" would be wrong for these jobs. */
+export function readDeadline(segments: Segment[]): Deadline | null {
+  for (const { text } of segments) {
+    const match = LAST_DAY.exec(text);
+    if (!match || /\binternal\s+(?:applications?|candidates?|applicants?)\b/i.test(text)) continue;
+    // "1/12/27" and "01-18-2027" are month, day and year.
+    const short = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/.exec(match[1]!);
+    const { on } = parseEmployerDate(short ? `${short[1]}/${short[2]}/${short[3]!.length === 2 ? `20${short[3]}` : short[3]}` : match[1], 'UTC');
+    if (on) return { on, estimated: /\banticipat\w*|\bexpect\w*|\bestimat\w*|\bcontinue\s+(?:to\s+)?accept/i.test(text) };
+  }
+  return null;
 }
 
 export function readExperience(segments: Segment[]): string[] {

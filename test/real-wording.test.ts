@@ -275,6 +275,22 @@ describe('facts that were wrong or missing on live cards', () => {
     const card = await read('# Requirements\n- PharmD preferred\n# Benefits\n- Travel support for safe healthcare services\n# Pay\nThe potential base pay range for this role is $99,000. - $115,000. The actual salary offered may vary.');
     assert.deepEqual([card.travel, card.pay?.min, card.pay?.max], [null, 99000, 115000]);
   });
+  test('the last day to apply, as employers write it', async () => {
+    const on = async (line: string) => (await read(`# Requirements\n- PharmD preferred\n${line}`)).deadline;
+    const days: [string, string, boolean][] = [
+      ['We anticipate the application window for this opening will close on: 12/31/2026', '2026-12-31', true],
+      ['Application window anticipated to close: 1/12/27 *if interested in opportunity, please submit application as soon as possible', '2027-01-12', true],
+      ['Application Deadline: 01-18-2027', '2027-01-18', false],
+      ['# Application Deadline 12/31/2026', '2026-12-31', false],
+      ['Anticipated Job Posting End Date: 1/2/2027', '2027-01-02', true],
+      ['Amgen anticipates accepting applications until 1/8/2027; however, we may continue accepting applications beyond this date.', '2027-01-08', true],
+      ['Applications for this position will be accepted until January 15, 2027.', '2027-01-15', false],
+      ['APPLICATION DEADLINE: Monday, January 11, 2027', '2027-01-11', false],
+      ['- Advert closes: 2027-01-03', '2027-01-03', false],
+    ];
+    for (const [line, day, estimated] of days) assert.deepEqual(await on(line), { on: day, estimated }, line);
+    for (const line of ['Deadline for internal applications: 12/25/2026', 'Fellowship end date: August 11, 2028', 'This is a fixed-term project role through February 1, 2029.', 'Incumbents in role as of 12/1/2022 have until 12/31/2026 to obtain the certification.', 'Hiring incentive for candidates hired through December 31, 2026.']) assert.equal(await on(line), null, line);
+  });
   test('the excerpt about travel shows the share that counts', async () => {
     const { travel } = await read('# Requirements\n- PharmD preferred\n- Demonstrates flexibility in schedule and willingness to travel frequently (at least 30% and as high as 50% during busy periods).');
     assert.equal(travel?.maxPercent, 50);

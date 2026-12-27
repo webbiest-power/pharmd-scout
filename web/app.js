@@ -104,8 +104,8 @@ function renderSummary(jobs, data) {
   if (data.offline) lines.push(`You are offline. These jobs were saved ${timeLabel(data.savedAt)} and their links have not been checked since.`);
   else if (lastScan.running) lines.push('A scan is running now.');
   if (!readAt) lines.push('Likely matches show within minutes. Reading every job can take a few hours the first time.');
-  else if (lastScan.cutOffAt && !data.offline) lines.push(`Read so far: ${timeLabel(lastScan.cutOffAt)}. The full lists are still being read, so more jobs can show up.`);
-  else if (!data.offline) lines.push(`${lastScan.byHand ? 'Copied by hand' : nothingRead ? 'Last tried' : 'Checked'} ${timeLabel(readAt)}.`);
+  else if (lastScan.cutOffAt && !data.offline) lines.push(`Straight from employers’ own sites, last updated ${timeLabel(lastScan.cutOffAt)}. The full lists are still being read, so more jobs can show up.`);
+  else if (!data.offline) lines.push(`${lastScan.byHand ? 'Copied by hand' : nothingRead ? 'Last tried' : 'Straight from employers’ own sites, last updated'} ${timeLabel(readAt)}.`);
   if (nothingRead) lines.push('No list has been read, so this says nothing about open jobs. The app will try again by itself.');
   else if (readAt) {
     const { employers } = data.meta;
