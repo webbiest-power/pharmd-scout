@@ -1,0 +1,490 @@
+{
+ "date": "2026-12-21",
+ "timeZone": "America/New_York",
+ "method": "Both employers’ lists of job pages were read from GitHub’s computers on December 27. Every page changed on or after December 20 was opened: 53 of 450 at The Cigna Group and 171 of 920 at Cencora. A page cannot be older than its posting, so this covers every listed job posted on December 21. Those 40 jobs were read by Claude, whatever their title or location. The app’s filters, results and classifier were not used.",
+ "notBlind": "Two of the 40 were known beforehand to fit: 26011852 and R2619655.",
+ "jobs": [
+  {
+   "employer": "cigna",
+   "requisitionId": "26013262",
+   "title": "Pharmacy Dispensing Technician - Freedom Fertility - Newburyport, MA",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26013262/Pharmacy-Dispensing-Technician-Freedom-Fertility-Newburyport-MA",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Technician or support role, not a pharmacist. On-site",
+   "evidence": [
+    "This is an onsite position in our Newburyport, MA fulfillment center"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015339",
+   "title": "Lead Analyst, Product Excellence - Evernorth",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015339/Lead-Analyst-Product-Excellence-Evernorth",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "Not Remote"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015299",
+   "title": "Pharmacy Technician - Accredo - Orlando, FL - Overnight Shift",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015299/Pharmacy-Technician-Accredo-Orlando-FL-Overnight-Shift",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Technician or support role, not a pharmacist. On-site",
+   "evidence": [
+    "Not Remote"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015271",
+   "title": "Director, Evernorth Wholesale Distribution & Manufacturer Relations - Remote",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015271/Director-Evernorth-Wholesale-Distribution-Manufacturer-Relations-Remote",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Remote, but a bachelor’s degree in business, healthcare, pharmacy or another field is enough. No PharmD or license is named",
+   "evidence": [
+    "Bachelor’s degree in business, healthcare, pharmacy, supply chain, finance, analytics, or a related field"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26009211",
+   "title": "Warehouse Associate Representative - CuraScript SD",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26009211/Warehouse-Associate-Representative-CuraScript-SD",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "Not Remote"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015437",
+   "title": "Pharmacy Technician Associate Representative - Accredo",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015437/Pharmacy-Technician-Associate-Representative-Accredo",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Technician or support role, not a pharmacist. On-site",
+   "evidence": [
+    "Not Remote"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26011852",
+   "title": "Managed Care Resident - Remote - Express Scripts (Health Plans)",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26011852/Managed-Care-Resident-Remote-Express-Scripts-Health-Plans",
+   "postedOn": "2026-12-21",
+   "eligible": true,
+   "reason": "Remote in the U.S. PharmD required, any U.S. pharmacist license within 90 days",
+   "evidence": [
+    "Location: Virtual with occasional travel",
+    "Pharm.D. degree from an ACPE-accredited college or school of pharmacy"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26014746",
+   "title": "Pharmacy Operations Lead Representative - Express Scripts",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26014746/Pharmacy-Operations-Lead-Representative-Express-Scripts",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Technician or support role, not a pharmacist. On-site",
+   "evidence": [
+    "Pharmacy Technician license / certification / registration as required by state law"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015106",
+   "title": "Senior. Engineer - Azure Exp.",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015106/Senior-Engineer-Azure-Exp",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "Not Remote"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015270",
+   "title": "Pharmacy Technician Lead Representative - Freedom Fertility - Remote, AZ, IL or MA",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015270/Pharmacy-Technician-Lead-Representative-Freedom-Fertility-Remote-AZ-IL-or-MA",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Technician or support role, not a pharmacist",
+   "evidence": [
+    "Pharmacy Technician Lead Representative"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26015064",
+   "title": "IOH Client Manager SMO - Cigna Healthcare",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26015064/IOH-Client-Manager-SMO-Cigna-Healthcare",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Spain"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26014725",
+   "title": "Agile Product Manager - Cigna Healthcare",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26014725/Agile-Product-Manager-Cigna-Healthcare",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Spain"
+   ]
+  },
+  {
+   "employer": "cigna",
+   "requisitionId": "26014910",
+   "title": "HIH - Software Engineering Senior Analyst",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26014910/HIH-Software-Engineering-Senior-Analyst",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "India"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620486",
+   "title": "Principal Engineer - Observability",
+   "url": "https://careers.cencora.com/us/en/job/R2620486/Principal-Engineer-Observability",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Remote, but names no PharmD, pharmacy degree or pharmacist license",
+   "evidence": [
+    "Remote"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620787",
+   "title": "Logistics & Transportation Clerk",
+   "url": "https://careers.cencora.com/us/en/job/R2620787/Logistics-Transportation-Clerk",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621972",
+   "title": "Warehouse Associate",
+   "url": "https://careers.cencora.com/us/en/job/R2621972/Warehouse-Associate",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621509",
+   "title": "Senior Manager, Warehouse Operations",
+   "url": "https://careers.cencora.com/us/en/job/R2621509/Senior-Manager-Warehouse-Operations",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621192",
+   "title": "Clerk, Contract & Billing",
+   "url": "https://careers.cencora.com/us/en/job/R2621192/Clerk-Contract-Billing",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. Work location not stated",
+   "evidence": [
+    "Carrollton, TX"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620172",
+   "title": "Orthopedic Product Management - Animal Health",
+   "url": "https://careers.cencora.com/us/en/job/R2620172/Orthopedic-Product-Management-Animal-Health",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Remote, but names no PharmD, pharmacy degree or pharmacist license",
+   "evidence": [
+    "Remote"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621676",
+   "title": "Senior Engineer, Full-Stack Engineering",
+   "url": "https://careers.cencora.com/us/en/job/R2621676/Senior-Engineer-Full-Stack-Engineering",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Remote, but names no PharmD, pharmacy degree or pharmacist license",
+   "evidence": [
+    "Remote"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621169",
+   "title": "Physical Security Manager - UK & Europe",
+   "url": "https://careers.cencora.com/us/en/job/R2621169/Physical-Security-Manager-UK-Europe",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "United Kingdom"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620029",
+   "title": "Rep I - Domestic Customer Service (BR)",
+   "url": "https://careers.cencora.com/us/en/job/R2620029/Rep-I-Domestic-Customer-Service-BR",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Brazil"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2619655",
+   "title": "Infusion Managing Consultant",
+   "url": "https://careers.cencora.com/us/en/job/R2619655/Infusion-Managing-Consultant",
+   "postedOn": "2026-12-21",
+   "eligible": true,
+   "reason": "Remote in the U.S. PharmD listed under preferred qualifications",
+   "evidence": [
+    "Remote, USA",
+    "PharmD education"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620485",
+   "title": "Principal Engineer - Internal Developer Platform",
+   "url": "https://careers.cencora.com/us/en/job/R2620485/Principal-Engineer-Internal-Developer-Platform",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Remote, but names no PharmD, pharmacy degree or pharmacist license",
+   "evidence": [
+    "Remote"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2618375",
+   "title": "Pharmacy Manager - Pelham, AL",
+   "url": "https://careers.cencora.com/us/en/job/R2618375/Pharmacy-Manager-Pelham-AL",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Pharmacist job, but on-site in Alabama",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2616165",
+   "title": "LGV Class 1 Driver - Days",
+   "url": "https://careers.cencora.com/us/en/job/R2616165/LGV-Class-1-Driver-Days",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "United Kingdom"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621114",
+   "title": "Director, Information Security — Network Security Perimeter Defense",
+   "url": "https://careers.cencora.com/us/en/job/R2621114/Director-Information-Security-—-Network-Security-Perimeter-Defense",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Remote, but names no PharmD, pharmacy degree or pharmacist license",
+   "evidence": [
+    "Remote"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621382",
+   "title": "Ambulatory Pharmacist",
+   "url": "https://careers.cencora.com/us/en/job/R2621382/Ambulatory-Pharmacist",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Pharmacist job, but on-site in Texas",
+   "evidence": [
+    "This position is located onsite at Methodist Community Pharmacy-Southwest"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2619138",
+   "title": "Technical Trainer - AHP",
+   "url": "https://careers.cencora.com/us/en/job/R2619138/Technical-Trainer-AHP",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2618474",
+   "title": "Business Development Manager",
+   "url": "https://careers.cencora.com/us/en/job/R2618474/Business-Development-Manager",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Mexico"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2617948",
+   "title": "Warehouse Associate-Nights",
+   "url": "https://careers.cencora.com/us/en/job/R2617948/Warehouse-Associate-Nights",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2615888",
+   "title": "Principal Engineer, Network Security Engineering",
+   "url": "https://careers.cencora.com/us/en/job/R2615888/Principal-Engineer-Network-Security-Engineering",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "Hybrid"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621358",
+   "title": "Boots Apotheek Venlo Zuid zoekt Apothekersassistent",
+   "url": "https://careers.cencora.com/us/en/job/R2621358/Boots-Apotheek-Venlo-Zuid-zoekt-Apothekersassistent",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Netherlands"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621331",
+   "title": "Associate Assistant, Retail Pharmacy",
+   "url": "https://careers.cencora.com/us/en/job/R2621331/Associate-Assistant-Retail-Pharmacy",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Netherlands"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620434",
+   "title": "Supervisor, Warehouse Operations",
+   "url": "https://careers.cencora.com/us/en/job/R2620434/Supervisor-Warehouse-Operations",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Türkiye"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621118",
+   "title": "Boots Apotheek Omnium Krimpen ad IJssel zoekt apothekersassistent (24-36 uur)",
+   "url": "https://careers.cencora.com/us/en/job/R2621118/Boots-Apotheek-Omnium-Krimpen-ad-IJssel zoekt-apothekersassistent-24-36-uur",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Netherlands"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2618721",
+   "title": "Order Filler",
+   "url": "https://careers.cencora.com/us/en/job/R2618721/Order-Filler",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "No PharmD, pharmacy degree or pharmacist license named. On-site or hybrid",
+   "evidence": [
+    "On-site"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2620704",
+   "title": "Manager, Data Analytics",
+   "url": "https://careers.cencora.com/us/en/job/R2620704/Manager-Data-Analytics",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Lithuania"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2613595",
+   "title": "Apothekersassistent Boots Apotheken Groningen (24-36 uur)",
+   "url": "https://careers.cencora.com/us/en/job/R2613595/Apothekersassistent-Boots-Apotheken-Groningen-24-36-uur",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "Netherlands"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2615869",
+   "title": "Senior Director, Security Engineering",
+   "url": "https://careers.cencora.com/us/en/job/R2615869/Senior-Director-Security-Engineering",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Outside the U.S.",
+   "evidence": [
+    "India"
+   ]
+  }
+ ]
+}

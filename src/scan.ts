@@ -115,7 +115,7 @@ async function readSources(db: DB, scanId: number, since: string | null, options
   // New judging rules since then mean another visit: a job that now counts still needs its link checked.
   const judgedByOldRules = new Set(all(db, 'SELECT DISTINCT p.source_id FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE c.version <> ?', RULES_VERSION).map((row) => row.source_id));
   const rows = wanted.filter((row) => !(since && row.last_status === 'complete' && row.last_success_at >= since && !judgedByOldRules.has(row.id)));
-  const lookedAt = (row: Row) => since !== null && (getMeta(db, `first_look:${row.id}`) ?? '') >= since;
+  const lookedAt = (row: Row) => since !== null && (getMeta(db, firstLookKey(row.id, row.connector)) ?? '') >= since;
   if (rows.length < wanted.length) log(`Continuing the scan that was cut off. ${wanted.length - rows.length} career sites were already read.`);
 
   const ready: Ready = { ...options, now, log, semantic, ai };
@@ -146,8 +146,15 @@ async function readSources(db: DB, scanId: number, since: string | null, options
     else await firstLook(db, scanId, runOf(row), ready);
   });
   if (early.length > 0) log('First look done. Now reading every posting.');
-  // Then every posting is read, whatever its title or label says.
-  await sideBySide(rows.filter((row) => !results.some((result) => result.sourceId === row.id)), finish);
+  // Then every posting is read, whatever its title or label says. Where many employers share one lane, the shortest
+  // lists go first, so one huge employer does not hold up twenty others.
+  const recent = async (row: Row): Promise<number> => {
+    const { context, connector } = runOf(row);
+    const cutoff = addDays(context.today, -context.windowDays);
+    const { jobs } = await connector.list(context);
+    return jobs.filter(({ posted }) => (posted.on ?? cutoff) >= cutoff && (posted.atLeastDaysOld ?? 0) < context.windowDays).length;
+  };
+  await sideBySide(rows.filter((row) => !results.some((result) => result.sourceId === row.id)), finish, options.linksOnly || options.trigger === 'capture' ? undefined : recent);
 
   prune(db, now());
   const worst = results.some((result) => result.status !== 'complete') ? 'finished with gaps' : 'finished';
@@ -162,6 +169,8 @@ export const toSourceConfig = (row: Row): SourceConfig => {
   return { id: row.id, employerId: row.employer_id, connector: row.connector, careersUrl: row.careers_url, method: row.method, ...settings };
 };
 
+const firstLookKey = (sourceId: string, connector: string): string => `first_look:${connector}:${sourceId}`;
+
 /** Career sites run by the same company, such as Phenom, are visited one at a time. The registry names the company. */
 const systemOf = (row: Row): string | undefined => parseJson<any>(row.config, {}).options?.system;
 
@@ -169,7 +178,7 @@ const systemOf = (row: Row): string | undefined => parseJson<any>(row.config, {}
  * Runs one employer's career sites one after the other, and a few employers next to each other. Sites that share a
  * hiring system take turns in a lane of their own, so they never hold up the rest.
  */
-async function sideBySide(rows: Row[], work: (row: Row) => Promise<void>): Promise<void> {
+async function sideBySide(rows: Row[], work: (row: Row) => Promise<void>, sizeOf?: (row: Row) => Promise<number>): Promise<void> {
   const byEmployer = new Map<string, Row[]>();
   const systems = new Map<string, Row[]>();
   for (const row of rows) {
@@ -181,7 +190,12 @@ async function sideBySide(rows: Row[], work: (row: Row) => Promise<void>): Promi
   const lane = async () => {
     for (let group = queue.shift(); group; group = queue.shift()) for (const row of group) await work(row);
   };
-  const ownLanes = [...systems.values()].map(async (group) => { for (const row of group) await work(row); });
+  const ownLanes = [...systems.values()].map(async (group) => {
+    const sizes = new Map<string, number>();
+    // A list that cannot be read now fails again, and is reported, when it is that site's turn.
+    if (sizeOf && group.length > 1) for (const row of group) sizes.set(row.id, await sizeOf(row).catch(() => 0));
+    for (const row of [...group].sort((a, b) => (sizes.get(a.id) ?? 0) - (sizes.get(b.id) ?? 0))) await work(row);
+  });
   await Promise.all([...Array.from({ length: Math.min(SIDE_BY_SIDE, queue.length) }, lane), ...ownLanes]);
 }
 
@@ -237,7 +251,7 @@ async function firstLook(db: DB, scanId: number, current: SourceRun, options: Re
     current.tally.details_failed = 0;
     current.tally.details_deferred = 0;
     await checkLinks(db, scanId, current, options);
-    setMeta(db, `first_look:${current.context.source.id}`, options.now().toISOString());
+    setMeta(db, firstLookKey(current.context.source.id, current.context.source.connector), options.now().toISOString());
   } catch (error) {
     options.log(`${current.context.source.id}: the first look did not work: ${(error as Error).message}`);
   }
@@ -325,7 +339,9 @@ async function readListed(db: DB, scanId: number, current: SourceRun, jobs: List
       const decision = one(db, 'SELECT decision FROM classifications WHERE posting_id = ?', posting.id)?.decision;
       const rereadAfter = decision === 'exclude' ? config.rereadDays : 1;
       const fresh = Date.parse(seenAt) - Date.parse(posting.last_fetched_at) < rereadAfter * 86_400_000;
-      if (fresh && known!.signature === signature && !posting.closed_at) {
+      // Some lists give no titles. If a better list does, the title on the page tells whether anything changed.
+      const unchanged = known!.signature === signature || (!known!.title && tidy(job.title) === posting.title);
+      if (fresh && unchanged && !posting.closed_at) {
         run(db, 'UPDATE postings SET last_seen_at = ? WHERE id = ?', seenAt, posting.id);
         run(db, 'UPDATE posting_variants SET last_seen_at = ? WHERE posting_id = ? AND url = ?', seenAt, posting.id, job.url);
         note('read');
