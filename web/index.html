@@ -30,8 +30,7 @@
       <div class="capsule" id="capsule" hidden><span class="capsule-miss"></span><span class="capsule-find"></span></div>
       <div class="capsule-key" id="capsule-key" hidden><span id="key-miss"></span><span id="key-find"></span></div>
       <p id="split"></p>
-      <p class="fine" id="checked"></p>
-      <details class="coverage" id="coverage" hidden><summary>Which employers?</summary><dl class="facts long" id="coverage-lists"></dl></details>
+      <details class="coverage" id="coverage"><summary id="updated">Loading</summary><p class="fine" id="checked"></p><dl class="facts long" id="coverage-lists"></dl></details>
     </section>
 
     <div class="columns">
@@ -92,7 +91,11 @@
       <section class="results" aria-label="Jobs">
         <div class="views" id="views" role="group" aria-label="Kind of job"></div>
         <p class="hint" id="view-note"></p>
-        <label class="switch"><input type="checkbox" id="hideTitle"><span>Hide titles that say “pharmacist”</span></label>
+        <div class="list-tools">
+          <label class="switch"><input type="checkbox" id="hideTitle"><span>Hide “pharmacist” titles</span></label>
+          <label class="sort"><span class="sr">Sort jobs</span><select id="sort"><option value="newest">Newest first</option><option value="hidden">Hidden first</option><option value="pay">Top pay first</option><option value="closing">Closing soon</option></select></label>
+        </div>
+        <ul class="chips" id="active" aria-label="Filters in use"></ul>
         <ul class="jobs" id="jobs" tabindex="-1"></ul>
         <div class="empty" id="empty" hidden></div>
         <div class="older" id="older" hidden></div>
@@ -101,6 +104,7 @@
   </main>
 
   <footer class="wrap foot">
+    <details id="install"><summary>Put this on your home screen</summary><p>iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p><p>Android: open the browser menu, then tap Install app or Add to Home screen.</p></details>
     <p>Every job comes from the employer’s own site. Read the full posting before you apply. This app is not connected to any employer.</p>
   </footer>
 </body>
