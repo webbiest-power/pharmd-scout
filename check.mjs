@@ -20,8 +20,8 @@ await Promise.all(Object.entries(wanted).map(async ([id, keys]) => {
       const c = await classify({ employer: names.get(source.employerId), title: raw.title, locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel, description: blocksToText(htmlToBlocks(raw.descriptionHtml)) });
       lines.push(`-- ${id} ${raw.requisitionId} ${raw.title} ${job.url}`);
       lines.push(`   ${c.decision} ${c.degree.status} ${c.remote.status} ${c.remote.scope} ${c.remote.states.join(' ')} | labels ${JSON.stringify(raw.locations.slice(0, 4))} ${JSON.stringify(raw.workTypeLabel)} | residency ${String(c.remote.residency).slice(0, 200)}`);
-      lines.push(`   REMOTE ${c.remote.evidence.map((e) => `[${e.from}] ${e.text}`).join(' ## ').slice(0, 700)}`);
-      lines.push(`   WHY ${(c.evidence ?? c.qualification?.evidence ?? []).map((e) => `[${e.proves}] ${e.text}`).join(' ## ').slice(0, 700)}`);
+      lines.push(`   REMOTE ${c.evidence.remote.map((e) => `[${e.from}] ${e.text}`).join(' ## ').slice(0, 700)}`);
+      lines.push(`   WHY ${c.evidence.qualification.map((e) => `[${e.proves}] ${e.text}`).join(' ## ').slice(0, 700)}`);
       lines.push(`   LICENSE ${JSON.stringify(c.license)} TRAVEL ${JSON.stringify(c.travel)?.slice(0, 160)} PAY ${JSON.stringify(c.pay)?.slice(0, 200)} REASONS ${c.reasons.join('. ')}`);
       const data = scriptObject(html, 'phApp.ddo')?.jobDetail?.data?.job;
       if (data && index < 2) lines.push(`   PLACE ${Object.entries(data).filter(([k, v]) => v && /loc|city|addr|state|multi|place|apply|status/i.test(k) && !/description|questionnaire/i.test(k)).map(([k, v]) => `${k}=${JSON.stringify(v)}`).filter((t) => t.length < 900).join(' ').slice(0, 2300)}`);
