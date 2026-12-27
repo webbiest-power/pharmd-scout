@@ -55,6 +55,12 @@ const statesOrCount = (codes, word, counted) => (codes.length > SHORT_LIST ? cou
 
 export const dayLabel = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const timeLabel = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : 'Not yet');
+/** "6:24 PM" today, "Dec 26, 6:24 PM" on another day. */
+export const shortTime = (iso, now = new Date()) => {
+  const at = new Date(iso);
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return at.toDateString() === now.toDateString() ? time : `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
+};
 const daysApart = (from, to) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 export const ago = (date, today) => {
   const days = daysApart(date, today);

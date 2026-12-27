@@ -1,9 +1,9 @@
 // Shared by the server and the browser, so the app, the API and the offline copy always filter the same way.
 
-/** @typedef {{q?:string, view?:string, days?:number, state?:string, license?:string, licensedIn?:string[], degrees?:string[], types?:string[], payMin?:number, payUnlisted?:boolean, hideTitle?:boolean, seen?:boolean}} Filters */
+/** @typedef {{q?:string, view?:string, days?:number, state?:string, license?:string, licensedIn?:string[], degrees?:string[], types?:string[], payMin?:number, payUnlisted?:boolean, hideTitle?:boolean, seen?:boolean, sort?:string}} Filters */
 
 export const DEFAULTS = Object.freeze({
-  q: '', view: 'all', days: 7, state: '', license: '', licensedIn: [], degrees: [], types: [], payMin: 0, payUnlisted: false, hideTitle: false, seen: false,
+  q: '', view: 'all', days: 7, state: '', license: '', licensedIn: [], degrees: [], types: [], payMin: 0, payUnlisted: false, hideTitle: false, seen: false, sort: 'newest',
 });
 
 export const HOURS_PER_YEAR = 2080;
@@ -71,7 +71,19 @@ export function byNewest(a, b) {
   return a.title.localeCompare(b.title);
 }
 
-export const applyFilters = (jobs, filters, today) => jobs.filter((job) => matches(job, filters, today)).sort(byNewest);
+/** Jobs a title search would miss: first those that require a PharmD, then the rest. */
+const hiddenRank = (job) => (job.titleSaysPharmacist ? 2 : job.degree.status === 'Required' ? 0 : 1);
+const lastDay = (job) => job.closesOn ?? '9999';
+
+/** Jobs that tie on the chosen order stay newest first. */
+const ORDERS = {
+  newest: byNewest,
+  hidden: (a, b) => hiddenRank(a) - hiddenRank(b) || byNewest(a, b),
+  pay: (a, b) => yearlyTop(b.pay) - yearlyTop(a.pay) || byNewest(a, b),
+  closing: (a, b) => (lastDay(a) === lastDay(b) ? byNewest(a, b) : lastDay(a) < lastDay(b) ? -1 : 1),
+};
+
+export const applyFilters = (jobs, filters, today) => jobs.filter((job) => matches(job, filters, today)).sort(ORDERS[filters.sort] ?? byNewest);
 
 /** Counts each job once, however many views it fits. */
 export function summarize(jobs) {
@@ -99,6 +111,7 @@ export function fromParams(params) {
     payUnlisted: params.get('payUnlisted') === '1',
     hideTitle: params.get('hideTitle') === '1',
     seen: params.get('seen') === '1',
+    sort: Object.hasOwn(ORDERS, params.get('sort') ?? '') ? params.get('sort') : 'newest',
   };
 }
 

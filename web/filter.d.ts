@@ -1,7 +1,7 @@
 import type { JobCard } from '../src/feed.ts';
 export interface Filters {
   q: string; view: string; days: number; state: string; license: string; licensedIn: string[]; degrees: string[]; types: string[];
-  payMin: number; payUnlisted: boolean; hideTitle: boolean; seen: boolean;
+  payMin: number; payUnlisted: boolean; hideTitle: boolean; seen: boolean; sort: string;
 }
 export const DEFAULTS: Readonly<Filters>;
 export const HOURS_PER_YEAR: number;

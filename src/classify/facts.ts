@@ -38,6 +38,9 @@ const AMOUNT = String.raw`\$?\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\.?\s?([kK])
 const RANGE = new RegExp(String.raw`${AMOUNT}\s*(?:usd|per\s+hour|\/\s?(?:hr|hour|yr|year))?\s*(?:[-–—]\s*to|-|–|—|to|and)\s*${AMOUNT}`, 'gi');
 /** "$153,000 - $246,400" on a line of its own. */
 const ONLY_A_RANGE = new RegExp(String.raw`^\s*\$${AMOUNT.slice(3)}\s*(?:-|–|—|to)\s*${AMOUNT}\s*$`, 'i');
+/** "We pay $62.50 per hour." */
+const ONE_RATE = new RegExp(String.raw`\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*(?:usd\s*)?(?:per|an?|\/)\s*(hour|hr|year|yr|annum)\b`, 'i');
+const NOT_THE_WAGE = /\b(?:bonus|sign[- ]on|incentive|differential|reimburse\w*|allowance|stipend|up\s+to|minimum\s+wage|starting\s+(?:wage|pay)\s+(?:for|of)\s+all|all\s+(?:employees|colleagues|associates|team\s+members)|additional|extra|increase|raise|savings?|tuition|401)\b/i;
 const FOR_PHARMACISTS = /\bpharmacists?\b|\br\.?\s?ph\.?s?\b|\bpharm\.?\s?ds?\b/i;
 const FOR_THIS_JOB = /\b(?:this|the)\s+(?:specific\s+)?(?:position|role|job)\b|\boffering\s+range\b/i;
 const ONLY_AN_AMOUNT = /^\W*\$\s?\d[\d,]*(?:\.\d{1,2})?\W*$/;
@@ -69,7 +72,14 @@ export function readPay(segments: Segment[]): Pay | null {
   };
   const [least, most] = [under(/\bmin(?:imum)?\b/i), under(/\bmax(?:imum)?\b/i)];
   if (found.length === 0 && least !== null && most !== null && least >= 7 && least <= most) return { min: least, max: most, unit: most < 400 ? 'hour' : 'year', text: `$${least} - $${most}` };
-  if (found.length === 0) return null;
+  if (found.length === 0) {
+    const one = segments.find(({ section, text }) => section !== 'boilerplate' && ONE_RATE.test(text) && !NOT_THE_WAGE.test(text));
+    const match = one && ONE_RATE.exec(one.text)!;
+    if (!match) return null;
+    const amount = Number(match[1]!.replace(/,/g, '') + (match[2] ?? ''));
+    const unit: Pay['unit'] = /^h/i.test(match[3]!) ? 'hour' : 'year';
+    return (unit === 'hour' ? amount >= 7 && amount <= 400 : amount >= 15_000 && amount <= 2_000_000) ? { min: amount, max: amount, unit, text: clip(one.text, ONE_RATE).text } : null;
+  }
   // "$34-$37 for RNs, $50-$52 for RPhs": use the pharmacists' line. "For this position" beats a company-wide average.
   const best = [FOR_PHARMACISTS, FOR_THIS_JOB].map((words) => found.filter((pay) => words.test(pay.sentence))).find((some) => some.length > 0) ?? found;
   // Several ranges for the same job usually mean several locations. Keep the widest span in the unit that appears first.

@@ -1,5 +1,5 @@
 import { clip, type Clip } from './excerpt.ts';
-import { statesIn } from './places.ts';
+import { partAbout, statesIn } from './places.ts';
 import { inQualifications, type Segment } from './text.ts';
 
 export type DegreeStatus = 'Required' | 'Accepted' | 'Preferred' | 'Unspecified';
@@ -39,9 +39,9 @@ const OTHER_LICENSE = /(?<![a-z])(?:r\.?n\.?(?![a-z])|n\.?p\.?(?![a-z])|p\.?a\.?
 
 type Cue = 'not required' | 'preferred' | 'required' | 'accepted';
 const CUES: [Cue, RegExp][] = [
-  ['not required', /\b(?:not|isn['’]t|no longer)\s+(?:strictly\s+|necessarily\s+)?(?:be\s+)?(?:required|necessary|mandatory|needed)\b|\bdoes\s+not\s+require\b|\bwithout\s+(?:an?\s+)?(?=pharm)/gi],
-  ['preferred', /\b(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|preferable|preferably|prefers?)\b|\bpreference\b|\b(?:a|an|is)\s+(?:big\s+|strong\s+|definite\s+|huge\s+)?(?:plus|bonus|asset|advantage)\b|\bnice\s+to\s+have\b|\bideally\b|\badvantageous\b|\bbeneficial\b/gi],
-  ['accepted', /\b(?:accepted|acceptable|considered|in\s+lieu\s+of|qualif(?:y|ies)|open\s+to(?=\s+(?:candidates\s+with\s+an?\s+)?pharm))\b/gi],
+  ['not required', /\b(?:not|isn['’]t|no longer)\s+(?:strictly\s+|necessarily\s+)?(?:be\s+)?(?:required|necessary|mandatory|needed|essential)\b|\bdoes\s+not\s+require\b|\bwithout\s+(?:an?\s+)?(?=pharm)/gi],
+  ['preferred', /\b(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|preferable|preferably|prefers?)\b|\bpreference\b|\b(?:a|an|is)\s+(?:big\s+|strong\s+|definite\s+|huge\s+)?(?:plus|bonus|asset|advantage)\b|\bnice\s+to\s+have\b|\bideally\b|\badvantageous\b|\bbeneficial\b|\bhighly\s+(?:valued|regarded)\b|\b(?:strongly|especially|particularly|highly)\s+encouraged\b/gi],
+  ['accepted', /\b(?:accepted|acceptable|considered|welcomed?|in\s+lieu\s+of|qualif(?:y|ies)|open\s+to(?=\s+(?:candidates\s+with\s+an?\s+)?pharm))\b/gi],
   // "You have a PharmD and an active license" describes who the employer wants. "If you have a PharmD" does not.
   ['required', /\b(?:required|requires?|requirement|mandatory|must)\b|\b(?:seeking|looking\s+for|hiring)\b|(?<!\bif\s)\byou\s+(?:have|hold|possess)\b|\byou['’]ve\s+got\b/gi],
 ];
@@ -90,6 +90,17 @@ const mentionsOf = (clause: string, pattern: string): Mention[] => {
   return mentions;
 };
 
+/** "No pharmacist license required." */
+const ruledOut = (clause: string, mention: Mention): boolean =>
+  /\bno\s+(?:\w+\s+){0,2}$/i.test(clause.slice(0, mention.start)) && /^\s*(?:\w+\s+){0,2}?(?:required|needed|necessary)\b/i.test(clause.slice(mention.end));
+
+/** "MD, PharmD or PhD" on a line of its own lists what the employer accepts, whatever heading it stands under. */
+function onlyCredentials(text: string): boolean {
+  if (!/\bor\b|\/|,/i.test(text)) return false;
+  const rest = [new RegExp(PHARMD, 'gi'), new RegExp(LICENSE, 'gi'), new RegExp(PHARMACY_DEGREE, 'gi'), OTHER_DEGREE].reduce((left, pattern) => left.replace(pattern, ' '), text);
+  return rest.replace(/\b(?:and|or|an?|the|in|of|degrees?|licen[sc]e|equivalent|other|related|clinical|sciences?|pharmacy|pharmacist)\b/gi, ' ').replace(/[\W_]+/g, '') === '';
+}
+
 /** Finds the word that sets the strength of a requirement: the first one after it, else the closest one before it. */
 function strengthOf(clause: string, mention: Mention, segment: Segment): { cue: Cue | null; group: string; sure: boolean; explicit: boolean } {
   const cues = cuesIn(clause);
@@ -98,7 +109,7 @@ function strengthOf(clause: string, mention: Mention, segment: Segment): { cue: 
   const groupStart = before ? before.end : 0;
   const groupEnd = after ? after.start : clause.length;
   const group = clause.slice(groupStart, groupEnd);
-  const bySection: Cue | null = segment.section === 'preferred' ? 'preferred' : segment.section === 'required' || segment.section === 'qualifications' ? 'required' : null;
+  const bySection: Cue | null = segment.section === 'preferred' ? 'preferred' : segment.section === 'required' || segment.section === 'qualifications' || onlyCredentials(segment.text) ? 'required' : null;
 
   if (after) {
     const gap = clause.slice(mention.end, after.start);
@@ -164,6 +175,8 @@ const ownUse = (clause: string, mention: Mention): 'qualification' | 'people' | 
   const after = clause.slice(mention.end, mention.end + 40);
   if (STUDENT_NEAR.test(clause.slice(Math.max(0, mention.start - 60), mention.end + 24))) return 'student';
   if (PEOPLE_AFTER.test(after)) return 'people';
+  // "Experience working with a licensed pharmacist" is about a colleague.
+  if (/\b(?:work(?:ing|ed)?|collaborat\w+|partner\w*|interact\w*|communicat\w+|liais\w+)\s+(?:\w+\s+){0,2}?(?:with|alongside|under|for)\s+(?:(?:the|an?|our|other|licensed|registered|clinical|staff)\s+){0,4}$/i.test(before)) return 'people';
   // "Degree from a college of pharmacy" and "seeking a PharmD to work with…" are not about coworkers.
   if (PEOPLE_BEFORE.test(before) && !/\b(?:degree|graduate|licen[sc]\w*|experience|complet\w+|possession|attainment|holder|substitut\w+)\s+(?:\w+\s+){0,3}$/i.test(before)) return 'people';
   return 'qualification';
@@ -183,6 +196,10 @@ export function readDegree(segments: Segment[]): Finding<DegreeStatus | 'Not req
       for (const mention of mentionsOf(clause, PHARMD)) {
         const use = ownUse(clause, mention);
         if (use === 'student' || crowd(clause, mention)) continue;
+        if (ruledOut(clause, mention)) {
+          findings.push({ status: 'Not required', segment, sure: true, explicit: true, reason: 'The posting says a PharmD is not required' });
+          continue;
+        }
         const { cue, group, sure, explicit } = strengthOf(clause, mention, segment);
         if (use === 'people') {
           // A coworker mention never qualifies. Inside the qualifications it is odd enough to look at.
@@ -221,6 +238,12 @@ export interface LicenseFinding extends Finding<LicenseStatus> {
 }
 
 const AFTER_HIRE = /\bwithin\s+(?:\w+\s+){1,3}(?:days?|weeks?|months?|years?)\b|\b(?:ability|able|willing(?:ness)?|eligible|eligibility)\s+(?:to\s+(?:obtain|become|acquire|get|apply)|for\s+licen)|\blicen[sc]e[- ]eligible\b|\bobtain\w*\s+(?:\w+\s+){0,6}licen[sc]|\bafter\s+(?:hire|start)/i;
+/** "PharmD or RPh license" takes either one. "PharmD or BS in Pharmacy, RPh required" does not. */
+const DEGREE_OR_LICENSE = new RegExp(`(?:${PHARMD})\\)?(?:\\s+degree)?\\s*(?:or|and/or|/)\\s*(?:(?:an?|active|current|valid|unrestricted|registered)\\s+){0,3}(?:${RPH}|pharmacist\\s+licen)|(?:${RPH}|pharmacist\\s+licen[sc](?:e|ure))\\s*(?:or|/)\\s*(?:an?\\s+)?(?:${PHARMD})`, 'i');
+/** "Licensed as a pharmacist in the state of California" states a demand under any heading. */
+const STARTS_AS_DEMAND = /^\W*(?:(?:must\s+)?be\s+)?(?:an?\s+)?(?:(?:active|current|valid|unrestricted)\b[^.;]{0,40}\bpharmacist\s+licen[sc](?:e|ure)|(?:licensed|registered|licensure)\s+as\s+an?\s+(?:\w+\s+){0,2}pharmacist)\b/i;
+/** "Must be licensed in Arizona and obtain a Texas license within 45 days": one at hire, one later. */
+const NOW_AND_LATER = /\b(?:must\s+(?:be\s+licensed|hold|have)|active|current|licensed)\b[^.;]{0,90}\band\s+(?:(?:must|also|then|be|able|to)\s+)*(?:obtain|acquire|secure|get)\b[^.;]{0,40}\blicen[sc]/i;
 const AT_HIRE = /\b(?:active|current|valid|unrestricted|existing|good standing|at (?:the )?time of (?:hire|application)|upon hire|prior to (?:hire|start)|at hire)\b|\bmust\s+(?:have|hold|possess|be|maintain)\b/i;
 
 /** Under "Licensure / Certification / Registration": "Pharmacist obtained prior to hire date." The line names the license, the heading says that it is one. */
@@ -252,9 +275,9 @@ export function readLicense(segments: Segment[], forPharmacist = false): License
         if (/technician/i.test(phrase) || /^\s*tech/i.test(clause.slice(mention.end))) continue;
         const use = ownUse(clause, mention);
         if (use !== 'qualification') continue;
-        const { cue, group, sure, explicit } = strengthOf(clause, mention, segment);
+        const { cue, group, sure, explicit } = strengthOf(clause, mention, position === 0 && STARTS_AS_DEMAND.test(clause) && !inQualifications(segment) ? { ...segment, section: 'qualifications' } : segment);
         const masked = group.replace(new RegExp(PHARMD, 'gi'), ' ');
-        const alternative = hasAlternative(masked, phrase, OTHER_LICENSE, {
+        const alternative = DEGREE_OR_LICENSE.test(clause) || hasAlternative(masked, phrase, OTHER_LICENSE, {
           clause,
           next: clauses[position + 1] ?? segments[index + 1]?.text ?? '',
           previous: clauses[position - 1] ?? '',
@@ -263,7 +286,8 @@ export function readLicense(segments: Segment[], forPharmacist = false): License
         // Under "Licenses and certifications", or among the qualifications of a pharmacist job, it is the applicant's.
         const applicant = CREDENTIAL_HEADING.test(segment.heading ?? '') || (forPharmacist && inQualifications(segment));
         const facility = /^pharmacy\s+licen/i.test(phrase) && !applicant && !/\b(?:active|current|valid|unrestricted|must|hold|possess|state)\b/i.test(clause);
-        const states = statesIn(segment.text);
+        // "Must reside in California and hold an active pharmacist license in Nevada" is a Nevada license.
+        const states = statesIn(partAbout(segment.text, /\blicen[sc]|\bregist|\br\.?\s?ph\b/i));
         const scope: LicenseScope = /\bstate\s+(?:of\s+(?:residence|residency|domicile)|(?:in\s+which|where)\s+(?:you|they|the\s+\w+)\s+(?:live|reside))|\b(?:resident|home)\s+state\b/i.test(segment.text)
           ? 'state of residence'
           : states.length > 0
@@ -271,9 +295,10 @@ export function readLicense(segments: Segment[], forPharmacist = false): License
             : /\b(?:any|at\s+least\s+one|one\s+or\s+more|an?)\s+(?:u\.?\s?s\.?\s+)?states?\b/i.test(segment.text)
               ? 'any state'
               : 'not stated';
-        const timing: LicenseTiming = AFTER_HIRE.test(clause) ? 'after hire' : AT_HIRE.test(clause) ? 'at hire' : 'not stated';
+        const timing: LicenseTiming = NOW_AND_LATER.test(clause) ? 'at hire' : AFTER_HIRE.test(clause) ? 'after hire' : AT_HIRE.test(clause) ? 'at hire' : 'not stated';
         const base = { segment, explicit, scope, states: scope === 'listed states' ? states : [], timing };
-        if (!cue) findings.push({ ...base, status: 'Not stated', sure: false, reason: 'A pharmacist license is mentioned outside the qualifications without saying whether it is needed' });
+        if (ruledOut(clause, mention)) findings.push({ ...base, status: 'Not required', sure: true, reason: 'The posting says a pharmacist license is not required' });
+        else if (!cue) findings.push({ ...base, status: 'Not stated', sure: false, reason: 'A pharmacist license is mentioned outside the qualifications without saying whether it is needed' });
         else if (cue === 'not required') findings.push({ ...base, status: 'Not required', sure: true, reason: 'The posting says a pharmacist license is not required' });
         else if (cue === 'preferred') findings.push({ ...base, status: 'Preferred', sure: sure && !facility, reason: 'The posting prefers a pharmacist license' });
         else if (cue === 'accepted' || alternative) findings.push({ ...base, status: 'Accepted', sure: sure && !facility, reason: 'A pharmacist license is one of several the posting accepts' });
@@ -286,7 +311,7 @@ export function readLicense(segments: Segment[], forPharmacist = false): License
 
 /** "Must obtain secondary license within 90 days of hire": one license at hire, another one later. */
 export const laterLicense = (segments: Segment[]): Segment | null =>
-  segments.find((segment) => segment.section !== 'boilerplate' && /\b(?:secondary|second|additional|another|other|multiple|multi-?state)\s+(?:\w+\s+){0,2}licen[sc](?:es?|ures?)\b/i.test(segment.text) && AFTER_HIRE.test(segment.text) && !/technician/i.test(segment.text)) ?? null;
+  segments.find((segment) => segment.section !== 'boilerplate' && (NOW_AND_LATER.test(segment.text) || /\b(?:secondary|second|additional|another|other|multiple|multi-?state)\s+(?:\w+\s+){0,2}licen[sc](?:es?|ures?)\b/i.test(segment.text)) && AFTER_HIRE.test(segment.text) && !/technician|nurs|physician/i.test(segment.text)) ?? null;
 
 export interface RoleReading {
   seeksPharmacist: 'yes' | 'no' | 'unsure';
@@ -298,8 +323,14 @@ export interface RoleReading {
 const SUPPORT_TITLE = /\b(?:recruit\w*|talent|sourcer|coordinator|scheduler|assistant|associate\s+to|support\s+(?:rep|spec|assoc)\w*|sales|account\s+(?:manager|executive)|analyst|engineer|developer|paralegal|trainer|instructor)\b/i;
 
 export const isTechnicianTitle = (title: string): boolean => /\btechnicians?\b|\bpharm(?:acy|acist)?\.?\s+tech\b/i.test(title);
+/** "Pharmacist Assistant" and "Pharmacy Aide", but not "Pharmacy Assistant Director". */
+export const isHelperTitle = (title: string): boolean => /\bpharmac(?:y|ist)(?:['’]s)?\s+(?:assistant|aide|clerk|cashier)s?\b(?!\s+(?:director|manager|vice|supervisor|professor|dean))/i.test(title);
 export const isStudentTitle = (title: string): boolean => /\b(?:intern|interns|internship|extern|externship|student|co-?op|undergraduate|apprentice(?:ship)?)\b/i.test(title) && !/\bfellow/i.test(title);
 export const titleSaysPharmacist = (title: string): boolean => /\bpharmacists?\b/i.test(title);
+
+/** Words between "seeking" and "pharmacist" that show the pharmacist is a colleague: "seeking a coordinator to support our pharmacists". */
+const SEEKS = /\b(?:seeking|looking\s+for|hiring|recruiting|in\s+search\s+of)\s+(?:an?\s+|our\s+next\s+)?(?:(?!(?:to|with|who|that|for|under|alongside|support\w*|assist\w*|report\w*|help\w*|join)\b)[\w,/&'’-]+\s+){0,7}?pharmacists?\b(?!\s+(?:tech|assist|intern))/i;
+const MUST_BE = /\bmust\s+be\s+(?:an?\s+)?(?:(?!(?:by|with|to|under|able|for|or|on|in|reviewed|approved|verified|supervised|overseen)\b)[\w-]+,?\s+){0,3}?pharmacist\b(?!\s+(?:tech|assist|intern)|\s*(?:,|\/|or\b))/i;
 
 export function readRole(title: string, segments: Segment[]): RoleReading {
   if (titleSaysPharmacist(title)) {
@@ -311,10 +342,9 @@ export function readRole(title: string, segments: Segment[]): RoleReading {
   for (const segment of segments) {
     if (segment.section === 'boilerplate') continue;
     const text = segment.text;
-    if (!/\bpharmacist\b/i.test(text)) continue;
-    if (/\b(?:seeking|looking\s+for|hiring|recruiting|in\s+search\s+of)\s+(?:an?\s+|our\s+next\s+)?(?:[\w,/&'’-]+\s+){0,7}?pharmacist\b(?!s?\s+tech)/i.test(text)) {
-      return { seeksPharmacist: 'yes', titleSaysPharmacist: false, segment, reason: 'The posting says it is looking for a pharmacist' };
-    }
+    if (!/\bpharmacists?\b/i.test(text)) continue;
+    if (SEEKS.test(text)) return { seeksPharmacist: 'yes', titleSaysPharmacist: false, segment, reason: 'The posting says it is looking for a pharmacist' };
+    if (MUST_BE.test(text)) return { seeksPharmacist: 'yes', titleSaysPharmacist: false, segment, reason: 'The posting says you must be a pharmacist' };
     if ((segment.section === 'required' || segment.section === 'qualifications') && /\bexperience\s+(?:working\s+)?as\s+an?\s+(?:[\w/-]+\s+){0,3}pharmacist\b|\b(?:clinical\s+|staff\s+|retail\s+|hospital\s+)?pharmacist\s+experience\b/i.test(text) && !/\bprefer|\bplus\b|\bdesir/i.test(text) && !/\bor\b/i.test(text)) {
       return { seeksPharmacist: 'yes', titleSaysPharmacist: false, segment, reason: 'The posting requires experience as a pharmacist' };
     }

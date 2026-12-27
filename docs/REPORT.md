@@ -4,216 +4,460 @@ December 27, 2026
 
 ## In short
 
-- You asked for every job that fits, not only five employers. The app is now set up for 101 employers with 133 career sites.
-- It shows 37 matching jobs from 15 employers, posted in the last 30 days. Ten are from the last 7 days. A title search for "pharmacist" would miss 24 of the 37, and 6 of the 10.
-- This is not every job that fits. The app has not scanned an employer by itself yet, because the workspace it was built in is not allowed to reach employers' sites. Claude searched the employers' own sites in a browser and copied 58 postings from 19 employers. The other 82 employers have not been read.
-- The "can users trust the results" check passed 10 of 10. The "what did we miss" check still has no score.
+- The app runs for free on GitHub. The live page is https://webbiest-power.github.io/pharmd-scout/
+- It is set to search by itself four times a day. That schedule had not started a search yet when this was written. The lists so far came from searches that started when the code was updated.
+- At 6:50 PM New York time on December 27 it showed 74 matching jobs from 28 employers, all posted in the last 30 days. 13 were from the last 7 days.
+- A title search for "pharmacist" would miss 52 of the 74, and 9 of the 13.
+- "Can users trust the results?" passed 13 of 13. "What did we miss?" found 2 of 2 after fixes and 1 of 2 before. Both samples are small.
+- This is not every job that fits. 49 of the 132 employers cannot be read from GitHub, and the first full read of the others was still going on when this was written.
+
+The live page changes with every search. The lists below are a copy from 6:50 PM New York time on December 27.
 
 ## Matches, hidden jobs first
 
-### Posted in the last 7 days, title leaves out "pharmacist" (6)
+### Posted in the last 7 days, title leaves out "pharmacist" (9)
 
-- Managed Care Resident - Remote - Express Scripts (Health Plans), The Cigna Group. PharmD required. Anywhere in the U.S. Posted Dec 21, last day Dec 31.
-  https://cigna.wd5.myworkdayjobs.com/cignacareers/job/United-States-Work-at-Home/Managed-Care-Resident---Remote---Express-Scripts--Health-Plans-_26011852
 - Vice President - Formulary Strategy and Medical Drug Mgmt. - Remote, UnitedHealth Group. PharmD required. Anywhere in the U.S. Posted Dec 21.
   https://careers.unitedhealthgroup.com/job/minnetonka/vice-president-formulary-strategy-and-medical-drug-mgmt-remote/34088/104906141696
+- Managed Care Resident - Remote - Express Scripts (Health Plans), The Cigna Group. PharmD required. Anywhere in the U.S. Posted Dec 21, last day Dec 31.
+  https://jobs.thecignagroup.com/us/en/job/26011852/Managed-Care-Resident-Remote-Express-Scripts-Health-Plans
 - Managing Consultant, Health System Specialty Pharmacy, Cencora. PharmD accepted. 8 states listed, others not stated. Posted Dec 22.
-  https://myhrabc.wd5.myworkdayjobs.com/Global/job/Remote-Colorado/Managing-Consultant--Health-System-Specialty-Pharmacy_R2620955
-- Lead Director, Payer Relations, CVS Health. PharmD preferred. Anywhere in the U.S. Posted Dec 21, last day Dec 30.
-  https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/Work-At-Home-Rhode-Island/Lead-Director--Payer-Relations_R1033773
+  https://careers.cencora.com/us/en/job/R2620955/Managing-Consultant-Health-System-Specialty-Pharmacy
+- Director, HEOR Value Demonstration- CRM (Remote), Boehringer Ingelheim. PharmD accepted. Remote, states not stated. Posted Dec 21.
+  https://jobs.boehringer-ingelheim.com/job/Ridgefield%2C-CT-Director%2C-HEOR-Value-Demonstration-CRM-%28Remote%29-Unit/1459816533/
+- Scientist III, Medical Writing (Urology), Cardinal Health. PharmD preferred. Remote, states not stated. Posted Dec 22, last day Jan 4.
+  https://jobs.cardinalhealth.com/search/jobdetails/scientist-iii-medical-writing-urology/cbcdc29a-b653-4ee9-a30a-01b6fe1a2fc2
+- Strategic Account Executive - TPA/Coalitions - Remote, UnitedHealth Group. PharmD preferred. Anywhere in the U.S. Posted Dec 22.
+  https://careers.unitedhealthgroup.com/job/eden-prairie/strategic-account-executive-tpa-coalitions-remote/34088/104943858752
+- CEO, CPS Solutions, UnitedHealth Group. PharmD preferred. Anywhere in the U.S. Posted Dec 22.
+  https://careers.unitedhealthgroup.com/job/eden-prairie/ceo-cps-solutions/34088/104943858416
+- Lead Director, Payer Relations, CVS Health. PharmD preferred. Anywhere in the U.S. Posted Dec 21, last day Dec 31.
+  https://jobs.cvshealth.com/us/en/job/R1033773/Lead-Director-Payer-Relations
 - Infusion Managing Consultant, Cencora. PharmD preferred. Anywhere in the U.S. Posted Dec 21.
-  https://myhrabc.wd5.myworkdayjobs.com/Global/job/Remote-USA/Infusion-Managing-Consultant_R2619655
-- Experienced Medical Information Specialist RN/RPH, Uniphar. License only, PharmD not named. Anywhere in the U.S. Posted Dec 21.
-  https://uniphar.wd3.myworkdayjobs.com/uniphar_external_careers/job/US---Remote/Experienced-Medical-Information-Specialist-RN-RPH_JR-0000009290
+  https://careers.cencora.com/us/en/job/R2619655/Infusion-Managing-Consultant
 
 ### Posted in the last 7 days, title says "pharmacist" (4)
 
-- Clinical Pharmacist - Medicaid Prior Authorization, CVS Health. PharmD accepted. Texas listed, other states not stated. Posted Dec 23, last day Jan 3.
-  https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/Work-At-Home-Texas/Clinical-Pharmacist---Medicaid-Prior-Authorization_R1129911
-- Clinical Formulary Pharmacist, Centene. PharmD accepted. Florida, Illinois, Minnesota, Missouri, Pennsylvania and Texas listed, other states not stated. Posted Dec 22, last day Dec 28.
-  https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Clinical-Formulary-Pharmacist_1672752-1
-- Pharmacist Consultant, Elevance Health. PharmD preferred. Near a listed office in Puerto Rico. Posted Dec 24, last day Jan 23.
-  https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/PR-SAN-JUAN-654-MUNOZ-RIVERA-AVE-SUITES-1500--1600/Pharmacist-Consultant_JR216060
+- Clinical Pharmacist (TX License Required), Shields Health Solutions. PharmD accepted. Remote, states not stated. Posted Dec 23.
+  https://job-boards.greenhouse.io/shieldshealthsolutions/jobs/8241904003
+- Clinical Pharmacist - Medicaid Prior Authorization, CVS Health. PharmD accepted. Arizona listed, other states not stated. Posted Dec 23, last day Jan 4.
+  https://jobs.cvshealth.com/us/en/job/R1129911/Clinical-Pharmacist-Medicaid-Prior-Authorization
+- Pharmacist Consultant, Elevance Health. PharmD preferred. Near a listed office in Puerto Rico. Posted Dec 24.
+  https://careers.elevancehealth.com/pharmacist-consultant/job/9D9236CAC112B9D5271906BA4577DF20
 - Clinical Pharmacist (Remote in Arizona or New Mexico), Health Care Service Corporation. PharmD preferred. Arizona or New Mexico only. Posted Dec 22.
-  https://hcsc.wd1.myworkdayjobs.com/HCSC_External/job/National-Remote/Clinical-Pharmacist_R0055232-1
+  https://careers.hcsc.com/job/remote/clinical-pharmacist-remote-in-arizona-or-new-mexico/43046/99577017872
 
-### Posted 8 to 30 days ago, title leaves out "pharmacist" (18)
+### Posted 8 to 30 days ago, title leaves out "pharmacist" (43)
 
-- Pharmacy Resident, Centene. PharmD required. Florida listed, other states not stated. Posted Dec 1.
-  https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Pharmacy-Resident_1677335
+- System VP Pharmacy Specialty Retail, CommonSpirit Health. PharmD required. Remote, states not stated. Posted Dec 15.
+  https://www.commonspirit.careers/job/chicago/system-vp-pharmacy-specialty-retail/35300/104651305840
+- System VP Pharmacy Operations, CommonSpirit Health. PharmD required. Remote, states not stated. Posted Dec 15.
+  https://www.commonspirit.careers/job/chicago/system-vp-pharmacy-operations/35300/104651305792
+- Associate, Clinical Content - Flatiron Assist Content, Flatiron Health, part of Roche. PharmD accepted. Anywhere in the U.S. Posted Dec 17.
+  https://flatiron.com/careers/open-positions/job?gh_jid=8498605
 - Senior Advisor, Quantitative Pharmacology, Eli Lilly. PharmD accepted. Anywhere in the U.S. Posted Dec 17.
-  https://lilly.wd115.myworkdayjobs.com/LLY/job/US-USA-Remote/Senior-Advisor--Quantitative-Pharmacology_R-117591
-- Director, Global Regulatory Lead, BeOne Medicines. PharmD accepted. Anywhere in the U.S. Posted Dec 9.
-  https://beigene.wd5.myworkdayjobs.com/BeiGene/job/Remote-US/Director--Global-Regulatory-Lead_R38432
-- Director, Clinical Strategy and Integrated Specialty Solutions - Remote, Prime Therapeutics. PharmD accepted. Remote, states not stated. Posted Dec 8.
-  https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers/job/Home/Specialty-Clinical-Program-Director_R-17502
-- Senior Director, Pharmacy, Centene. PharmD accepted. Florida listed, other states not stated. Posted Dec 7.
-  https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Senior-Director--Pharmacy_1679120
-- Vice President, Clinical Pharmacology and Translational Medicine, Travere Therapeutics. PharmD accepted. Anywhere in the U.S. Posted Dec 3.
-  https://travere.wd1.myworkdayjobs.com/TravereCareers/job/San-Diego/Vice-President--Clinical-Pharmacology-and-Translational-Medicine_R-101021
+  https://careers.lilly.com/us/en/job/R-117591/Senior-Advisor-Quantitative-Pharmacology
+- Medical Writing Manager, Promotional Review, Thermo Fisher Scientific. PharmD accepted. Massachusetts listed, other states not stated. Posted Dec 17.
+  https://jobs.thermofisher.com/global/en/job/R-01376337/Medical-Writing-Manager-Promotional-Review
+- Scientific Specialist Medical Communications, Parexel. PharmD accepted. Anywhere in the U.S. Posted Dec 16.
+  https://jobs.parexel.com/en/job/united-states/scientific-specialist-medical-communications/877/104698324960
+- Senior Scientific Associate / Senior Medical Writer - Promotional Medical Writing, Precision Medicine Group. PharmD accepted. Anywhere in the U.S. Posted Dec 15.
+  https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6181552004
+- Medical Writer, Promotional Review, Thermo Fisher Scientific. PharmD accepted. Massachusetts listed, other states not stated. Posted Dec 15.
+  https://jobs.thermofisher.com/global/en/job/R-01376338/Medical-Writer-Promotional-Review
+- Scientific Associate Director - Project Toxicologist, Amgen. PharmD accepted. Anywhere in the U.S. Posted Dec 14.
+  https://careers.amgen.com/en/job/washington-d-c/scientific-associate-director-project-toxicologist/87/99510277760
+- Scientific Director, Medical Communications, Precision Medicine Group. PharmD accepted. Anywhere in the U.S. Posted Dec 11.
+  https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6281782004
+- Scientific Lead (Medical Communications) – Immunology/Inflammation, ICON. PharmD accepted. Anywhere in the U.S. Posted Dec 9.
+  https://careers.iconplc.com/job/rochester/scientific-lead-medical-communications-immunology-inflammation/3784/47573421312
+- Scientific Specialist - Medical Communications, Parexel. PharmD accepted. Anywhere in the U.S. Posted Dec 7.
+  https://jobs.parexel.com/en/job/united-states/scientific-specialist-medical-communications/877/104317364032
+- Senior Scientist, Toxicokinetic Investigator, DMPK (remote), Eli Lilly. PharmD accepted. Anywhere in the U.S. Posted Dec 4.
+  https://careers.lilly.com/us/en/job/R-116709/Senior-Scientist-Toxicokinetic-Investigator-DMPK-remote
+- Senior Medical Writer, Scientific Communications, IQVIA. PharmD accepted. Remote, states not stated. Posted Dec 4.
+  https://jobs.iqvia.com/en/jobs/R1572256-0
+- Sr. Director, Pharmacy Solutions (Oncology), McKesson. PharmD accepted. Anywhere in the U.S. Posted Dec 3.
+  https://careers.mckesson.com/en/job/texas/sr-director-pharmacy-solutions-oncology/733/100040083552
 - Agency of Record (AoR) Market Access Manager/Assistant Director, Cencora. PharmD accepted. Pennsylvania listed, other states not stated. Posted Dec 2.
-  https://myhrabc.wd5.myworkdayjobs.com/Global/job/Remote-Pennsylvania/Agency-of-Record--AoR--Market-Access-Manager-Assistant-Director_R2620318
+  https://careers.cencora.com/us/en/job/R2620318/Agency-of-Record-AoR-Market-Access-Manager-Assistant-Director
+- Sr. Director - ExploR&D Regulatory Writing and Capabilities, Eli Lilly. PharmD accepted. Anywhere in the U.S. Posted Dec 1.
+  https://careers.lilly.com/us/en/job/R-112778/Sr-Director-ExploR-D-Regulatory-Writing-and-Capabilities
 - Senior Director, Clinical Science (remote), Eli Lilly. PharmD accepted. Anywhere in the U.S. Posted Dec 1.
-  https://lilly.wd115.myworkdayjobs.com/LLY/job/US-USA-Remote/Senior-Executive-Director--Clinical-Science_R-115693-1
+  https://careers.lilly.com/us/en/job/R-115693/Senior-Director-Clinical-Science-remote
+- Regulatory Affairs Consultant - CMC Small Molecules, Parexel. PharmD accepted. Anywhere in the U.S. Posted Nov 30.
+  https://jobs.parexel.com/en/job/united-states/regulatory-affairs-consultant-cmc-small-molecules/877/104011583744
 - Director HEOR/RWE Strategy and Execution, Eli Lilly. PharmD accepted. Anywhere in the U.S. Posted Nov 30.
-  https://lilly.wd115.myworkdayjobs.com/LLY/job/US-USA-Remote/Director-HEOR-RWE-Strategy-and-Execution_R-116214
-- Associate Director, Global Value & Access, Hematology, BeOne Medicines. PharmD preferred. Anywhere in the U.S. Posted Dec 18.
-  https://beigene.wd5.myworkdayjobs.com/BeiGene/job/Remote-US/Associate-Director--Global-Value---Access--Hematology_R37144
-- Principal Pharmacovigilance Specialist, ProPharma. PharmD preferred. Remote, states not stated. Posted Dec 18.
-  https://propharmagroup.wd1.myworkdayjobs.com/ppgcareers/job/United-States/Principal-Pharmacovigilance-Specialist_JR11241
-- Director, Clinical Science (Hematology), BeOne Medicines. PharmD preferred. Anywhere in the U.S. Posted Dec 17.
-  https://beigene.wd5.myworkdayjobs.com/BeiGene/job/Remote-US/Director--Clinical-Science--Hematology-_R37688
+  https://careers.lilly.com/us/en/job/R-116214/Director-HEOR-RWE-Strategy-and-Execution
+- Senior Regulatory Affairs Consultant - Global Regulatory Labeling Strategist, Parexel. PharmD preferred. Anywhere in the U.S. Posted Dec 18.
+  https://jobs.parexel.com/en/job/united-states/senior-regulatory-affairs-consultant-global-regulatory-labeling-strategist/877/104781903280
+- Sr. Director, Market Research, McKesson. PharmD preferred. Anywhere in the U.S. Posted Dec 18.
+  https://careers.mckesson.com/en/job/irving/sr-director-market-research/733/104772599392
+- Client Dedicated Global Regulatory Lead - Early Development, Thermo Fisher Scientific. PharmD preferred. North Carolina listed, other states not stated. Posted Dec 18.
+  https://jobs.thermofisher.com/global/en/job/R-01379514/Client-Dedicated-Global-Regulatory-Lead-Early-Development
+- Senior Director-Alliance Management, Eli Lilly. PharmD preferred. Anywhere in the U.S. Posted Dec 18.
+  https://careers.lilly.com/us/en/job/R-116980/Senior-Director-Alliance-Management
+- Global Regulatory Lead (Early and Late Phase) – Neuroscience, Eli Lilly. PharmD preferred. Anywhere in the U.S. Posted Dec 16.
+  https://careers.lilly.com/us/en/job/R-117426/Global-Regulatory-Lead-Early-and-Late-Phase-Neuroscience
+- Senior Manager, US Medical Ad/Promo Regulatory Review (REMOTE), Takeda. PharmD preferred. Anywhere in the U.S. Posted Dec 15.
+  https://jobs.takeda.com/job/boston/senior-manager-us-medical-ad-promo-regulatory-review-remote/1113/104663452016
+- Senior Director of Pharmacy Solutions, Ascension. PharmD preferred. Anywhere in the U.S. Posted Dec 15.
+  https://jobs.ascension.org/us/en/job/AHEAHUUS38822EXTERNALENUS/Senior-Director-of-Pharmacy-Solutions
+- Executive Director, Global Medical Affairs, UPLIZNA Platform, Amgen. PharmD preferred. Remote, states not stated. Posted Dec 14.
+  https://careers.amgen.com/en/job/thousand-oaks/executive-director-global-medical-affairs-uplizna-platform/87/104388895984
+- Executive Director, Global Medical Affairs – Obesity (Weight Management & OSA), Amgen. PharmD preferred. Remote, states not stated. Posted Dec 14.
+  https://careers.amgen.com/en/job/thousand-oaks/executive-director-global-medical-affairs-obesity-weight-management-and-osa/87/103472836016
+- Director, Study Evidence & Readiness, Amgen. PharmD preferred. Anywhere in the U.S. Posted Dec 14.
+  https://careers.amgen.com/en/job/washington-d-c/director-study-evidence-and-readiness/87/102794792016
+- Global External Medical Engagement, Senior Manager, Obesity & Related Conditions, Amgen. PharmD preferred. Anywhere in the U.S. Posted Dec 14.
+  https://careers.amgen.com/en/job/washington-d-c/global-external-medical-engagement-senior-manager-obesity-and-related-conditions/87/104321419568
+- Senior Director, Clinical Risk & Insights, Amgen. PharmD preferred. Anywhere in the U.S. Posted Dec 14.
+  https://careers.amgen.com/en/job/washington-d-c/senior-director-clinical-risk-and-insights/87/102794792000
+- Director, Disease Area Strategy Lead – General Medicine, Amgen. PharmD preferred. Anywhere in the U.S. Posted Dec 14.
+  https://careers.amgen.com/en/job/washington-d-c/director-disease-area-strategy-lead-general-medicine/87/101629913312
+- Senior Manager, Regulatory Affairs US Advertising and Promotion - Immunology - Remote, AbbVie. PharmD preferred. Remote, states not stated. Posted Dec 11.
+  https://careers.abbvie.com/en/job/senior-manager-regulatory-affairs-us-advertising-and-promotion-immunology-remote-in-mettawa-il-jid-29329
 - Pharmacy Fellowship Health Equity & Systems Thinki - Remote, UnitedHealth Group. PharmD preferred. Anywhere in the U.S. Posted Dec 11.
   https://careers.unitedhealthgroup.com/job/dublin/pharmacy-fellowship-health-equity-and-systems-thinki-remote/34088/104482211616
-- Sr Clinical Project Manager - Psychedelics, ProPharma. PharmD preferred. Remote, states not stated. Posted Dec 10.
-  https://propharmagroup.wd1.myworkdayjobs.com/ppgcareers/job/United-States/Sr-Clinical-Project-Manager---Psychedelics_JR11270
+- Senior Manager, Study Site Engagement, Takeda. PharmD preferred. California listed, other states not stated. Posted Dec 11.
+  https://jobs.takeda.com/job/california/senior-manager-study-site-engagement/1113/104498703632
 - Senior Director, Regulatory CMC - Early Development (remote), Eli Lilly. PharmD preferred. Anywhere in the U.S. Posted Dec 9.
-  https://lilly.wd115.myworkdayjobs.com/LLY/job/US-USA-Remote/Senior-Director--Regulatory-CMC--remote-_R-112252
-- Director, Pharmacy Clinical Quality and Oversight, Centene. PharmD preferred. 43 states listed, others not stated. Posted Dec 3.
-  https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Director--Pharmacy-Clinical-Quality-and-Oversight_1678393
+  https://careers.lilly.com/us/en/job/R-112252/Senior-Director-Regulatory-CMC-Early-Development-remote
+- Director/Senior Director Health Systems Enterprise Partnerships, BridgeBio Pharma. PharmD preferred. Anywhere in the U.S. Posted Dec 7.
+  https://job-boards.greenhouse.io/bridgebio/jobs/5317346007
+- Senior Director Infusion Pharmacy Operations, Ascension. PharmD preferred. Remote, states not stated. Posted Dec 4.
+  https://jobs.ascension.org/us/en/job/AHEAHUUS33212EXTERNALENUS/Senior-Director-Infusion-Pharmacy-Operations
+- Vice President, Solutions Sales Executive-Payer Market-Remote, UnitedHealth Group. PharmD preferred. Anywhere in the U.S. Posted Dec 3.
+  https://careers.unitedhealthgroup.com/job/eden-prairie/vice-president-solutions-sales-executive-payer-market-remote/34088/104134270944
 - Agency of Record (AoR) Market Access Associate Director, Cencora. PharmD preferred. Pennsylvania listed, other states not stated. Posted Dec 2.
-  https://myhrabc.wd5.myworkdayjobs.com/Global/job/Remote-Pennsylvania/Agency-of-Record--AoR--Market-Access-Associate-Director_R2619189
-- Senior Pharmacovigilance Specialist, Case Processing, ProPharma. PharmD preferred. Remote, states not stated. Posted Dec 2.
-  https://propharmagroup.wd1.myworkdayjobs.com/ppgcareers/job/United-States/Senior-Pharmacovigilance-Specialist--Case-Processing_JR11143
+  https://careers.cencora.com/us/en/job/R2619189/Agency-of-Record-AoR-Market-Access-Associate-Director
+- Associate Director, Real World Evidence, Design & Delivery Innovation, R&DS, IQVIA. PharmD preferred. Remote, states not stated. Posted Dec 1.
+  https://jobs.iqvia.com/en/jobs/R1565483-0
+- Associate Medical Director - Market Access Marketing, Precision Medicine Group. PharmD preferred. Anywhere in the U.S. Posted Nov 30.
+  https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6274694004
 
-### Posted 8 to 30 days ago, title says "pharmacist" (9)
+### Posted 8 to 30 days ago, title says "pharmacist" (18)
 
 - Clinical Pharmacist Strategy Lead, Humana. PharmD required. Anywhere in the U.S. Posted Dec 16, last day Jan 8.
-  https://humana.wd5.myworkdayjobs.com/Humana_External_Career_Site/job/Remote-Nationwide/Clinical-Pharmacist-Strategy-Lead_R-438636
+  https://careers.humana.com/us/en/job/R-438636/Clinical-Pharmacist-Strategy-Lead
+- Clinical Pharmacist, Behavioral Health, Clover Health. PharmD required. Anywhere in the U.S. Posted Dec 11.
+  https://job-boards.greenhouse.io/cloverhealth/jobs/8464415
+- Clinical Pharmacist, Part D Interventions, Clover Health. PharmD required. Anywhere in the U.S. Posted Dec 11.
+  https://job-boards.greenhouse.io/cloverhealth/jobs/8446526
 - Outpatient Clinical Pharmacist - Remote, UnitedHealth Group. PharmD required. Remote, states not stated. Posted Dec 7.
   https://careers.unitedhealthgroup.com/job/irvine/outpatient-clinical-pharmacist-remote/34088/104317239376
-- Senior Specialty Consultative Pharmacist, CenterWell, part of Humana. PharmD required. Arizona, Florida, Ohio or Texas only. Posted Dec 2.
-  https://humana.wd5.myworkdayjobs.com/CenterWell_External_Career_Site/job/Remote-Ohio/Senior-Specialty-Consultative-Pharmacist_R-428997
+- Remote Ambulatory Clinical Pharmacist Specialist, Shields Health Solutions. PharmD required. Remote, states not stated. Posted Dec 1.
+  https://job-boards.greenhouse.io/shieldshealthsolutions/jobs/8221403003
 - Senior Clinical Pharmacist Customer Success, Humana. PharmD required. Florida listed, other states not stated. Posted Nov 30.
-  https://humana.wd5.myworkdayjobs.com/Humana_External_Career_Site/job/Remote-Florida/Senior-Clinical-Pharmacist-Customer-Success_R-438305
-- Specialty Operations Pharmacist, CenterWell, part of Humana. PharmD accepted. Arizona, Florida, Ohio or Texas only. Posted Dec 14.
-  https://humana.wd5.myworkdayjobs.com/CenterWell_External_Career_Site/job/Remote-Arizona/Specialty-Operations-Pharmacist_R-438888
-- Senior Clinical Programs Pharmacist, Humana. PharmD accepted. Anywhere in the U.S. Posted Dec 9.
-  https://humana.wd5.myworkdayjobs.com/Humana_External_Career_Site/job/Remote-Nationwide/Senior-Clinical-Programs-Pharmacist_R-430354
-- Clinical Pharmacist (MTM Support) - Bilingual Spanish, Centene. PharmD accepted. 21 states listed, others not stated. Posted Dec 2.
-  https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-TX/Clinical-Pharmacist--MTM-Support----Bilingual-Spanish_1678370
-- Prior Authorization Clinical Pharmacist (CarelonRx), Elevance Health. PharmD preferred. Near a listed office in Georgia, Indiana, North Carolina or Washington. Posted Dec 18, last day Dec 31.
-  https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/IN-INDIANAPOLIS-220-VIRGINIA-AVE/Prior-Authorization-Clinical-Pharmacist--CarelonRx-_JR213616
-- PRN Pharmacist, Remote, Cardinal Health. License only, PharmD not named. Anywhere in the U.S. Posted Dec 17.
-  https://cardinalhealth.wd1.myworkdayjobs.com/EXT/job/US-Nationwide-FIELD/PRN-Pharmacist--Remote_20192900-1
+  https://careers.humana.com/us/en/job/R-438305/Senior-Clinical-Pharmacist-Customer-Success
+- Clinical Pharmacist - TN License Required, Shields Health Solutions. PharmD accepted. Remote, states not stated. Posted Dec 18.
+  https://job-boards.greenhouse.io/shieldshealthsolutions/jobs/8232665003
+- Senior Pharmacist (Hybrid/Remote), Highmark Health. PharmD accepted. Remote, states not stated. Posted Dec 17.
+  https://careers.highmarkhealth.org/senior-pharmacist-hybrid-remote/job/J291540
+- Senior Pharmacist - Strategy, Highmark Health. PharmD accepted. Remote, states not stated. Posted Dec 17.
+  https://careers.highmarkhealth.org/senior-pharmacist-strategy/job/J289855
+- Prior Authorization Pharmacist, Clinical Pharmacy, 40 hrs, Kaiser Permanente. PharmD accepted. Remote, states not stated. Posted Dec 15.
+  https://www.kaiserpermanentejobs.org/job/atlanta/prior-authorization-pharmacist-clinical-pharmacy-40-hrs/641/104639067872
+- Specialty Operations Pharmacist, Humana. PharmD accepted. Arizona, Florida, Ohio or Texas only. Posted Dec 14.
+  https://careers.humana.com/us/en/job/R-438888/Specialty-Operations-Pharmacist
+- Clinical Pharmacist- Delaware License Required, Shields Health Solutions. PharmD accepted. Remote, states not stated. Posted Dec 11.
+  https://job-boards.greenhouse.io/shieldshealthsolutions/jobs/8232910003
+- Prior Authorization Clinical Pharmacist (CarelonRx), Elevance Health. PharmD preferred. Near a listed office in Georgia, Indiana, North Carolina or Washington. Posted Dec 18.
+  https://careers.elevancehealth.com/prior-authorization-clinical-pharmacist-carelonrx/job/934562ECD0B292CB229D86F8474057C2
+- Pharmacist - Medication Therapy Management (MTM) - (Remote), Highmark Health. PharmD preferred. Remote, states not stated. Posted Dec 17.
+  https://careers.highmarkhealth.org/pharmacist-medication-therapy-management-mtm-remote/job/J292343
+- Pharmacist - Case and Disease Management (CMDM), Highmark Health. PharmD preferred. Remote, states not stated. Posted Dec 17.
+  https://careers.highmarkhealth.org/pharmacist-case-and-disease-management-cmdm/job/J290152
+- PRN Pharmacist, Remote, Cardinal Health. License or pharmacist title, PharmD not named. Remote, states not stated. Posted Dec 17, last day Jan 18.
+  https://jobs.cardinalhealth.com/search/jobdetails/prn-pharmacist-remote/928a656a-62d6-4018-a602-4aeee583d52c
+- Clinical Pharmacist Telepharmacy, CommonSpirit Health. License or pharmacist title, PharmD not named. California only. Posted Dec 10.
+  https://www.commonspirit.careers/job/chicago/clinical-pharmacist-telepharmacy/35300/104451115712
+- Retail Pharmacist-Mail Order, Geisinger. License or pharmacist title, PharmD not named. Remote, states not stated. Posted Nov 30.
+  https://jobs.geisinger.org/job/harrisburg/retail-pharmacist-mail-order/12064/103685049936
 
-### Waiting for a decision (7)
+### Unclear, not shown in the list (37)
 
+- Vice President, Strategic Pharma Partnerships & CDx Growth - Leica Biosystems, Danaher. The posting describes office or hybrid work, but says remote will be considered. Travel of up to 50% may mean a field-based role.
+  https://jobs.danaher.com/global/en/job/DANAGLOBALR1323573EXTERNALENGLOBAL/Vice-President-Strategic-Pharma-Partnerships-CDx-Growth-Leica-Biosystems
+- Vice President, BioPharma Marketing & COE Operations, Danaher. The posting describes office or hybrid work, but says remote will be considered.
+  https://jobs.danaher.com/global/en/job/DANAGLOBALR1323570EXTERNALENGLOBAL/Vice-President-BioPharma-Marketing-COE-Operations
+- Pharmacist, Ascension. Only a yes/no field behind the page says remote. The words of the posting do not.
+  https://jobs.ascension.org/us/en/job/AHEAHUUS46812EXTERNALENUS/Pharmacist
+- Head of Patient Engagement & Activation, EMD Serono. A pharmacy degree is named, but not the PharmD itself. The posting may describe a field-based role.
+  https://careers.emdgroup.com/us/en/job/305273/Head-of-Patient-Engagement-Activation
+- Associate Director, Patient Engagement & Activation (Oncology & Rare Tumors), EMD Serono. The posting may describe a field-based role.
+  https://careers.emdgroup.com/us/en/job/305591/Associate-Director-Patient-Engagement-Activation-Oncology-Rare-Tumors
+- Clinical Pharmacist Patient Care, UnitedHealth Group. The posting says remote in one place and office or hybrid in another.
+  https://careers.unitedhealthgroup.com/job/schaumburg/clinical-pharmacist-patient-care/34088/104947022416
+- Director, Global Regulatory Strategy Lead - Cardiovascular, Renal & Metabolism (Remote), Boehringer Ingelheim. A doctoral degree in pharmacy is named, but not the PharmD itself.
+  https://jobs.boehringer-ingelheim.com/job/Ridgefield%2C-CT-Director%2C-Global-Regulatory-Strategy-Lead-Cardiovascular%2C-Renal-&-Metabolism-%28Remote%29-Unit/1459912433/
+- Clinical Trial Liaison, ICON. The posting may describe a field-based role. Travel of up to 75% may mean a field-based role.
+  https://careers.iconplc.com/job/blue-bell/clinical-trial-liaison/3784/47970850816
+- Clinical Pharmacist Patient Care - Schaumburg, IL, UnitedHealth Group. The posting says remote in one place and office or hybrid in another.
+  https://careers.unitedhealthgroup.com/job/schaumburg/clinical-pharmacist-patient-care-schaumburg-il/34088/104898434144
+- Clinical Pharmacist Patient Care - Greater Phoenix, AZ, UnitedHealth Group. The posting says remote in one place and office or hybrid in another.
+  https://careers.unitedhealthgroup.com/job/tempe/clinical-pharmacist-patient-care-greater-phoenix-az/34088/104902746736
+- Local Delivery Lead, GSK. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.gsk.com/gb/en/job/453181/Local-Delivery-Lead
+- Site Enrollment and Engagement Lead - Licensed Medical Professionals, IQVIA. The posting may describe a field-based role. Travel of up to 75% may mean a field-based role.
+  https://jobs.iqvia.com/en/jobs/R1579183-0
+- Ambulatory Clinical Pharmacist IV, Sutter Health. You must be able to come on site when needed.
+  https://jobs.sutterhealth.org/us/en/job/R-149130/Ambulatory-Clinical-Pharmacist-IV
 - Managed Care Resident - Evernorth Remote/Hybrid (Pharma Contracting & Strategy), The Cigna Group. The posting describes office or hybrid work, but says remote will be considered.
-  https://cigna.wd5.myworkdayjobs.com/cignacareers/job/United-States-Work-at-Home/Managed-Care-Resident---Evernorth-Remote-Hybrid--Pharma-Contracting---Strategy-_26015017
+  https://jobs.thecignagroup.com/us/en/job/26015017/Managed-Care-Resident-Evernorth-Remote-Hybrid-Pharma-Contracting-Strategy
 - Managed Care Pharmacist Resident - Evernorth - Remote/Hybrid (Product Strategy & Development), The Cigna Group. The posting describes office or hybrid work, but says remote will be considered.
-  https://cigna.wd5.myworkdayjobs.com/cignacareers/job/United-States-Work-at-Home/Managed-Care-Resident---Evernorth---Remote-Hybrid--Product-Strategy---Development-_26015016
-- Vice President, Operations (Health Plan), Centene. A PharmD is named for one part of the company only.
-  https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-KY/Vice-President--Operations--Health-Plan-_1680063
-- Managed Care Resident - Express Scripts Remote/Hybrid (Formulary Solutions), The Cigna Group. The posting describes office or hybrid work, but says remote will be considered.
-  https://cigna.wd5.myworkdayjobs.com/cignacareers/job/United-States-Work-at-Home/Managed-Care-Resident---Express-Scripts--Formulary-Solutions-_26010914
+  https://jobs.thecignagroup.com/us/en/job/26015016/Managed-Care-Pharmacist-Resident-Evernorth-Remote-Hybrid-Product-Strategy-Development
+- US Regulatory Strategist - Senior Regulatory Affairs Associate / Regulatory Affairs Consultant, Parexel. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.parexel.com/en/job/united-states/us-regulatory-strategist-senior-regulatory-affairs-associate-regulatory-affairs-consultant/877/104774782480
+- Senior Director, Clinical Research Scientist, Roivant Sciences. The posting does not say the job is in the U.S.
+  https://job-boards.greenhouse.io/imvtcorporation/jobs/6300439004
+- Key Account Manager - Hematology - San Diego, CA/Orange County, CA/Hawaii, Takeda. The posting may describe a field-based role. Travel of up to 50% may mean a field-based role.
+  https://jobs.takeda.com/job/california/key-account-manager-hematology-san-diego-ca-orange-county-ca-hawaii/1113/99874467920
+- Pharmacist, Ascension. Only a yes/no field behind the page says remote. The words of the posting do not.
+  https://jobs.ascension.org/us/en/job/AHEAHUUS44445EXTERNALENUS/Pharmacist
+- Senior Pharmacist - Strategy (Hybrid), Highmark Health. The posting says remote in one place and office or hybrid in another.
+  https://careers.highmarkhealth.org/senior-pharmacist-strategy-hybrid/job/J288025
+- Associate Director, Global Regulatory Affairs, US Plasma, CSL. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.csl.com/en/jobs/associate-director-global-regulatory-affairs-us-plasma-en-r-298415-plasma-king-of-prussia
+- Staff Medical & Scientific Affairs Liaison - Cardiometabolic, Danaher. The posting may describe a field-based role.
+  https://jobs.danaher.com/global/en/job/DANAGLOBALR1323336EXTERNALENGLOBAL/Staff-Medical-Scientific-Affairs-Liaison-Cardiometabolic
+- Staff Medical & Scientific Affairs Liaison - Cardiometabolic, Danaher. The posting may describe a field-based role.
+  https://jobs.danaher.com/global/en/job/DANAGLOBALR1323340EXTERNALENGLOBAL/Staff-Medical-Scientific-Affairs-Liaison-Cardiometabolic
+- Associate Vice President - Ambulatory Infusion - Remote, The Cigna Group. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.thecignagroup.com/us/en/job/26012962/Associate-Vice-President-Ambulatory-Infusion-Remote
+- Associate Director, Early Engagement, Regulatory Science and Strategy, IQVIA. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.iqvia.com/en/jobs/R1576939-0
+- Manager, Professional Relations South, Walgreens. Travel of up to 50% may mean a field-based role.
+  https://jobs.walgreens.com/en/job/deerfield/manager-professional-relations-south/1242/104409241152
+- Manager, Professional Relations Northeast, Walgreens. Travel of up to 50% may mean a field-based role.
+  https://jobs.walgreens.com/en/job/deerfield/manager-professional-relations-northeast/1242/104409241184
+- Director, Strategic Account Management - NYC Metro/NJ, Takeda. The posting may describe a field-based role. Travel of up to 70% may mean a field-based role.
+  https://jobs.takeda.com/job/new-jersey/director-strategic-account-management-nyc-metro-nj/1113/104489013872
+- Sys VP Clinical Informatics Nursing Technology, CommonSpirit Health. A pharmacy degree is named, but not the PharmD itself.
+  https://www.commonspirit.careers/job/chicago/sys-vp-clinical-informatics-nursing-technology/35300/104426916928
+- Sys VP Clinical Informatics Care Transformation, CommonSpirit Health. A pharmacy degree is named, but not the PharmD itself.
+  https://www.commonspirit.careers/job/chicago/sys-vp-clinical-informatics-care-transformation/35300/104426916944
+- Senior Patient Safety Project Lead - FSP, Parexel. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.parexel.com/en/job/united-states/senior-patient-safety-project-lead-fsp/877/104394292352
+- Sr. Business Growth Pharmacist (MID), McKesson. The posting says remote in one place and office or hybrid in another.
+  https://careers.mckesson.com/en/job/texas/sr-business-growth-pharmacist-mid/733/104396972160
+- Associate Director, Medical Affairs Training and Development, Alzheimer's Disease, Eisai. The posting may describe a field-based role.
+  https://careers.eisai.com/us/en/job/R4304/Associate-Director-Medical-Affairs-Training-and-Development-Alzheimer-s-Disease
 - MTM Clinical Pharmacist, Cencora. The posting says the job is mostly remote, not fully remote.
-  https://myhrabc.wd5.myworkdayjobs.com/Global/job/Reading-PA/MTM-Clinical-Pharmacist_R2620576
-- Vice President Pharmacy Spend Management Delivery (REMOTE), Vizient. The posting may describe a field-based role. Travel of up to 50% may mean a field-based role.
-  https://vizient.wd1.myworkdayjobs.com/Vizient_Careers/job/Virtual-Office/Vice-President-Pharmacy-Spend-Management-Delivery--REMOTE-_35990R
-- Clinical Pharmacist - Care, AnewHealth. The posting says remote in one place and office or hybrid in another.
-  https://exactcare.wd1.myworkdayjobs.com/AnewHealth_Career_Site/job/OH---Remote/Clinical-Pharmacist---Care_R-108999
+  https://careers.cencora.com/us/en/job/R2620576/MTM-Clinical-Pharmacist
+- Director, Omnichannel Excellence, Scientific Education and Evidence Communication, Eisai. The posting describes office or hybrid work, but says remote will be considered.
+  https://careers.eisai.com/us/en/job/R4238/Director-Omnichannel-Excellence-Scientific-Education-and-Evidence-Communication
+- Director, Strategic Account Management - West Region, Takeda. The posting may describe a field-based role. Travel of up to 70% may mean a field-based role.
+  https://jobs.takeda.com/job/california/director-strategic-account-management-west-region/1113/104061189856
+- Paralegal - Licensing, UnitedHealth Group. The wording is close in meaning to a pharmacist qualification.
+  https://careers.unitedhealthgroup.com/job/dallas/paralegal-licensing/34088/103437773360
 
 ## What was read
 
-The app's own live scan ran once, on December 27 at 7:53 AM New York time, with the first five employers. All five failed after three tries each, 3 to 4 seconds, 0 jobs read. The workspace's network refused the connection. Eight more employers were tried once and refused the same way. No employer refused anything.
+83 of 132 employers can be read from GitHub's computers. What the app had read by 6:50 PM New York time on December 27:
 
-Copied in a browser the same day, 7:26 to 8:35 AM. Postings read in full, matches, waiting for a decision:
+- Abbott: likely jobs read, full list still to come
+- AbbVie: full list read, 1,787 listed, 978 read in full, 809 skipped as too old or outside the U.S., 23 s, 1 match
+- Amgen: full list read, 1,340 listed, 1,158 read in full, 182 skipped as too old or outside the U.S., 39 s, 7 matches
+- Ascension: likely jobs read, full list still to come
+- Astellas: full list read, 58 listed, 58 read in full, 65 s
+- AstraZeneca: full list read, 808 listed, 615 read in full, 193 skipped as too old or outside the U.S., 2 min
+- Baptist Health South Florida: partly read, 1,554 listed, 718 read in full, 833 skipped as too old or outside the U.S., 1 still to read, 1 page failed, 6 min
+- Baxter: full list read, 518 listed, 323 read in full, 195 skipped as too old or outside the U.S., 28 s
+- BD: full list read, 983 listed, 585 read in full, 398 skipped as too old or outside the U.S., 20 s
+- Blink Health: full list read, 72 listed, 21 read in full, 51 skipped as too old or outside the U.S., 1 s
+- Blue Cross Blue Shield of Massachusetts: full list read, 43 listed, 17 read in full, 26 skipped as too old or outside the U.S., 45 s
+- Boehringer Ingelheim: full list read, 894 listed, 894 read in full, 66 s, 1 match
+- BridgeBio Pharma: full list read, 70 listed, 21 read in full, 49 skipped as too old or outside the U.S., 1 s, 1 match
+- Cardinal Health: full list read, 784 listed, 508 read in full, 276 skipped as too old or outside the U.S., 44 s, 2 matches
+- CareSource: full list read, 125 listed, 72 read in full, 53 skipped as too old or outside the U.S., 22 s
+- Cedars-Sinai: full list read, 914 listed, 259 read in full, 654 skipped as too old or outside the U.S., 2 min
+- Celea Therapeutics: full list read, 6 listed, 0 read in full, 6 skipped as too old or outside the U.S., 0 s
+- Cencora: full list read, 986 listed, 212 read in full, 774 skipped as too old or outside the U.S., 2 min, 4 matches
+- Clover Health: full list read, 50 listed, 12 read in full, 38 skipped as too old or outside the U.S., 2 s, 2 matches
+- CommonSpirit Health: full list read, 6,022 listed, 1,656 read in full, 4,366 skipped as too old or outside the U.S., 2 min, 3 matches
+- Corewell Health: likely jobs read, full list still to come
+- CSL: partly read, 1,262 listed, 839 read in full, 422 skipped as too old or outside the U.S., 1 still to read, 1 page failed, 12 s
+- CVS Health: likely jobs read, full list still to come
+- Danaher: full list read, 1,477 listed, 309 read in full, 1,168 skipped as too old or outside the U.S., 2 min
+- Dianthus Therapeutics: full list read, 7 listed, 4 read in full, 3 skipped as too old or outside the U.S., 1 s
+- Duke Health: full list read, 884 listed, 344 read in full, 539 skipped as too old or outside the U.S., 66 s
+- Eisai: full list read, 50 listed, 13 read in full, 37 skipped as too old or outside the U.S., 43 s
+- Elevance Health: full list read, 255 listed, 246 read in full, 9 skipped as too old or outside the U.S., 2 min, 2 matches
+- Eli Lilly: full list read, 799 listed, 289 read in full, 510 skipped as too old or outside the U.S., 2 min, 8 matches
+- EMD Serono: full list read, 948 listed, 203 read in full, 745 skipped as too old or outside the U.S., 2 min
+- Fortrea: full list read, 321 listed, 45 read in full, 276 skipped as too old or outside the U.S., 83 s
+- Geisinger: full list read, 1,297 listed, 434 read in full, 863 skipped as too old or outside the U.S., 14 s, 1 match
+- GoldenScript: full list read, 2 listed, 0 read in full, 2 skipped as too old or outside the U.S., 0 s
+- GSK: full list read, 842 listed, 200 read in full, 642 skipped as too old or outside the U.S., 2 min
+- Health Care Service Corporation: full list read, 186 listed, 100 read in full, 86 skipped as too old or outside the U.S., 33 s, 1 match
+- Hello Heart: full list read, 35 listed, 9 read in full, 26 skipped as too old or outside the U.S., 1 s
+- Highmark Health: full list read, 1,796 listed, 728 read in full, 1,067 skipped as too old or outside the U.S., 74 s, 4 matches
+- Humana: likely jobs read, full list still to come
+- ICON: full list read, 920 listed, 690 read in full, 230 skipped as too old or outside the U.S., 13 s, 1 match
+- Imagine Pediatrics: full list read, 9 listed, 4 read in full, 5 skipped as too old or outside the U.S., 1 s
+- Inizio, Inizio Medical: full list read, 12 listed, 0 read in full, 12 skipped as too old or outside the U.S., 0 s
+- Interra Health: full list read, 4 listed, 4 read in full, 0 s
+- IQVIA: full list read, 3,120 listed, 1,739 read in full, 1,381 skipped as too old or outside the U.S., 43 s, 2 matches
+- Jazz Pharmaceuticals: full list read, 63 listed, 21 read in full, 42 skipped as too old or outside the U.S., 13 s
+- Judi Health: full list read, 51 listed, 12 read in full, 39 skipped as too old or outside the U.S., 1 s
+- Kaiser Permanente: full list read, 3,104 listed, 1,380 read in full, 1,724 skipped as too old or outside the U.S., 85 s, 1 match
+- Komodo Health: full list read, 21 listed, 5 read in full, 16 skipped as too old or outside the U.S., 0 s
+- Labcorp: full list read, 1,622 listed, 1,622 read in full, 42 s
+- Magellan Health: full list read, 410 listed, 138 read in full, 272 skipped as too old or outside the U.S., 2 min
+- Mayo Clinic: full list read, 1,458 listed, 517 read in full, 941 skipped as too old or outside the U.S., 2 min
+- McKesson: full list read, 696 listed, 332 read in full, 364 skipped as too old or outside the U.S., 39 s, 2 matches
+- Merck: full list read, 275 listed, 196 read in full, 78 skipped as too old or outside the U.S., 2 min
+- Molina Healthcare: full list read, 382 listed, 210 read in full, 172 skipped as too old or outside the U.S., 27 s
+- NewYork-Presbyterian: full list read, 292 listed, 238 read in full, 54 skipped as too old or outside the U.S., 21 s
+- Northwestern Medicine: full list read, 1,434 listed, 641 read in full, 793 skipped as too old or outside the U.S., 10 s
+- Novo Nordisk: full list read, 640 listed, 640 read in full, 53 s
+- Ochsner Health: full list read, 1,741 listed, 417 read in full, 1,324 skipped as too old or outside the U.S., 6 s
+- Omada Health: full list read, 23 listed, 5 read in full, 18 skipped as too old or outside the U.S., 0 s
+- Organon: full list read, 107 listed, 14 read in full, 93 skipped as too old or outside the U.S., 38 s
+- Oscar Health: full list read, 160 listed, 48 read in full, 112 skipped as too old or outside the U.S., 1 s
+- Parexel: full list read, 259 listed, 123 read in full, 136 skipped as too old or outside the U.S., 2 min, 4 matches
+- Precision Medicine Group: full list read, 127 listed, 21 read in full, 106 skipped as too old or outside the U.S., 2 s, 3 matches
+- Remix Therapeutics: full list read, 9 listed, 3 read in full, 6 skipped as too old or outside the U.S., 1 s
+- Rightway: full list read, 30 listed, 14 read in full, 16 skipped as too old or outside the U.S., 1 s
+- Roche: full list read, 1,233 listed, 123 read in full, 1,110 skipped as too old or outside the U.S., 2 min
+- Roche, Flatiron Health: full list read, 39 listed, 21 read in full, 18 skipped as too old or outside the U.S., 2 s, 1 match
+- Roche, Genentech: full list read, 291 listed, 180 read in full, 111 skipped as too old or outside the U.S., 4 min
+- Roivant Sciences, Immunovant: full list read, 11 listed, 4 read in full, 7 skipped as too old or outside the U.S., 1 s
+- Roivant Sciences, Pulmovant: full list read, 3 listed, 1 read in full, 2 skipped as too old or outside the U.S., 0 s
+- RxSense: full list read, 3 listed, 1 read in full, 2 skipped as too old or outside the U.S., 1 s
+- Sanofi: full list read, 980 listed, 456 read in full, 524 skipped as too old or outside the U.S., 11 s
+- Sharp HealthCare: full list read, 444 listed, 132 read in full, 312 skipped as too old or outside the U.S., 6 s
+- Shields Health Solutions: full list read, 80 listed, 26 read in full, 54 skipped as too old or outside the U.S., 3 s, 4 matches
+- Skyhawk Therapeutics: full list read, 3 listed, 3 read in full, 0 s
+- SmithRx: full list read, 10 listed, 6 read in full, 4 skipped as too old or outside the U.S., 1 s
+- SSM Health: likely jobs read, full list still to come
+- Sun Pharma: full list read, 305 listed, 305 read in full, 17 s
+- Sutter Health: likely jobs read, full list still to come
+- Takeda: full list read, 920 listed, 480 read in full, 440 skipped as too old or outside the U.S., 45 s, 2 matches
+- The Cigna Group: full list read, 450 listed, 140 read in full, 310 skipped as too old or outside the U.S., 2 min, 1 match
+- Thermo Fisher Scientific: likely jobs read, full list still to come
+- Trinity Health: likely jobs read, full list still to come
+- UCB: full list read, 349 listed, 64 read in full, 285 skipped as too old or outside the U.S., 37 s
+- UnitedHealth Group: full list read, 6,488 listed, 2,980 read in full, 3,508 skipped as too old or outside the U.S., 69 s, 6 matches
+- Vytalize Health: full list read, 8 listed, 0 read in full, 8 skipped as too old or outside the U.S., 0 s
+- Walgreens: partly read, 500 listed, 500 read in full, 40 s
 
-- AnewHealth: 1 read, 0 matches, 1 waiting
-- BeOne Medicines: 4 read, 3 matches
-- Cardinal Health: 1 read, 1 match
-- Cencora: 5 read, 4 matches, 1 waiting
-- Centene: 6 read, 5 matches, 1 waiting
-- CVS Health: 2 read, 2 matches
-- Elevance Health: 5 read, 2 matches
-- Eli Lilly: 4 read, 4 matches
-- Health Care Service Corporation: 2 read, 1 match
-- Humana: 5 read, 5 matches, 2 of them at CenterWell
-- Pfizer: 3 read of 554 listed, 0 matches
-- Prime Therapeutics: 3 read of 37 listed, 1 match
-- ProPharma: 3 read, 3 matches
-- Syneos Health: 1 read, 0 matches
-- The Cigna Group: 6 read, 1 match, 3 waiting
-- Travere Therapeutics: 1 read, 1 match
-- Uniphar: 1 read, 1 match
-- UnitedHealth Group: 3 read of about 6,489 listed, 3 matches
-- Vizient: 2 read, 0 matches, 1 waiting
+"Read in full" counts pages opened in this or an earlier search. Pages that have not changed are not opened again. The time is for the last search of that site only.
 
-Postings were picked because a search suggested a fit, either on the employer's own site or on the web limited to employers' own hiring systems. So these counts say nothing about how common such jobs are. Quick searches at Devoted Health, CareSource, BlueCross BlueShield of Tennessee, Premier, PTC Therapeutics, Fortrea, Judi Health, Guidehealth, Hello Heart and Precision Medicine Group found nothing that was both recent and fully remote. A complete list of those employers was not read either.
+Not read, 49 employers: Amplity Health, AnewHealth, argenx, Arkansas Blue Cross and Blue Shield, Baptist Health, BeOne Medicines, Biogen, BlueCross BlueShield of South Carolina, BlueCross BlueShield of Tennessee, Bristol Myers Squibb, Centene, Devoted Health, Eisenhower Health, Everise, Fuze Health, Gilead Sciences, Guidehealth, Guidehouse, Horizon Blue Cross Blue Shield of New Jersey, Insulet, Intellia Therapeutics, Ipsen, Johnson & Johnson, MJH Life Sciences, Moderna, Moffitt Cancer Center, Neurocrine Biosciences, North Mississippi Health Services, Novartis, Pfizer, Point32Health, Premier Inc., Prime Therapeutics, ProPharma, PTC Therapeutics, Regeneron, Sentara Health, Sumitomo Pharma America, Syneos Health, Travere Therapeutics, Uniphar, United Therapeutics, Veristat, Vertex Pharmaceuticals, Viatris, Vizient, Wolters Kluwer, Worldwide Clinical Trials, WVU Medicine.
+
+- 48 of them can only be read through Workday's shared site, which asks GitHub's computers to prove they are human. The app does not get around that. It marks them as closed to scanners, never as "no jobs".
+- Guidehealth closes its job list to scanners.
+- The app may be able to read these from your own computer. That has not been tried.
 
 No application was opened or sent.
 
+Reading every recent job takes about 8 hours of searching the first time, because each site gets about one request a second. CVS Health alone lists about 17,000 jobs. The likeliest jobs at every readable employer were opened first.
+
 ## Check 1: what did we miss?
 
-Result: not measured.
+Result: 2 of 2 found, and 2 of 2 for titles without "pharmacist". Before fixes it was 1 of 2.
 
-- Chosen before looking at results: Pfizer (drug maker) and Prime Therapeutics (pharmacy benefit manager), December 23, New York time. The choice is recorded in `audit/preregistration.json`. At that point only the first page of Prime's job list and one Pfizer page had been seen.
-- The two employers posted 47 jobs that day. All 23 U.S. jobs were opened and read. The other 24 are outside the U.S. by their main location. For 11 of those, a second location was listed but not opened.
-- Eligible jobs: 0. The app showed none, which is correct, but 0 of 0 is not a score.
-- The check was then widened toward December 20 to 26. Prime Therapeutics is finished: 7 jobs, 0 eligible. Pfizer is not finished.
-- Answer key: `audit/answer-key.json`. Result: `audit/recall-result.json`.
+- Chosen and written down before the first live list was online: The Cigna Group (insurer) and Cencora (drug distributor), December 21, New York time. See `audit/preregistration-live.json`.
+- They posted 41 jobs that day. Claude read all of them on the employers' sites, whatever the title or place. Two fit.
+- Missed at first: Infusion Managing Consultant, Cencora, https://careers.cencora.com/us/en/job/R2619655/Infusion-Managing-Consultant. Cause: its page had not been opened yet. The first look picked pages by words in their address, and this title has none of them. The app now asks the site which jobs say they are remote and opens those first.
+- Widened to a week, December 20 to 26: 155 jobs, 3 fit, 3 of 3 found. All three titles leave out "pharmacist".
+- Both jobs that fit on December 21, and the third from the week, were known before the check. So it shows that the app finds them, and that Claude found no others. It is not a blind test.
+- An earlier try with Pfizer and Prime Therapeutics on December 23 read 47 jobs and found none that fit. That gave no score.
+- A check from outside: a second app, compared below, had read every recent job at CVS Health, Cigna and UnitedHealth Group on December 27. All 7 jobs it lists there were already on the live page before Claude saw its list. The live page has 2 more at UnitedHealth Group, with office rules for people who live near an office.
 
-Even with a full answer key, this check would only have tested the rules, not whether the scanner finds every listing. That needs the live scan.
+Records: `audit/answer-key-live.json`, `audit/answer-key-week.json`, `audit/recall-live.json`.
+
+A second look at the same question: at six employers, every job their own search finds for "PharmD" was opened and judged, and Claude read the results. 13 jobs fit. No fully remote job was wrongly left out. That is six employers, not all of them.
+
+- Amgen: 7 fit
+- Parexel: 4 fit
+- McKesson: 2 fit, 1 unclear
+- AstraZeneca, Sanofi and Baxter: 0 fit
 
 ## Check 2: can users trust the results?
 
-Result: 10 of 10 passed.
+Result: 13 of 13 passed.
 
-- The default seven-day feed held 10 jobs, fewer than 20, so all 10 were checked.
-- Each was reopened on the employer's site after the app had judged it. Employer, requisition, open status, date, remote status and qualifications all matched.
-- Four of the ten cards also had a wrong or missing fact about pay or where you can live. Those are fixed.
-- Ten jobs is a small sample. Record: `audit/trust-check.json`.
+The list held 13 jobs, fewer than 20, so every one was checked. Each was opened again on the employer’s own site. It had to be the same job, still open, with the right date, remote work and qualifications.
 
-## First tries on new postings
+- Pharmacist Consultant, Elevance Health. Open, posted December 24. Virtual full time except for training, for people near the listed offices in Puerto Rico. Pharmacist license required, PharmD preferred.
+- Clinical Pharmacist (TX License Required), Shields Health Solutions. Open, posted December 23. Remote. PharmD or an equivalent advanced degree, and a Texas license.
+- Clinical Pharmacist - Medicaid Prior Authorization, CVS Health. Open, posted December 23. Remote, work at home in Arizona. BS in Pharmacy or PharmD, and a Texas or Arizona license.
+- Strategic Account Executive - TPA/Coalitions - Remote, UnitedHealth Group. Open, posted December 22. Remote from anywhere in the U.S. A PharmD or RPh license is preferred.
+- CEO, CPS Solutions, UnitedHealth Group. Open, posted December 22. Remote from anywhere in the U.S., with office days for people near Minneapolis or Washington, D.C. A PharmD or clinical background is a plus.
+- Clinical Pharmacist (Remote in Arizona or New Mexico), Health Care Service Corporation. Open, posted December 22. Remote, Arizona or New Mexico only. Registered pharmacist with a license in the state you live in, PharmD preferred.
+- Managing Consultant, Health System Specialty Pharmacy, Cencora. Open, posted December 22. Remote, with Western states listed. PharmD or BSPharm, and a pharmacist license in any state.
+- Scientist III, Medical Writing (Urology), Cardinal Health. Open, posted December 22. Remote in the U.S. An advanced degree such as a PharmD is highly preferred.
+- Vice President - Formulary Strategy and Medical Drug Mgmt. - Remote, UnitedHealth Group. Open, posted December 21. Remote from anywhere in the U.S. PharmD and a pharmacist license required.
+- Managed Care Resident - Remote - Express Scripts (Health Plans), The Cigna Group. Open, posted December 21. Virtual with occasional travel. PharmD required, license due within 90 days of the start.
+- Infusion Managing Consultant, Cencora. Open, posted December 21. Remote in the U.S. PharmD is listed under preferred qualifications.
+- Lead Director, Payer Relations, CVS Health. Open, posted December 21. Fully remote candidates in the U.S. are considered. An advanced degree such as a PharmD is preferred.
+- Director, HEOR Value Demonstration- CRM (Remote), Boehringer Ingelheim. Open, posted December 21, 9 p.m. New York time. Remote. A PhD, or a doctorate in a clinical field such as pharmacy.
 
-Claude read each posting in full and wrote down the right answer before the app judged it. Results before any fix:
+Record: `audit/trust-live.json`. Both checks used the same saved search.
 
-- First 13 postings: 4 of 7 matches shown, 5 of 6 others handled right, 0 shown by mistake.
-- Next 37: 22 of 26 matches shown, 7 of 11 others handled right, 0 shown by mistake.
-- Last 8: 3 of 4 matches shown, 3 of 4 others handled right, 1 shown by mistake.
-- Together: 29 of 37 matches shown on the first try.
+## What the live search changed
 
-After the fixes, all 58 come out right. The rules were corrected with these same postings, so expect some mistakes on new ones. Records: `audit/hand-read.json`, `hand-read-2.json`, `hand-read-3.json`, and `audit/results/`.
+The first live lists were read against the employers' pages. What was wrong and is now fixed:
 
-What was wrong and is now fixed:
+- Many career sites leave jobs out of the list they publish for search engines: 70 of 990 at Cencora, about a quarter at CVS Health. For 27 employers the app now asks the site's own job search instead. When it was tested there, that left at most a handful of jobs out.
+- Three lists stopped at 500 jobs. AstraZeneca and Mayo Clinic are now read page by page. Walgreens still stops there.
+- Remote labels at Amgen, Sanofi, CareSource, BD and Mayo Clinic were not read. That had hidden 7 Amgen jobs.
+- Shown by mistake, now left out: a nurse coordinator job at UCB that only asks for experience working remotely, and two medical director jobs at CVS Health that name PharmDs as teammates.
+- Shown, now under Unclear: two account director jobs at Takeda with 70% travel, and a Sutter Health job that needs you on site when asked.
+- Held back, now shown with a warning: jobs at McKesson and Highmark Health that are hybrid only for people near an office.
+- After a change of rules, jobs already online kept their old cards until their employer's turn came. Every search now checks the jobs already online first, and tests their links.
 
-- The three UnitedHealth Group jobs were not read at first, because the page reader expected job data that search engines use. It now falls back to the visible page. Whether the live pages carry that data could not be confirmed, so this source needs the closest look in the first live scan.
-- "Completion of Doctor of Pharmacy" was not seen as a requirement.
-- Last days to apply were one day late.
-- One hybrid rule for people who live near an office made a whole remote job look hybrid.
-- Remote tags at the end of a posting were not read.
-- "Primarily remote" with regular on-site days was shown as fully remote. It now waits for a decision.
-- A PharmD named for only one part of a company counted for the whole job. It now waits for a decision.
-- "PharmD, 2 years, or PhD, 4 years" was not seen as accepting a PharmD.
+Every card was also read next to its posting: PharmD, license, where you can live, pay, travel, hours, office rules and the last day to apply. At first 56 of 73 were fully right. After the fixes, 74 of 74 were. Record: `audit/cards-live.json`.
 
-## Pay and location on each card
+## Compared with a second app
 
-The pay and the states you can live in were written down for all 37 matches and compared with the cards: 24 of 37 cards right before the last fixes, 37 of 37 after. Mistakes found and fixed: state codes missed on location labels, two pay ranges blended into one, pay on its own line missed, "Florida preferred" and "Ohio, OR Texas" misread, and a rule about living near a listed office left out. Record: `audit/facts.json`.
+On December 27 a second app, built with ChatGPT from the same request, was tested on the same text. Its sentence model could not be loaded here, so only its written rules were tested.
+
+- 58 postings that Claude had read by hand: the second app shows 20 of the 37 matches and nothing it should not. This app showed 29 on its first try, plus 1 by mistake. It shows all 37 and nothing else now, but it was corrected with these same postings.
+- Most of the 17 that the second app holds back are lost to company-wide lines about hybrid work, for example at Humana, Centene and ProPharma.
+- 133 sentences from the second app's own tests: this app first read 98 of them the same way, and now 130. The other 3 differ on purpose. An office rule that only applies to people nearby, or one on-site training, is shown as a warning here and rules the job out there.
+- The 8 jobs the second app lists: 7 are on the live page too, with the same posting date, PharmD and license. The eighth is at Prime Therapeutics, which GitHub's computers cannot read.
+
+Taken over from it: how it reads those sentences, a shorter page top so the first job shows on the first phone screen, sorting, filters that go away with a tap, help to put the app on a home screen, and reading the posting's words again at every link test.
+
+The new sentence rules were tried on 10,770 saved postings that mention pharmacy. No other job entered or left the list.
+
+## Earlier checks, before the live search
+
+- First tries on 58 postings copied by hand: 29 of 37 matches shown, 1 other job shown by mistake. After fixes, all 58 come out right. The rules were corrected with these same postings, so expect some mistakes on wording the app has never seen. Records: `audit/hand-read.json`, `hand-read-2.json`, `hand-read-3.json` and `audit/results/`.
+- Pay and location on the cards of the 37 matches: 24 right before fixes, 37 after. Record: `audit/facts.json`.
 
 ## Title search
 
 A title search for "pharmacist" would miss:
 
-- Last 7 days: 6 of 10. PharmD required 2, accepted 1, preferred 2, not named 1.
-- Last 30 days: 24 of 37. PharmD required 3, accepted 9, preferred 11, not named 1.
+- Last 7 days: 9 of 13. PharmD required 2, accepted 2, preferred 5.
+- Last 30 days: 52 of 74. PharmD required 4, accepted 20, preferred 28.
 
-These counts cover only the copied postings.
+"Not named" means the job asks for the license only.
 
 ## Automated tests
 
-199 of 199 pass. They cover classification, dates, duplicates, closed pages, repeat scans, scans that were cut off, networks with a proxy, robots.txt, filters, the server, the free web page and wording from real postings. Test jobs are made up, live only in memory and never reach the app.
+271 of 271 pass. They cover how jobs are judged, dates, duplicates, closed pages, repeat scans, scans that were cut off, robots.txt, filters, the server and the free web page. Test jobs are made up, live only in memory and never reach the app.
 
-A load test read 49,000 made-up jobs from 132 of the 133 sites on the list in 109 seconds, with almost no network delay. It used 332 MB of memory (452 MB in an earlier run) and showed its first match after 1.7 seconds. The one left out is UnitedHealth Group's, which has a different layout. With polite pauses on real sites, expect 1 to 3 hours for the first full read and most likely matches within 10 to 20 minutes. That part is an estimate.
+A load test read 49,000 made-up jobs in 109 seconds and used 332 to 452 MB of memory.
 
-Also checked: no sideways scrolling at 320, 390 and 1280 pixels with all 37 cards open, and the private page's sign-in, employer groups and job approval on a local server.
+Also checked: no sideways scrolling at 390 pixels with every card open, on the live list.
 
-## What still needs setup
+## Monthly cost
 
-1. Run the app somewhere that can reach employers' sites. Two ways:
-   - Run it for free on GitHub or on your own computer. See `README.md`.
-   - Or allow the sites in Claude. In Settings, open Capabilities, turn on internet use for making files, and add these allowed websites: `*.myworkdayjobs.com`, `*.greenhouse.io`, `*.ashbyhq.com`, `*.smartrecruiters.com` and `careers.unitedhealthgroup.com`. That needs a paid plan. Then start a new chat, attach this project's zip file and ask for a live scan. A few smaller employers send applicants to their own website. Those jobs stay hidden until that site is allowed too.
-2. After the first live scan, rerun both checks.
-3. Optional: an Anthropic API key for AI review. That code is written but has never been run against the real service.
-4. The free version on GitHub. The schedule file passed a format check, and its search and page steps were rehearsed here with every employer refusing and with time running out. It has not run on GitHub yet.
-5. Optional: a paid server. The files for it (`Dockerfile`, `render.yaml`) are written but have not been built or deployed.
+- GitHub, as it runs now: $0.
+- Paid server, five employers: about $7.35. Server $7, storage $0.25, AI review $0.10.
+- Paid server, about 100 employers: about $28. Server $25, storage $1.25, AI review $2.
+
+Based on Render and Claude prices checked on December 27, 2026, light personal use, and 300 or 6,000 unclear jobs a month sent to AI review.
+
+## What still needs setup or was never run
+
+1. AI review of unclear wording. The code is written but has never been run against the real service. It needs your own API key.
+2. The paid server version (`Dockerfile`, `render.yaml`). Written, never put on a server.
+3. The 49 employers above.
+4. Alerts, accounts, saved searches, resumes, match scores and dark mode. Those are later phases and wait for your review.

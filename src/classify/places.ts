@@ -37,6 +37,16 @@ export function statesIn(text: string): string[] {
   return [...found].sort();
 }
 
+/** Splits a sentence where a new demand starts: "must reside in California | hold an active license in Nevada". */
+const NEW_DEMAND = /;\s*|,?\s+(?:and|but|with)\s+(?=(?:(?:must|currently|also|be|an?|valid|active|current|able|to)\s+)*(?:hold|obtain|have|maintain|possess|reside|live|located|licen[sc]))/i;
+
+/** The part of a sentence that names states for one subject, such as the license or the home. The whole sentence when it names one place for both. */
+export function partAbout(text: string, subject: RegExp): string {
+  const parts = text.split(NEW_DEMAND);
+  const own = parts.filter((part) => subject.test(part) && statesIn(part).length > 0);
+  return own.length > 0 && own.length < parts.length ? own.join(' ') : text;
+}
+
 /** States named by a location label. A label is short and formal, so "Remote-MO" and "USA-PA-Remote" are safe to read as codes. */
 export function statesInLabel(label: string): string[] {
   const codes = [...label.matchAll(/(?<![A-Za-z])([A-Z]{2})(?![A-Za-z])/g)].map((match) => match[1]!).filter((code) => code in STATES);

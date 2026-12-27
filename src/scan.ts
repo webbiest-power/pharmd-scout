@@ -540,12 +540,30 @@ async function freshen(db: DB, scanId: number, sources: Row[], runOf: (row: Row)
 }
 
 /** Opens every publishable posting again. Only links confirmed open in this pass stay in the feed. */
+/** The page a link test opened holds the whole posting. If its words changed since the last read, the job is judged again right away. */
+async function readAgain(db: DB, current: SourceRun, options: Ready, row: Row, html: string, seenAt: string): Promise<void> {
+  const { context, connector } = current;
+  if (!connector.fromPage) return;
+  const job: ListedJob = { key: row.listing_key ?? row.url, url: row.url, title: row.title, locationText: row.location_text ?? '', requisitionId: row.requisition_id, posted: UNDATED };
+  let raw: RawPosting;
+  try {
+    raw = connector.fromPage(context, html, job);
+  } catch {
+    // The link works. Reading the words is tried again when the employer's list is read.
+    return;
+  }
+  const sameJob = dedupeKey(context.source.employerId, raw.requisitionId, httpsOnly(raw.url) ?? row.url) === row.dedupe_key;
+  // A page that arrives half empty says nothing about the job.
+  if (sameJob && blocksToText(htmlToBlocks(raw.descriptionHtml)).length > row.size / 2) await savePosting(db, context, job, raw, { seenAt, importStartedAt: null, options });
+}
+
 async function checkLinks(db: DB, scanId: number, current: SourceRun, options: Ready, before: string | null = null): Promise<void> {
   const { context, connector, tally, checked } = current;
   const cutoff = addDays(context.today, -context.windowDays);
   const rows = all(
     db,
-    `SELECT p.id, p.requisition_id, p.title, p.url, p.link_state, (SELECT key FROM listings l WHERE l.posting_id = p.id AND l.url = p.url ORDER BY last_seen_at DESC LIMIT 1) AS listing_key
+    `SELECT p.id, p.requisition_id, p.title, p.url, p.link_state, (SELECT key FROM listings l WHERE l.posting_id = p.id AND l.url = p.url ORDER BY last_seen_at DESC LIMIT 1) AS listing_key,
+       (SELECT location_text FROM listings l WHERE l.posting_id = p.id AND l.url = p.url ORDER BY last_seen_at DESC LIMIT 1) AS location_text, p.dedupe_key, length(p.description) AS size
      FROM postings p JOIN classifications c ON c.posting_id = p.id
      WHERE p.source_id = ? AND c.decision = 'publish' AND p.closed_at IS NULL AND (p.posted_on IS NULL OR p.posted_on >= ?) ${options.linksOnly ? "AND p.link_state IN ('retry', 'unchecked')" : ''}
        AND (? IS NULL OR p.last_verified_at IS NULL OR p.last_verified_at < ?)
@@ -567,6 +585,7 @@ async function checkLinks(db: DB, scanId: number, current: SourceRun, options: R
     }, 'id = ?', row.id);
     if (result.state === 'closed') tally.closed_postings += 1;
     if (result.state === 'retry') tally.link_retries += 1;
+    if (result.state === 'open' && result.page) await readAgain(db, current, options, row, result.page, checkedAt);
   }
 }
 

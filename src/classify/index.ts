@@ -2,7 +2,7 @@ import { textToBlocks } from '../html.ts';
 import type { AiReader, AiReading } from './ai.ts';
 import { readDeadline, readEmployment, readExperience, readHours, readPay, readTravel, type Deadline, type EmploymentType, type Hours, type Pay, type Travel } from './facts.ts';
 import {
-  clipQualification, isStudentTitle, isTechnicianTitle, laterLicense, readDegree, readLicense, readPharmacyDegree, readRole, titleSaysPharmacist,
+  clipQualification, isHelperTitle, isStudentTitle, isTechnicianTitle, laterLicense, readDegree, readLicense, readPharmacyDegree, readRole, titleSaysPharmacist,
   type DegreeStatus, type LicenseFinding, type LicenseScope, type LicenseStatus, type LicenseTiming,
 } from './qualify.ts';
 import { clipOffice, clipRemote, clipResidency, readCountry, readRemote, type Country, type Excerpt, type RemoteReading } from './remote.ts';
@@ -12,7 +12,7 @@ import { aimedAtMachines, toSegments, type Segment } from './text.ts';
 import { STATES, statesInLabel } from './places.ts';
 
 /** Raise this when the rules change. Stored descriptions are then read again without contacting employers. */
-export const RULES_VERSION = 'rules-13';
+export const RULES_VERSION = 'rules-14';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';
@@ -71,7 +71,11 @@ export interface ClassifyOptions {
 const DEGREE_ORDER: DegreeStatus[] = ['Unspecified', 'Preferred', 'Accepted', 'Required'];
 const LICENSE_ORDER: LicenseStatus[] = ['Not stated', 'Not required', 'Preferred', 'Accepted', 'Required'];
 
-export async function classify(posting: PostingText, options: ClassifyOptions = {}): Promise<Classification> {
+/** Hyphens that do not break and invisible marks inside words. "Field‑based" must be judged like "field-based". */
+const plain = (text: string): string => text.replace(/[\u2010\u2011]/g, '-').replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '');
+
+export async function classify(given: PostingText, options: ClassifyOptions = {}): Promise<Classification> {
+  const posting: PostingText = { ...given, title: plain(given.title), locations: given.locations.map(plain), workTypeLabel: given.workTypeLabel && plain(given.workTypeLabel), description: plain(given.description) };
   const everything = toSegments(textToBlocks(posting.description));
   const segments = everything.filter((segment) => !aimedAtMachines(segment.text));
   const planted = everything.length > segments.length;
@@ -221,6 +225,7 @@ function settle(state: Draft): Classification {
   };
 
   if (isTechnicianTitle(posting.title)) exclude('Technician role');
+  else if (isHelperTitle(posting.title)) exclude('Pharmacy support role');
   else if (isStudentTitle(posting.title)) exclude('Student or intern role');
   else if (views.length === 0 && state.doubts.length === 0) exclude('No pharmacist, license or PharmD qualification stated');
   else if (country === 'foreign') exclude('Outside the U.S.');

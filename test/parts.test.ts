@@ -362,10 +362,16 @@ describe('filters', () => {
   test('each job is counted once', () => {
     assert.deepEqual(summarize(jobs), { total: 3, missedByTitleSearch: 2, missedByDegree: { Required: 1, Accepted: 1, Preferred: 0, Unspecified: 0 } });
   });
+  test('four orders: newest, hidden jobs, pay, and the last day to apply', () => {
+    const in_ = (sort: string) => applyFilters(jobs.map((job) => (job.requisitionId === 'R-3' ? { ...job, closesOn: '2026-12-30' } : job)), { days: 30, sort }, '2026-12-27').map((job) => job.requisitionId);
+    assert.deepEqual([in_('newest'), in_('hidden'), in_('pay')[0], in_('closing')[0]], [['R-1', 'R-2', 'R-3'], ['R-2', 'R-3', 'R-1'], 'R-1', 'R-3']);
+    assert.deepEqual(in_('anything else'), in_('newest'));
+  });
   test('filters survive a trip through a web address, and junk is ignored', () => {
-    const filters = { ...fromParams(new URLSearchParams()), days: 30, state: 'NJ', types: ['PRN', 'Part time'], hideTitle: true };
+    const filters = { ...fromParams(new URLSearchParams()), days: 30, state: 'NJ', types: ['PRN', 'Part time'], hideTitle: true, sort: 'closing' };
     assert.deepEqual(fromParams(toParams(filters)), filters);
-    assert.equal(fromParams(new URLSearchParams('days=9999&view=<script>&state=zz')).days, 7);
+    const junk = fromParams(new URLSearchParams('days=9999&view=<script>&state=zz&sort=constructor'));
+    assert.deepEqual([junk.days, junk.sort], [7, 'newest']);
   });
   test('the audit compares by requisition and explains misses', () => {
     const key = { date: '2026-12-22', timeZone: 'America/New_York', method: '', jobs: [

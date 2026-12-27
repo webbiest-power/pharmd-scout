@@ -171,10 +171,12 @@ export const phenom: Connector = {
       .map(({ listed }) => listed);
   },
 
-  async detail(context, job): Promise<RawPosting> {
-    const raw = await sitemap.detail(context, job);
-    // One site's page data turns "Remote United States of America" into a group of islands. The list has the employer's own label.
-    const remote = job.locationText.split('; ').filter((place) => HOME.test(place));
-    return raw.locations.some((place) => HOME.test(place)) ? raw : { ...raw, locations: [...remote, ...raw.locations] };
-  },
+  detail: async (context, job) => withListedPlaces(await sitemap.detail(context, job), job),
+  fromPage: (context, html, job) => withListedPlaces(sitemap.fromPage!(context, html, job), job),
 };
+
+/** One site's page data turns "Remote United States of America" into a group of islands. The list has the employer's own label. */
+function withListedPlaces(raw: RawPosting, job: ListedJob): RawPosting {
+  const remote = job.locationText.split('; ').filter((place) => HOME.test(place));
+  return raw.locations.some((place) => HOME.test(place)) ? raw : { ...raw, locations: [...remote, ...raw.locations] };
+}

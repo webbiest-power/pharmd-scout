@@ -425,3 +425,67 @@ describe('whose qualification is it', () => {
     assert.equal((await read(`# Qualifications\n- Advanced degree in nursing, public health, pharmacy, or life sciences.\n${remote}`)).decision, 'review');
   });
 });
+
+// A second app built from the same request read some sentences better than this one. These are written after its test cases.
+describe('wording a second app read better', () => {
+  const lead = { title: 'Clinical strategy lead', locations: [] as string[] };
+  const page = (...lines: string[]) => blocksToText(htmlToBlocks(lines.map((line) => `<p>${line}</p>`).join('')));
+  const judge = (lines: string[], extra: Partial<PostingText> = {}) => read(page(...lines), { ...lead, employmentLabel: null, ...extra });
+
+  test('limited, temporary or possible remote work is not a remote job', async () => {
+    for (const line of [
+      'Remote work is limited to one day per week.', 'You may work from home occasionally.', 'Must spend two days each week at headquarters.', 'All team members are expected on campus weekly.',
+      'Work on site at our facility every month.', 'This position is field\u2011based.', 'Travel throughout the assigned region.', 'Everyone must comply with our in-office expectations.', 'You will work in our call center.',
+      'Temporarily remote.', 'This job is remote until March.', 'Remote for the first six months.',
+    ]) assert.notEqual((await judge(['PharmD required.', 'Remote position.', line])).decision, 'publish', line);
+    assert.equal((await judge(['PharmD required.', 'Remote work may be considered.'], { workTypeLabel: 'Remote' })).decision, 'review');
+    assert.equal((await judge(['PharmD required.', 'Employees working remotely must follow our telecommuter policy.'])).decision, 'review');
+  });
+  test('sentences that only sound like a limit leave a remote job alone', async () => {
+    for (const line of [
+      'If you will be working at home occasionally or permanently, the internet connection must be fast.', 'You will work from home and occasionally travel to meetings.', 'Fully remote, 40 hours, four days per week.',
+      'Works in an office environment and uses a computer.', 'Work from your home office daily.', 'Lead weekly on-site meetings with clients.', 'Training is remote for the first two weeks.',
+    ]) assert.equal((await judge(['PharmD required.', 'This is a fully remote position.', line])).decision, 'publish', line);
+  });
+  test('a rule only for people who live near an office is a warning, not a reason to leave the job out', async () => {
+    const { decision, remote } = await judge(['PharmD required.', 'Remote nationwide.', 'You may work remotely if your location is outside the regional limits.']);
+    assert.deepEqual([decision, remote.officeIfNearby], ['publish', 'You may work remotely if your location is outside the regional limits.']);
+  });
+  test('where: the mainland, and a country named only next to "remote"', async () => {
+    assert.deepEqual((await judge(['PharmD required.', 'Fully remote. May live anywhere in the contiguous United States.'])).remote.excludedStates, ['AK', 'HI']);
+    assert.equal((await judge(['A PharmD is required.', 'Remote in United States.'], { countries: [] })).decision, 'publish');
+  });
+  test('a home state and a license state in one sentence stay apart', async () => {
+    for (const line of ['Candidates must reside in Ohio and hold an active pharmacist license in Kentucky.', 'You must have an active Kentucky pharmacist license and reside in Ohio.']) {
+      const { license, remote } = await judge(['Fully remote.', line]);
+      assert.deepEqual([license.states, remote.states], [['KY'], ['OH']], line);
+    }
+    const both = await judge(['Fully remote.', 'Must reside and be licensed as a pharmacist in Ohio.']);
+    assert.deepEqual([both.license.states, both.remote.states], [['OH'], ['OH']]);
+  });
+  test('licenses: one now and one later, either one, and none at all', async () => {
+    const later = (await judge(['Fully remote.', 'Must be licensed as a pharmacist in Ohio and obtain Kentucky licensure within 60 days of hire.'])).license;
+    assert.deepEqual([later.states, later.timing, later.anotherLater], [['KY', 'OH'], 'at hire', true]);
+    const either = await judge(['Fully remote.', 'PharmD or RPh license']);
+    assert.deepEqual([either.degree.status, either.license.status, either.views], ['Accepted', 'Accepted', ['eligible']]);
+    const none = await judge(['Fully remote.', 'Doctor of Pharmacy required. No pharmacist license required.']);
+    assert.deepEqual([none.degree.status, none.license.status, none.views], ['Required', 'Not required', ['hidden']]);
+    assert.deepEqual((await judge(['Fully remote.', 'Licensed as a pharmacist in the state of Ohio.'])).license.states, ['OH']);
+  });
+  test('who the employer is looking for', async () => {
+    assert.deepEqual((await judge(['Required qualifications', 'You must be a pharmacist.', 'Fully remote.'])).views, ['pharmacist']);
+    assert.deepEqual((await judge(['We are hiring experienced clinical pharmacists.', 'Fully remote.'])).views, ['pharmacist']);
+    for (const line of ['We are seeking a coordinator to support our pharmacists.', 'Your work must be reviewed by a pharmacist.', 'Experience working with a licensed pharmacist is required.']) assert.deepEqual((await judge(['Fully remote.', line])).views, [], line);
+    for (const title of ['Pharmacist Assistant', 'Pharmacy Aide']) assert.equal((await judge(['PharmD preferred.', 'Fully remote.'], { title })).decision, 'exclude', title);
+    assert.equal((await judge(['PharmD preferred.', 'Fully remote.'], { title: 'Pharmacy Assistant Director' })).decision, 'publish');
+  });
+  test('a list of degrees on its own line, and a PharmD that is valued', async () => {
+    assert.equal((await judge(['Fully remote.', 'MD, PharmD or PhD'])).degree.status, 'Accepted');
+    assert.equal((await judge(['Fully remote.', 'A Doctor of Pharmacy is highly valued but not essential.'])).degree.status, 'Preferred');
+    assert.equal((await judge(['Fully remote.', 'PharmD applicants are welcome.'])).degree.status, 'Accepted');
+  });
+  test('one rate of pay, but not a bonus', async () => {
+    assert.deepEqual((({ min, max, unit }) => [min, max, unit])((await judge(['PharmD required.', 'Fully remote.', 'We pay $62.50 per hour.'])).pay!), [62.5, 62.5, 'hour']);
+    for (const line of ['Get a $500 sign-on bonus.', 'Night differential of $8 per hour.', 'All colleagues earn at least $18 per hour.']) assert.equal((await judge(['PharmD required.', 'Fully remote.', line])).pay, null, line);
+  });
+});

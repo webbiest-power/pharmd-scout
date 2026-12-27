@@ -1,0 +1,206 @@
+{
+ "checkedAt": "2026-12-27T23:53:00Z",
+ "listFrom": "2026-12-27T23:50:48.656Z",
+ "feed": "Default list, last 7 days",
+ "feedSize": 13,
+ "sampled": 13,
+ "passed": 13,
+ "note": "The list held 13 jobs, fewer than 20, so every one was checked. Each was opened again on the employer’s own site. It had to be the same job, still open, with the right date, remote work and qualifications.",
+ "rows": [
+  {
+   "employer": "Elevance Health",
+   "requisitionId": "JR216060",
+   "title": "Pharmacist Consultant",
+   "url": "https://careers.elevancehealth.com/pharmacist-consultant/job/9D9236CAC112B9D5271906BA4577DF20",
+   "postedOn": "2026-12-24",
+   "saw": "Open, posted December 24. Virtual full time except for training, for people near the listed offices in Puerto Rico. Pharmacist license required, PharmD preferred.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "Shields Health Solutions",
+   "requisitionId": "10062",
+   "title": "Clinical Pharmacist (TX License Required)",
+   "url": "https://job-boards.greenhouse.io/shieldshealthsolutions/jobs/8241904003",
+   "postedOn": "2026-12-23",
+   "saw": "Open, posted December 23. Remote. PharmD or an equivalent advanced degree, and a Texas license.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "CVS Health",
+   "requisitionId": "R1129911",
+   "title": "Clinical Pharmacist - Medicaid Prior Authorization",
+   "url": "https://jobs.cvshealth.com/us/en/job/R1129911/Clinical-Pharmacist-Medicaid-Prior-Authorization",
+   "postedOn": "2026-12-23",
+   "saw": "Open, posted December 23. Remote, work at home in Arizona. BS in Pharmacy or PharmD, and a Texas or Arizona license.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "UnitedHealth Group",
+   "requisitionId": "2405553",
+   "title": "Strategic Account Executive - TPA/Coalitions - Remote",
+   "url": "https://careers.unitedhealthgroup.com/job/eden-prairie/strategic-account-executive-tpa-coalitions-remote/34088/104943858752",
+   "postedOn": "2026-12-22",
+   "saw": "Open, posted December 22. Remote from anywhere in the U.S. A PharmD or RPh license is preferred.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "UnitedHealth Group",
+   "requisitionId": "2409716",
+   "title": "CEO, CPS Solutions",
+   "url": "https://careers.unitedhealthgroup.com/job/eden-prairie/ceo-cps-solutions/34088/104943858416",
+   "postedOn": "2026-12-22",
+   "saw": "Open, posted December 22. Remote from anywhere in the U.S., with office days for people near Minneapolis or Washington, D.C. A PharmD or clinical background is a plus.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "Health Care Service Corporation",
+   "requisitionId": "R0055232",
+   "title": "Clinical Pharmacist (Remote in Arizona or New Mexico)",
+   "url": "https://careers.hcsc.com/job/remote/clinical-pharmacist-remote-in-arizona-or-new-mexico/43046/99577017872",
+   "postedOn": "2026-12-22",
+   "saw": "Open, posted December 22. Remote, Arizona or New Mexico only. Registered pharmacist with a license in the state you live in, PharmD preferred.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "Cencora",
+   "requisitionId": "R2620955",
+   "title": "Managing Consultant, Health System Specialty Pharmacy",
+   "url": "https://careers.cencora.com/us/en/job/R2620955/Managing-Consultant-Health-System-Specialty-Pharmacy",
+   "postedOn": "2026-12-22",
+   "saw": "Open, posted December 22. Remote, with Western states listed. PharmD or BSPharm, and a pharmacist license in any state.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "Cardinal Health",
+   "requisitionId": "20192922",
+   "title": "Scientist III, Medical Writing (Urology)",
+   "url": "https://jobs.cardinalhealth.com/search/jobdetails/scientist-iii-medical-writing-urology/cbcdc29a-b653-4ee9-a30a-01b6fe1a2fc2",
+   "postedOn": "2026-12-22",
+   "saw": "Open, posted December 22. Remote in the U.S. An advanced degree such as a PharmD is highly preferred.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "UnitedHealth Group",
+   "requisitionId": "2404376",
+   "title": "Vice President - Formulary Strategy and Medical Drug Mgmt. - Remote",
+   "url": "https://careers.unitedhealthgroup.com/job/minnetonka/vice-president-formulary-strategy-and-medical-drug-mgmt-remote/34088/104906141696",
+   "postedOn": "2026-12-21",
+   "saw": "Open, posted December 21. Remote from anywhere in the U.S. PharmD and a pharmacist license required.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "The Cigna Group",
+   "requisitionId": "26011852",
+   "title": "Managed Care Resident - Remote - Express Scripts (Health Plans)",
+   "url": "https://jobs.thecignagroup.com/us/en/job/26011852/Managed-Care-Resident-Remote-Express-Scripts-Health-Plans",
+   "postedOn": "2026-12-21",
+   "saw": "Open, posted December 21. Virtual with occasional travel. PharmD required, license due within 90 days of the start.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "Cencora",
+   "requisitionId": "R2619655",
+   "title": "Infusion Managing Consultant",
+   "url": "https://careers.cencora.com/us/en/job/R2619655/Infusion-Managing-Consultant",
+   "postedOn": "2026-12-21",
+   "saw": "Open, posted December 21. Remote in the U.S. PharmD is listed under preferred qualifications.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "CVS Health",
+   "requisitionId": "R1033773",
+   "title": "Lead Director, Payer Relations",
+   "url": "https://jobs.cvshealth.com/us/en/job/R1033773/Lead-Director-Payer-Relations",
+   "postedOn": "2026-12-21",
+   "saw": "Open, posted December 21. Fully remote candidates in the U.S. are considered. An advanced degree such as a PharmD is preferred.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  },
+  {
+   "employer": "Boehringer Ingelheim",
+   "requisitionId": "1459816533",
+   "title": "Director, HEOR Value Demonstration- CRM (Remote)",
+   "url": "https://jobs.boehringer-ingelheim.com/job/Ridgefield%2C-CT-Director%2C-HEOR-Value-Demonstration-CRM-%28Remote%29-Unit/1459816533/",
+   "postedOn": "2026-12-21",
+   "saw": "Open, posted December 21, 9 p.m. New York time. Remote. A PhD, or a doctorate in a clinical field such as pharmacy.",
+   "checks": {
+    "sameJob": true,
+    "open": true,
+    "date": true,
+    "remote": true,
+    "qualifications": true
+   }
+  }
+ ]
+}

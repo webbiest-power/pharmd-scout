@@ -1,5 +1,5 @@
 import { applyFilters, DEFAULTS, fromParams, summarize, toParams } from './filter.js';
-import { h, jobLabel, listOf, STATES, timeLabel } from './view.js';
+import { h, jobLabel, listOf, shortTime, STATES, timeLabel } from './view.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = [
@@ -92,13 +92,8 @@ function renderSummary(jobs, data) {
     $('key-miss').textContent = `${missed === 1 ? '1 title never says' : `${missed} titles never say`} “pharmacist”`;
     $('key-find').textContent = found > 0 ? `${found} ${found === 1 ? 'does' : 'do'}` : '';
   }
-  const parts = [
-    missedByDegree.Required && `${missedByDegree.Required} require a PharmD`.replace(/^1 require\b/, '1 requires'),
-    missedByDegree.Accepted && `${missedByDegree.Accepted} accept one`.replace(/^1 accept\b/, '1 accepts'),
-    missedByDegree.Preferred && `${missedByDegree.Preferred} prefer one`.replace(/^1 prefer\b/, '1 prefers'),
-    missedByDegree.Unspecified && `${missedByDegree.Unspecified} ask only for the license`.replace(/^1 ask\b/, '1 asks'),
-  ].filter(Boolean);
-  $('split').textContent = showBar && parts.length > 0 ? `${parts.join(', ')}.` : '';
+  const parts = [['Required', 'required'], ['Accepted', 'accepted'], ['Preferred', 'preferred'], ['Unspecified', 'not named']].filter(([status]) => missedByDegree[status] > 0).map(([status, word]) => `${word} ${missedByDegree[status]}`);
+  $('split').textContent = showBar && parts.length > 0 ? `PharmD ${parts.join(', ')}` : '';
 
   const lines = [];
   if (data.offline) lines.push(`You are offline. These jobs were saved ${timeLabel(data.savedAt)} and their links have not been checked since.`);
@@ -115,6 +110,12 @@ function renderSummary(jobs, data) {
     else if (lastScan.partial.length > 0) lines.push(`${named(lastScan.partial, employers)} ${lastScan.partial.length === 1 ? 'was' : 'were'} only partly read, so there may be more.`);
   }
   $('checked').textContent = lines.join(' ');
+  const { employers } = data.meta;
+  const unread = new Set([...lastScan.failed, ...(lastScan.waiting ?? [])]).size;
+  const when = data.offline ? `Offline, saved ${shortTime(data.savedAt)}` : readAt ? `Updated ${shortTime(readAt)}` : 'The first scan is running';
+  $('updated').textContent = readAt ? `${when}, ${unread === 0 ? (employers.length === 1 ? '1 employer' : `all ${employers.length} employers`) : `${employers.length - unread} of ${employers.length} employers`} read` : when;
+  // Bad news is not left for a tap.
+  if (data.offline || nothingRead || !readAt) $('coverage').open = true;
   renderCoverage(data.meta);
 }
 
@@ -122,7 +123,7 @@ function renderCoverage({ lastScan, employers }) {
   const groups = [['Partly read', lastScan.partial], ['Could not be read', lastScan.failed], ['Not scanned yet', lastScan.waiting ?? []]];
   const known = new Set(groups.flatMap(([, names]) => names));
   groups.unshift(['Fully read', employers.filter((name) => !known.has(name))]);
-  $('coverage').hidden = !(lastScan.finishedAt ?? lastScan.cutOffAt) || !groups.slice(1).some(([, names]) => names.length > FEW);
+  $('coverage-lists').hidden = !(lastScan.finishedAt ?? lastScan.cutOffAt) || !groups.slice(1).some(([, names]) => names.length > FEW);
   $('coverage-lists').replaceChildren(...groups.filter(([, names]) => names.length > 0).map(([label, names]) => h('div', {}, h('dt', {}, `${label} (${names.length})`), h('dd', {}, names.join(', ')))));
 }
 
@@ -149,6 +150,22 @@ function renderViews(jobs) {
   $('view-note').hidden = !$('view-note').textContent;
 }
 
+/** Every filter in use, as a button that takes it away. */
+function renderActive() {
+  const without = (key, value) => ({ [key]: filters[key].filter((item) => item !== value) });
+  const used = [
+    filters.q && [`“${filters.q}”`, { q: '' }],
+    filters.state && [`Live in ${filters.state}`, { state: '' }],
+    ...filters.licensedIn.map((code) => [`License ${code}`, without('licensedIn', code)]),
+    filters.license && [`License ${filters.license.toLowerCase()}`, { license: '' }],
+    ...filters.degrees.map((degree) => [degree === 'Unspecified' ? 'PharmD not named' : `PharmD ${degree.toLowerCase()}`, without('degrees', degree)]),
+    ...filters.types.map((type) => [type === 'Not stated' ? 'Job type not stated' : type, without('types', type)]),
+    filters.payMin > 0 && [`$${filters.payMin.toLocaleString('en-US')}+`, { payMin: 0, payUnlisted: false }],
+    filters.seen && ['No posting date', { seen: false }],
+  ].filter(Boolean);
+  $('active').replaceChildren(...used.map(([name, next]) => h('li', {}, h('button', { type: 'button', 'aria-label': `Remove filter ${name}`, onclick: () => change(next) }, `${name} ✕`))));
+}
+
 const activeCount = () =>
   Number(Boolean(filters.state)) + Number(filters.licensedIn.length > 0) + Number(Boolean(filters.license)) + Number(filters.degrees.length > 0) +
   Number(filters.types.length > 0) + Number(filters.payMin > 0) + Number(filters.seen);
@@ -165,6 +182,7 @@ function render(data) {
   button.textContent = activeCount() > 0 ? `Filters (${activeCount()})` : 'Filters';
   $('filters-done').textContent = jobs.length === 1 ? 'Show 1 job' : `Show ${jobs.length} jobs`;
 
+  renderActive();
   renderOlder(jobs, data);
   $('empty').hidden = jobs.length > 0;
   if (jobs.length === 0) {
@@ -203,6 +221,7 @@ function fillForm() {
   $('pay-unlisted-row').hidden = filters.payMin === 0;
   $('seen').checked = filters.seen;
   $('hideTitle').checked = filters.hideTitle;
+  $('sort').value = filters.sort;
   for (const name of ['degrees', 'types']) for (const input of document.querySelectorAll(`input[name="${name}"]`)) input.checked = filters[name].includes(input.value);
   $('licensed').replaceChildren(
     ...filters.licensedIn.map((code) =>
@@ -217,13 +236,13 @@ export function change(next) {
   const query = toParams(filters).toString();
   if (!preview || preview.site) history.replaceState(null, '', query ? `?${query}` : location.pathname);
   fillForm();
-  const onlyLocal = latest && Object.keys(next).every((key) => ['view', 'hideTitle'].includes(key));
+  const onlyLocal = latest && Object.keys(next).every((key) => ['view', 'hideTitle', 'sort'].includes(key));
   if (onlyLocal) render(latest);
   else refresh();
 }
 
 function clear() {
-  change({ ...DEFAULTS, licensedIn: [], degrees: [], types: [], days: filters.days, view: 'all' });
+  change({ ...DEFAULTS, licensedIn: [], degrees: [], types: [], days: filters.days, sort: filters.sort, view: 'all' });
 }
 
 const options = (first) => [h('option', { value: '' }, first), ...Object.entries(STATES).map(([code, name]) => h('option', { value: code }, name))];
@@ -252,7 +271,10 @@ $('tools').addEventListener('change', (event) => {
   else if (name === 'state' || name === 'license') change({ [name]: value });
 });
 $('hideTitle').addEventListener('change', (event) => change({ hideTitle: event.target.checked }));
+$('sort').addEventListener('change', (event) => change({ sort: event.target.value }));
 $('clear').addEventListener('click', clear);
+// The private preview is not an app of its own.
+$('install').hidden = Boolean(preview && !preview.site) || matchMedia('(display-mode: standalone)').matches;
 
 const showFilters = (open) => {
   $('filters').hidden = !open;

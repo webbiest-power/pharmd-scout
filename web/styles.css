@@ -58,7 +58,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .summary p { margin-top: .45rem; }
 
 /* A capsule split by how many jobs a title search would miss and find. */
-.capsule { display: flex; height: 1.75rem; margin-top: .9rem; border: 2px solid var(--vial-deep); border-radius: 1rem; overflow: hidden; max-width: 34rem; }
+.capsule { display: flex; height: 1.1rem; margin-top: .7rem; border: 2px solid var(--vial-deep); border-radius: 1rem; overflow: hidden; max-width: 34rem; }
 .capsule span { flex: 1 1 0; min-width: 0; transition: flex-grow .35s ease; }
 .capsule-miss { background: var(--vial-deep); }
 .capsule-find { background: var(--label); }
@@ -103,10 +103,14 @@ input[type="checkbox"] { flex: none; width: 1.35rem; height: 1.35rem; margin: 0;
 .filter-end { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .25rem; }
 
 .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.views button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; text-align: left; background: transparent; border: 1px solid #6f838c; line-height: 1.2; }
+.views button { display: flex; justify-content: space-between; align-items: center; gap: .4rem; padding-inline: .7rem; text-align: left; background: transparent; border: 1px solid #6f838c; line-height: 1.2; }
 .views button b { flex: none; white-space: nowrap; font-weight: 750; font-variant-numeric: tabular-nums; }
 .views button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 #view-note { margin-top: .5rem; }
+.list-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .75rem; margin-top: .25rem; }
+.sort select { width: auto; max-width: 100%; min-height: 2.5rem; padding: .3rem .5rem; background: transparent; }
+#active:not(:empty) { margin: .35rem 0 .75rem; }
+#active button { font-size: .9375rem; padding-inline: .6rem; }
 
 /* Job labels */
 .jobs { display: grid; gap: .875rem; grid-template-columns: minmax(0, 1fr); margin-top: .25rem; }
@@ -154,7 +158,11 @@ input[type="checkbox"] { flex: none; width: 1.35rem; height: 1.35rem; margin: 0;
 .notice { background: var(--caution); padding: .75rem 1rem; margin-top: 1rem; }
 .foot { padding: 2rem 0 max(2rem, env(safe-area-inset-bottom)); color: var(--ink-soft); font-size: .9375rem; }
 
-.coverage summary { color: var(--print); font-size: .9375rem; padding: .5rem 0 .35rem; }
+.coverage summary, #install summary { color: var(--print); font-size: .9375rem; padding: .5rem 0 .35rem; }
+.coverage summary { margin-bottom: -.35rem; font-weight: 500; }
+#split { font-size: .9375rem; }
+#install { margin-bottom: .75rem; }
+#install p { margin-top: .25rem; }
 .coverage .facts { margin-top: .25rem; font-size: .9375rem; }
 .coverage .facts.long > div, .facts.long.names > div { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
 .older { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1rem; margin-top: .875rem; padding: 1rem; background: var(--label); border-radius: 4px; }

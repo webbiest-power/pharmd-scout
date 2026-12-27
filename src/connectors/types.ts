@@ -61,6 +61,8 @@ export interface LinkCheck {
   finalUrl: string | null;
   httpStatus: number | null;
   note: string;
+  /** The page that was opened, when it holds the whole posting. */
+  page?: string;
 }
 
 export interface ConnectorContext {
@@ -90,6 +92,8 @@ export interface Connector {
   /** The feed says where each posting lives, which can be the employer's own site. */
   namesLinks?: boolean;
   detail(context: ConnectorContext, job: ListedJob): Promise<RawPosting>;
+  /** Reads the posting from a job page that is already open, so a link test also shows whether the words changed. */
+  fromPage?(context: ConnectorContext, html: string, job: ListedJob): RawPosting;
   /** Asks the hiring system whether this exact requisition still accepts applications. */
   isOpen?(context: ConnectorContext, posting: PostingIdentity): Promise<LinkCheck>;
 }
