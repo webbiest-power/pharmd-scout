@@ -34,7 +34,7 @@ export interface RemoteReading {
   reason: string;
 }
 
-const REMOTE_WORD = /\b(?:remote(?:ly)?|work(?:ing)?[- ](?:at|from)[- ]home|wfh|telecommut\w*|telework\w*|virtual|home[- ]based)\b/i;
+const REMOTE_WORD = /\b(?:remote(?:ly)?|work(?:ing)?[- ](?:at|from)[- ]home|wfh|telecommut\w*|telework\w*|virtual|home[- ](?:based|worker))\b/i;
 /** Words that make a sentence say this job is remote, rather than mentioning remote tools, patients or teams. */
 const REMOTE_JOB = [
   /\b(?:100\s?%|fully|completely|entirely|permanently|full[- ]time)\s+(?:remote|virtual|work[- ](?:from|at)[- ]home|telecommut\w+)\b/i,
@@ -97,6 +97,7 @@ const WHOLE_COUNTRY = /\b(?:united\s+states|u\.?s\.?a?\.?|nationwide|national)\b
 const COMMUTE_ONLY = /\b(?:candidates?|applicants?)\b[^.]{0,60}\bnot\s+(?:living\s+|located\s+|residing\s+)?within\b[^.]{0,40}\bcommut\w+[^.]{0,80}\bnot\s+be\s+considered\b|\bmust\s+(?:reside|live|be\s+(?:located|based))\s+within\s+(?:an?\s+)?(?:(?:reasonable|commutable|commuting)\s+)+(?:distance|range)\b/i;
 /** "Preference for candidates residing in Florida" is a wish, not a rule. */
 const ONLY_PREFERS = (text: string): boolean => /\b(?:prefer\w*|ideal(?:ly)?)\b/i.test(text) && !/\b(?:must|only|required)\b/i.test(text);
+const GETS_PAID_BACK = /\b(?:internet|stipends?|allowances?|reimburse\w*|expenses?)\b[^.;]*\b(?:payments?|paid|provided|receive|reimburse\w*|expenses?)\b|\b(?:payments?|paid|provided|receive|reimburse\w*)\b[^.;]*\b(?:internet|stipends?|allowances?|expenses?)\b/i;
 const EXCLUDES = /\b(?:not\s+(?:be\s+)?(?:available|eligible|open|considered|performed|able|hiring|hired|accepting)|cannot|can\s*not|unable\s+to|excluding|excludes?|except(?:ions?)?(?:\s+(?:for|of))?|does\s+not\s+(?:hire|include)|with\s+the\s+exception\s+of)\b/i;
 
 const labelsOf = (locations: string[], workType: string | null): Excerpt[] => [
@@ -210,6 +211,8 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
   for (const segment of segments) {
     const text = segment.text;
     if (segment.section === 'pay' || /\b(?:pay|salary|compensation|wage)\s+(?:range|transparency|scale)|\blicen[sc]/i.test(text)) continue;
+    // "Associates who live in Illinois get a payment for their internet" is about money, not about who may apply.
+    if (GETS_PAID_BACK.test(text) && !/\b(?:must|only|required)\b/i.test(text)) continue;
     // "The United States or Puerto Rico" is the whole country, not one island.
     const named = statesIn(text).filter((state) => state !== 'PR' || !namesTheCountry(text));
     if (named.length > 0 && EXCLUDES.test(text) && PEOPLE_SUBJECT.test(text)) {

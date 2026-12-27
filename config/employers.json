@@ -189,9 +189,12 @@
             "sitemaps": [
               "https://careers.elevancehealth.com/sitemap.xml"
             ],
-            "jobUrlPattern": "/job/[0-9A-F]{16,}",
+            "jobUrlPattern": "^https://[^/]+/[^/]+/job/[0-9A-F]{16,}/?$",
             "idPattern": "/job/([0-9A-F]+)",
-            "dated": true
+            "dated": true,
+            "onPage": {
+              "requisition": "Job Reference:\\s*(JR\\d+)"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
@@ -278,7 +281,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -571,7 +575,11 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "location": "^(Remote - .+)$"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -599,7 +607,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -870,7 +879,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1177,7 +1187,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1207,7 +1218,11 @@
             ],
             "jobUrlPattern": "/en/job/[^/]+",
             "idPattern": "jid-(\\d+)",
-            "dated": true
+            "dated": true,
+            "onPage": {
+              "requisition": "Job ID:\\s*(R\\d+)",
+              "workType": "Work location type:\\s*(.+)"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
@@ -1234,7 +1249,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1262,7 +1278,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1316,7 +1333,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1996,7 +2014,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2186,7 +2205,11 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "workType": "^Remote Working\\s*\\n\\s*(.+)"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2242,7 +2265,10 @@
             "jobUrlPattern": "/job/\\d+",
             "idPattern": "/job/(\\d+)",
             "newestFirst": true,
-            "datesAreNotReal": true
+            "datesAreNotReal": true,
+            "onPage": {
+              "workType": "^Remote\\s*\\n\\s*(Yes|No)$"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
@@ -2269,7 +2295,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2584,7 +2611,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2612,7 +2640,8 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2994,7 +3023,11 @@
             ],
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
-            "newestFirst": true
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "workType": "Worker Location:\\s*(\\w+)"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000

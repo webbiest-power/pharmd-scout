@@ -1,5 +1,6 @@
+import type { Posted } from '../dates.ts';
 import { addDays, parseEmployerDate, UNDATED } from '../dates.ts';
-import { decodeEntities, findJobPosting, htmlToBlocks, pageHeading, pageText, tidy } from '../html.ts';
+import { decodeEntities, findJobPosting, htmlToBlocks, pageHeading, pageText, scriptObject, tidy } from '../html.ts';
 import { expectOk, HttpError } from '../http.ts';
 import { closureNotice } from '../notices.ts';
 import type { Connector, ConnectorContext, ListedJob, ListOutcome, RawPosting } from './types.ts';
@@ -27,9 +28,30 @@ interface VisibleRules {
   facts?: string[];
 }
 
+/**
+ * Facts the page prints and its search-engine data leaves out. Each is a pattern whose first group is the value
+ * ("onPage" in the registry).
+ */
+interface PrintedFacts {
+  requisition?: string;
+  workType?: string;
+  location?: string;
+}
+
+/** What the hiring system itself recorded about a job. */
+interface SystemRecord {
+  posted: unknown;
+  workType: string | null;
+  /** The employer's own location label when it says the job is remote, such as "Remote, USA". */
+  remotePlace: string | null;
+  /** The town the search-engine data shows in its place. */
+  town: string | null;
+}
+
 /** Words in a page's address that make it worth reading first. Every other page is still read after these. */
 const WORTH_READING_FIRST =
   /pharm-?d\b|pharmacist|pharmacy|\brph\b|formular|medication|\bdrug|\bmtm\b|\bpbm\b|prior-auth|utilization|managed-care|market-access|payer|rebate|medical-(?:affairs|information|writ|scien|communic|director|liaison|review)|health-outcomes|\bheor\b|evidence|pharmacovig|safety|regulatory|clinical-(?:program|consult|account|strateg|review|editor|content|informatic|operations|manager|director)|therapeutic|residen|fellow/i;
+const SAYS_REMOTE = /\b(?:remote|virtual|telework|telecommut\w*|work-(?:from|at)-home|home-based|nationwide)\b/i;
 const ROUTINE = /technician|\bintern\b|cashier|driver|clerk|courier|warehouse|store|sales|\brn\b|nurse/i;
 const FIRST_LOOK = 150;
 
@@ -40,8 +62,14 @@ export const sitemap: Connector = {
   /** These sites have no search the app may use, so the words in each page's address are used instead. */
   async search(context): Promise<ListedJob[]> {
     const { jobs } = await sitemap.list(context);
-    const recent = jobs.filter((job) => (job.posted.atLeastDaysOld ?? 0) < context.windowDays);
-    return recent.filter((job) => WORTH_READING_FIRST.test(addressWords(job.url)) && !ROUTINE.test(addressWords(job.url))).slice(0, FIRST_LOOK);
+    const ranked = jobs
+      .filter((job) => (job.posted.atLeastDaysOld ?? 0) < context.windowDays)
+      .map((job) => {
+        const words = addressWords(job.url);
+        const points = (WORTH_READING_FIRST.test(words) ? 1 : 0) + (SAYS_REMOTE.test(words) ? 1 : 0) - (ROUTINE.test(words) ? 1 : 0);
+        return { job, points };
+      });
+    return ranked.filter(({ points }) => points > 0).sort((a, b) => b.points - a.points).slice(0, FIRST_LOOK).map(({ job }) => job);
   },
 
   async list(context): Promise<ListOutcome> {
@@ -107,6 +135,16 @@ export const sitemap: Connector = {
 /** The readable part of a job page's address, such as "/clinical-pharmacist-remote/". */
 const addressWords = (url: string): string => decodeURIComponent(new URL(url).pathname.replace(/%(?![0-9a-f]{2})/gi, '%25'));
 
+/** The place in an address such as "/job/united-states/pharmacist/…", for sites that leave it out of the page data. */
+function placeInAddress(context: ConnectorContext, url: string): string {
+  const { placePattern } = context.source.options as { placePattern?: string };
+  const place = placePattern ? new RegExp(placePattern, 'i').exec(new URL(url).pathname)?.[1] : undefined;
+  return place ? decodeURIComponent(place).split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : '';
+}
+
+/** The first date an employer gives counts. A later one is a refresh. */
+const earliest = (...dates: Posted[]): Posted => dates.filter((date) => date.on).sort((a, b) => a.on!.localeCompare(b.on!))[0] ?? UNDATED;
+
 export const trailingNumber = (url: string): number => Number(/(\d{3,})\D*$/.exec(url)?.[1] ?? 0);
 
 /** The address of the employer's application form for one requisition, if the page links to it. */
@@ -152,6 +190,32 @@ function readVisible(context: ConnectorContext, html: string, url: string): RawP
   };
 }
 
+const WORK_TYPE_FIELDS = ['remote', 'remoteType', 'remoteTypeValue', 'workplace', 'workplaceType', 'workLocationType', 'locationType', 'isRemote'];
+const HOME = /\b(?:remote|home|virtual|telework|telecommut\w*|nationwide)\b/i;
+
+/** "Yes" in a field called "remote" means remote. "No" and "Other" do not say what the job is instead, so they count as not stated. */
+function workTypeOf(value: unknown): string | null {
+  if (value === true || (typeof value === 'string' && /^(?:yes|true|y)$/i.test(value.trim()))) return 'Remote';
+  return typeof value === 'string' && /\b(?:remote|home|virtual|hybrid|on-?site|office)\b/i.test(value) && !/\bno[nt]?\b/i.test(value) ? tidy(value) : null;
+}
+
+/**
+ * Careers sites built on Phenom keep the hiring system's record of the job in the page, for their own scripts.
+ * It has the date the job was posted, where the search-engine data has the day the site last picked it up, and it
+ * has the work type and the real location label, where the search-engine data shows a town.
+ */
+function systemRecord(html: string): SystemRecord | null {
+  const job = scriptObject(html, 'phApp.ddo')?.jobDetail?.data?.job;
+  if (!job || typeof job !== 'object') return null;
+  const place = textOrNull(job.locationName);
+  return {
+    posted: job.postedDate ?? null,
+    workType: WORK_TYPE_FIELDS.map((field) => workTypeOf(job[field])).find((value) => value !== null) ?? null,
+    remotePlace: place && HOME.test(place) ? place : null,
+    town: textOrNull(job.cityState) ?? textOrNull(job.city),
+  };
+}
+
 /** Reads a career page into the common shape: its JobPosting data first, else what the page shows. */
 export function readJobPage(context: ConnectorContext, html: string, url: string, knownId: string | null): RawPosting {
   const data = findJobPosting(html);
@@ -170,11 +234,16 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     const label = [address.addressLocality, address.addressRegion, country].map(textOrNull).filter(Boolean).join(', ');
     return { label: label || (textOrNull(place?.name) ?? ''), country };
   });
+  const record = systemRecord(html);
+  const labels = places.map((place) => place.label).filter((label) => !record?.remotePlace || (places.length > 1 && !(record.town && label.startsWith(record.town))));
+  if (record?.remotePlace) labels.unshift(record.remotePlace);
   const eligible = asList(data.applicantLocationRequirements).map((area: any) => textOrNull(area?.name)).filter((name): name is string => Boolean(name));
   const remote = asList(data.jobLocationType).some((type) => /telecommute/i.test(String(type)));
   const visible = context.source.options.visible as VisibleRules | undefined;
-  const words = visible ? pageText(html) : '';
-  const fromPage = visible ? new RegExp(visible.requisition, 'im').exec(words)?.[1] ?? null : null;
+  const onPage = context.source.options.onPage as PrintedFacts | undefined;
+  const words = visible || onPage ? pageText(html) : '';
+  const printed = (pattern: string | undefined): string | null => (pattern ? textOrNull(new RegExp(pattern, 'im').exec(words)?.[1]) : null);
+  if (labels.filter(Boolean).length === 0) labels.push(printed(onPage?.location) ?? placeInAddress(context, url));
   const identifier = typeof data.identifier === 'object' && data.identifier ? data.identifier.value ?? data.identifier['@value'] : data.identifier;
   // Some sites escape the description twice.
   const ends = parseEmployerDate(data.validThrough, context.timeZone).on;
@@ -186,16 +255,17 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     .map(([key, value]) => `<h3>${key === 'responsibilities' ? 'Responsibilities' : 'Qualifications'}</h3><p>${value}</p>`)
     .join('') + (visible?.facts ?? []).map((pattern) => new RegExp(pattern, 'im').exec(words)?.[0]).filter((fact) => fact && !markup.includes(fact)).map((fact) => `<p>${fact!.replace(/</g, '&lt;')}</p>`).join('');
   return {
-    requisitionId: fromPage ?? textOrNull(identifier) ?? knownId,
+    requisitionId: printed(onPage?.requisition) ?? printed(visible?.requisition) ?? textOrNull(identifier) ?? knownId,
     title: tidy(decodeEntities(String(data.title ?? ''))),
     url,
     descriptionHtml: markup + extra,
-    locations: [...new Set([...places.map((place) => place.label), ...eligible.map((name) => `Applicants in ${name}`)].filter(Boolean))],
-    countries: [...new Set(places.map((place) => place.country).filter((name): name is string => Boolean(name)))],
-    workTypeLabel: remote ? 'Remote (TELECOMMUTE)' : null,
+    locations: [...new Set([...labels, ...eligible.map((name) => `Applicants in ${name}`)].filter(Boolean))],
+    // Some sites print "Remote" where the country belongs.
+    countries: [...new Set(places.map((place) => place.country).filter((name): name is string => Boolean(name) && !HOME.test(name!)))],
+    workTypeLabel: record?.workType ?? workTypeOf(printed(onPage?.workType)) ?? (remote ? 'Remote (TELECOMMUTE)' : null),
     employmentLabel: asList(data.employmentType).map(String).join(', ') || null,
     // A few sites stamp every job with the current time. Those dates are not posting dates.
-    posted: context.source.options.datesAreNotReal ? UNDATED : parseEmployerDate(data.datePosted, context.timeZone),
+    posted: context.source.options.datesAreNotReal ? UNDATED : earliest(parseEmployerDate(data.datePosted, context.timeZone), parseEmployerDate(record?.posted, context.timeZone)),
     // An end date years away is a placeholder.
     closesOn: ends && ends <= addDays(context.today, 370) ? ends : null,
     open: null,
