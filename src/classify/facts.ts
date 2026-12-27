@@ -82,7 +82,9 @@ export function readTravel(segments: Segment[]): Travel | null {
       best ??= { text: clip(segment.text, /\btravel/i).text, maxPercent: 0 };
       continue;
     }
-    if (/\btravel\s+(?:reimburse\w*|insurance|benefits?|expenses?|assistance|discounts?|industry|arrangements?|agency|allowance|distance)\b|\btravell?ers?\b/i.test(segment.text)) continue;
+    // "Travel Requirement:" with nothing after it is only a heading.
+    if (/^\W*travel(?:\s+[a-z]+){0,3}\s*:?\s*$/i.test(segment.text)) continue;
+    if (/\btravel\s+(?:reimburse\w*|insurance|benefits?|expenses?|assistance|discounts?|industry|arrangements?|agency|allowance|distance|pass(?:es)?)\b|\btravell?ers?\b/i.test(segment.text)) continue;
     const after = /\btravel\w*\b[^.;]{0,90}?(\d{1,3})\s?%/i.exec(segment.text) ?? /(\d{1,3})\s?%[^.;%]{0,40}\btravel/i.exec(segment.text);
     const span = /(\d{1,3})\s?%?\s?(?:-|–|to)\s?(\d{1,3})\s?%/.exec(segment.text);
     const maxPercent = span ? Number(span[2]) : after ? Number(after[1]) : null;

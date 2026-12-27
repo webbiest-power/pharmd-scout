@@ -2237,7 +2237,10 @@
             ],
             "jobUrlPattern": "/en/jobs/R\\d+",
             "idPattern": "/jobs/(R\\d+)",
-            "dated": true
+            "dated": true,
+            "onPage": {
+              "workType": "\\|\\s*([^|\\n]+?)\\s*\\|\\s*R\\d{5,}\\s*$"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }

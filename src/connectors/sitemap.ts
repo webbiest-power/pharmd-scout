@@ -39,13 +39,14 @@ interface PrintedFacts {
 }
 
 /** What the hiring system itself recorded about a job. */
-interface SystemRecord {
+export interface SystemRecord {
   posted: unknown;
   workType: string | null;
-  /** The employer's own location label when it says the job is remote, such as "Remote, USA". */
-  remotePlace: string | null;
-  /** The town the search-engine data shows in its place. */
-  town: string | null;
+  /** The town the search-engine data shows, and the employer's own label for that place when it says "remote" or "home". */
+  remotePlaces: { town: string; label: string }[];
+  /** False when the hiring system says the job is closed. */
+  open: boolean;
+  applyUrl: string | null;
 }
 
 /** Words in a page's address that make it worth reading first. Every other page is still read after these. */
@@ -195,24 +196,39 @@ const HOME = /\b(?:remote|home|virtual|telework|telecommut\w*|nationwide)\b/i;
 
 /** "Yes" in a field called "remote" means remote. "No" and "Other" do not say what the job is instead, so they count as not stated. */
 function workTypeOf(value: unknown): string | null {
-  if (value === true || (typeof value === 'string' && /^(?:yes|true|y)$/i.test(value.trim()))) return 'Remote';
-  return typeof value === 'string' && /\b(?:remote|home|virtual|hybrid|on-?site|office)\b/i.test(value) && !/\bno[nt]?\b/i.test(value) ? tidy(value) : null;
+  if (value === true || (typeof value === 'string' && /^(?:yes|true|y)$/i.test(value.trim()))) return 'Remote: yes';
+  return typeof value === 'string' && /\b(?:remote|home|virtual|hybrid|on-?site|office|field)\b/i.test(value) && !/\bno[nt]?\b/i.test(value) ? tidy(value) : null;
 }
+
+const listOf = (value: unknown): any[] => {
+  if (typeof value !== 'string') return asList(value as any);
+  try {
+    return asList(JSON.parse(value));
+  } catch {
+    return [];
+  }
+};
 
 /**
  * Careers sites built on Phenom keep the hiring system's record of the job in the page, for their own scripts.
  * It has the date the job was posted, where the search-engine data has the day the site last picked it up, and it
  * has the work type and the real location label, where the search-engine data shows a town.
  */
-function systemRecord(html: string): SystemRecord | null {
+export function systemRecord(html: string): SystemRecord | null {
   const job = scriptObject(html, 'phApp.ddo')?.jobDetail?.data?.job;
-  if (!job || typeof job !== 'object') return null;
-  const place = textOrNull(job.locationName);
+  if (!job || typeof job !== 'object' || !textOrNull(job.title)) return null;
+  const remotePlaces = [job, ...listOf(job.multi_location), ...listOf(job.primaryLocs), ...listOf(job.remainingLocs)].flatMap((place) => {
+    const town = textOrNull(place?.cityState) ?? textOrNull(place?.city);
+    // Lilly files "US: USA Remote" under a number that ends in "US_Remote" and a made-up town, "Remote, Indiana".
+    const label = textOrNull(place?.locationName) ?? (/(?:^|[_\s-])USA?[_\s-]+Remote$/i.test(String(place?.locationId ?? '')) ? 'US Remote' : null);
+    return town && label && HOME.test(label) ? [{ town: tidy(town), label: tidy(label) }] : [];
+  });
   return {
     posted: job.postedDate ?? null,
     workType: WORK_TYPE_FIELDS.map((field) => workTypeOf(job[field])).find((value) => value !== null) ?? null,
-    remotePlace: place && HOME.test(place) ? place : null,
-    town: textOrNull(job.cityState) ?? textOrNull(job.city),
+    remotePlaces,
+    open: ![job.postingStatus, job.reqStatus, job.jobStatus].some((status) => /closed|filled|expired|cancel|unposted|inactive/i.test(String(status ?? ''))),
+    applyUrl: textOrNull(job.applyUrl),
   };
 }
 
@@ -231,12 +247,11 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     const address = place?.address ?? {};
     if (typeof address === 'string') return { label: address, country: null };
     const country = textOrNull(address.addressCountry?.name ?? address.addressCountry);
-    const label = [address.addressLocality, address.addressRegion, country].map(textOrNull).filter(Boolean).join(', ');
+    const label = tidy([address.addressLocality, address.addressRegion, country].map(textOrNull).filter(Boolean).join(', '));
     return { label: label || (textOrNull(place?.name) ?? ''), country };
   });
   const record = systemRecord(html);
-  const labels = places.map((place) => place.label).filter((label) => !record?.remotePlace || (places.length > 1 && !(record.town && label.startsWith(record.town))));
-  if (record?.remotePlace) labels.unshift(record.remotePlace);
+  const labels = places.map((place) => record?.remotePlaces.find(({ town }) => place.label.startsWith(town))?.label ?? place.label);
   const eligible = asList(data.applicantLocationRequirements).map((area: any) => textOrNull(area?.name)).filter((name): name is string => Boolean(name));
   const remote = asList(data.jobLocationType).some((type) => /telecommute/i.test(String(type)));
   const visible = context.source.options.visible as VisibleRules | undefined;
@@ -248,7 +263,7 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
   // Some sites escape the description twice.
   const ends = parseEmployerDate(data.validThrough, context.timeZone).on;
   const description = String(data.description ?? '');
-  const markup = /<\w/.test(description) ? description : decodeEntities(description);
+  const markup = (/<\w/.test(description) ? description : decodeEntities(description)).replace(/&amp;(#x?[0-9a-f]+;)/gi, '&$1');
   const extra = ['responsibilities', 'qualifications', 'educationRequirements', 'experienceRequirements', 'skills']
     .map((key) => [key, textOrNull(data[key])] as const)
     .filter(([, value]) => value && !markup.includes(value))
@@ -268,6 +283,6 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     posted: context.source.options.datesAreNotReal ? UNDATED : earliest(parseEmployerDate(data.datePosted, context.timeZone), parseEmployerDate(record?.posted, context.timeZone)),
     // An end date years away is a placeholder.
     closesOn: ends && ends <= addDays(context.today, 370) ? ends : null,
-    open: null,
+    open: record && !record.open ? false : null,
   };
 }

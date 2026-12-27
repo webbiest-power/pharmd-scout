@@ -1,4 +1,4 @@
-import { applyLink } from './connectors/sitemap.ts';
+import { applyLink, systemRecord } from './connectors/sitemap.ts';
 import type { Connector, ConnectorContext, LinkCheck, PostingIdentity } from './connectors/types.ts';
 import { findJobPosting, pageHeading, pageText } from './html.ts';
 import { HttpError } from './http.ts';
@@ -21,8 +21,11 @@ export function judgePage(posting: PostingIdentity, page: { status: number; fina
   if (!samePage && !tokens.some((token) => page.finalUrl.toLowerCase().includes(token))) {
     return { ...base, state: 'mismatch', note: 'The link now leads to a general page instead of this job' };
   }
-  const words = pageText(page.text);
-  const notice = closureNotice(words);
+  // Phenom pages always carry a hidden "this job has been filled" panel, so its wording says nothing. They also carry
+  // the hiring system's own record of the job, which is only there while the job is posted and says if it closed.
+  const record = systemRecord(page.text);
+  if (record && !record.open) return { ...base, state: 'closed', note: 'The hiring system’s record on the page says the job is closed' };
+  const notice = record ? null : closureNotice(pageText(page.text));
   if (notice) return { ...base, state: 'closed', note: `Closure notice on the page: ${notice}` };
 
   const data = findJobPosting(page.text);
@@ -55,7 +58,9 @@ export async function checkLink(context: ConnectorContext, connector: Connector,
     const showsJob = Boolean(findJobPosting(response.text)) || pageHeading(response.text).toLowerCase() === posting.title.trim().toLowerCase();
     if (!showsJob) return { ...verdict, state: 'retry', note: 'The page loaded without this job on it' };
     const { applyPattern } = context.source.options as { applyPattern?: string };
-    const canApply = applyPattern ? applyLink(context.source.options, response.text, posting.requisitionId) !== null : /\bapply\b/i.test(pageText(response.text));
+    const canApply = applyPattern
+      ? applyLink(context.source.options, response.text, posting.requisitionId) !== null
+      : Boolean(systemRecord(response.text)?.applyUrl) || /\bapply\b|\bsubmit\s+(?:your\s+)?(?:interest|application|resume)\b/i.test(pageText(response.text));
     if (!canApply) return { ...verdict, state: 'retry', note: 'The page shows the job but no way to apply' };
     return { ...verdict, note: applyPattern ? 'The page shows this job and links to the employer’s application form for the same requisition' : 'The page shows this job and a way to apply' };
   } catch (error) {

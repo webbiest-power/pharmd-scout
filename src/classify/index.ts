@@ -75,7 +75,9 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   const licenses = readLicense(segments);
   const pharmacyDegrees = readPharmacyDegree(segments);
   const remote = readRemote(posting.title, posting.locations, posting.workTypeLabel, segments, { weakRemoteLabels: options.weakRemoteLabels });
-  const country = readCountry(posting.countries, posting.locations, segments);
+  const stated = readCountry(posting.countries, posting.locations, segments);
+  // "Remote in Arizona or New Mexico" is in the U.S., even when the location label only says "Remote".
+  const country = stated === 'unclear' && remote.states.length > 0 ? 'us' : stated;
   const travel = readTravel(segments);
 
   const sureDegrees = degrees.filter((finding) => finding.sure && finding.status !== 'Not required' && finding.status !== 'Unspecified');
