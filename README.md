@@ -2,7 +2,7 @@
 
 A phone-first job search app for U.S. pharmacists and PharmD graduates. It reads full job descriptions on employers' own sites, keeps only fully remote U.S. jobs, and shows the exact wording that proves each one fits. It never uses job boards.
 
-It is set up for 132 employers: insurers, pharmacy benefit managers, drug makers, distributors, health systems, research services and others. The full list is in `config/employers.json`. What has and has not been proven is in `docs/REPORT.md`.
+It is set up for 132 employers: insurers, pharmacy benefit managers, drug makers, distributors, health systems, research services and others. The full list is in `config/employers.json`. What has and has not been proven is in `docs/REPORT.md` and on the page's Report tab.
 
 ## Free ways to run it
 
@@ -24,7 +24,9 @@ GitHub does not charge for this in a public repository. It has been running at h
 Good to know:
 
 - Anyone with the address can open the page. It asks search engines not to list it. The only thing it shows about you is your GitHub name in the address.
-- Unclear jobs are listed under Sources, but you cannot show or drop them there.
+- The time of the last search is at the top of the page. A job can close between two searches.
+- Unclear jobs are listed under Sources, but you cannot show or drop them there. On this version everyone can open Sources. A private page needs a server.
+- The app keeps what it has read in GitHub's cache. If GitHub clears that, the next searches build it again, and "first seen" dates start over.
 - To change the employer list, edit `config/employers.json` on GitHub. A search starts when you save. If one is already running, yours starts after it.
 - GitHub pauses the schedule after 60 days without a change to the repository. The page tells you when its list is old and links to the button that starts a search.
 - 48 employers post only on Workday's shared site, which asks GitHub's computers to prove they are human. The app does not try to get around that, so on GitHub those employers are not read. One more, Guidehealth, closes its list to scanners. The Sources page names them all.
@@ -106,7 +108,7 @@ Sources: https://render.com/pricing and https://platform.claude.com/docs/en/abou
 
 1. Every listed job from the last 30 days is opened, whatever its title or location label. Only jobs clearly outside the U.S. are skipped by label. Several employers are read side by side, but each site gets one request at a time with a pause. Sites run by the same company share one queue. A site that refuses five times in a row, or asks for proof of being human, is left alone until the next scan.
 2. Rules read the qualifications and separate role, license and degree. A PharmD is Required, Accepted, Preferred or not named. A generic "advanced degree" does not count.
-3. Remote work needs the employer's own words. Hybrid schedules, set office days and sales territories are left out. Travel, working hours, required states, living near an office and occasional on-site visits are shown as warnings.
+3. Remote work needs the employer's own words. Hybrid schedules, set office days and sales territories are left out. Travel, working hours, required states, living near an office, the last day to apply and occasional on-site visits are shown on the card.
 4. A small language model that runs inside the app looks for unusual wording that means the same thing. It can only send a job to review, never publish it.
 5. If you add an API key, Claude reads the jobs that are still unclear. It may only point to sentences that are in the posting. Everything it cannot settle goes to your review list.
 6. Before a job is shown, its page is opened to confirm the same requisition, an open application path and no closure notice. A temporary failure hides the job without marking it closed.

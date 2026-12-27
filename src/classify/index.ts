@@ -12,7 +12,7 @@ import { aimedAtMachines, toSegments, type Segment } from './text.ts';
 import { STATES, statesInLabel } from './places.ts';
 
 /** Raise this when the rules change. Stored descriptions are then read again without contacting employers. */
-export const RULES_VERSION = 'rules-12';
+export const RULES_VERSION = 'rules-13';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';
@@ -77,7 +77,7 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   const planted = everything.length > segments.length;
   const role = readRole(posting.title, segments);
   const degrees = readDegree(segments);
-  const licenses = readLicense(segments);
+  const licenses = readLicense(segments, titleSaysPharmacist(posting.title));
   const pharmacyDegrees = readPharmacyDegree(segments);
   const remote = readRemote(posting.title, posting.locations, posting.workTypeLabel, segments, { weakRemoteLabels: options.weakRemoteLabels });
   const travel = readTravel(segments);

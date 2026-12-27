@@ -4,7 +4,7 @@ import { all, one, run } from '../src/db.ts';
 import { lastScan, sourceStatus } from '../src/feed.ts';
 import { hostTurns, PoliteClient } from '../src/http.ts';
 import { syncRegistry } from '../src/registry.ts';
-import { scan } from '../src/scan.ts';
+import { cutOff, scan } from '../src/scan.ts';
 import { applyFilters } from '../web/filter.js';
 import { at, feedAt, FakeWorkday, HOST, PHARMD_REQUIRED, runScan, testDb, type FakeJob } from './helpers.ts';
 
@@ -116,6 +116,50 @@ describe('the first look', () => {
     const db = testDb();
     await runScan(db, site);
     assert.deepEqual([latest(db).status, feedAt(db).length], ['complete', 1]);
+  });
+});
+
+describe('jobs that are already online', () => {
+  const list = `/wday/cxs/testco/Careers/jobs`;
+  /** Runs a second scan and looks at the feed at the moment the employer's list is first asked for. */
+  const whenListIsRead = async (db: any, site: FakeWorkday, when: string) => {
+    let seen: { cards: string[]; tests: number } | null = null;
+    site.requests = [];
+    site.fail = (path, method) => {
+      if (path === list && method === 'POST') seen ??= { cards: feedAt(db, when).map((card) => card.requisitionId!).sort(), tests: site.requests.filter((request) => request.path.includes('/job/')).length };
+      return null;
+    };
+    await runScan(db, site, when);
+    return seen!;
+  };
+
+  test('are judged by the newest rules before anything else is read', async () => {
+    const db = testDb();
+    const site = new FakeWorkday([job('R-1'), job('R-2')]);
+    await runScan(db, site);
+    // An older version of the rules showed R-2, although the posting asks for a physician.
+    run(db, "UPDATE postings SET description = '# Requirements\n- License to practice medicine\nThis is a fully remote position.' WHERE requisition_id = 'R-2'");
+    run(db, "UPDATE classifications SET version = 'rules-0'");
+    assert.equal(feedAt(db).length, 2);
+    assert.deepEqual((await whenListIsRead(db, site, '2026-12-27T15:30:00Z')).cards, ['R-1']);
+  });
+
+  test('have their links tested first', async () => {
+    const db = testDb();
+    const site = new FakeWorkday([job('R-1'), job('R-2')]);
+    await runScan(db, site);
+    site.jobs[1]!.gone = true;
+    const later = await whenListIsRead(db, site, '2026-12-27T21:00:00Z');
+    // The open job's record and page, and the record of the one that is gone.
+    assert.deepEqual([later.cards, later.tests], [['R-1'], 3]);
+  });
+
+  test('a scan that is cut off does not wipe what the source page says about the one before', async () => {
+    const db = testDb();
+    await runScan(db, new FakeWorkday([job('R-1'), job('R-2')]));
+    await assert.rejects(scan(db, { trigger: 'cli', now: at('2026-12-27T21:00:00Z'), semantic: null, ai: null, makeClient: () => { throw new Error('the machine went away'); } }));
+    cutOff(db, '2026-12-27T21:05:00Z');
+    assert.deepEqual([sourceStatus(db)[0]!.reported_total, sourceStatus(db)[0]!.error ?? null], [2, null]);
   });
 });
 
