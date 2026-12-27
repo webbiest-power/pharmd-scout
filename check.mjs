@@ -1,52 +1,30 @@
-import { PoliteClient } from './src/http.ts';
-import { findJobPosting, pageHeading, pageText } from './src/html.ts';
+import { sitemap } from './src/connectors/sitemap.ts';
+import { PoliteClient, hostTurns } from './src/http.ts';
+import { blocksToText, htmlToBlocks, scriptObject } from './src/html.ts';
+import { classify } from './src/classify/index.ts';
+import { checkLink } from './src/verify.ts';
+import { loadRegistry, sourcesOf } from './src/registry.ts';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const client = (host) => new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 1, timeoutMs: 30000, minDelayMs: 1000 });
-// 1. SuccessFactors sites: what do their pages carry?
-await Promise.all(['jobs.boehringer-ingelheim.com', 'careers.novonordisk.com', 'careers.astellas.com'].map(async (host) => {
-  const http = client(host); const lines = [];
+const registry = loadRegistry(); const names = new Map(registry.employers.map((e) => [e.id, e.name]));
+const added = 'cedars-sinai commonspirit geisinger mayo northwestern ochsner sharp corewell duke nyp ssm sutter baptist-fl bcbs-ma eisai emd jazz organon ucb thermo'.split(' ');
+const sources = sourcesOf(registry).filter((s) => added.includes(s.employerId)); const turns = hostTurns();
+const contextOf = (source) => ({ source, http: new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 40000, minDelayMs: source.minDelayMs, system: source.options.system, turns }), today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 });
+await Promise.all(sources.map(async (source) => {
+  const context = contextOf(source); const lines = []; const count = { publish: 0, review: 0, exclude: 0, old: 0, failed: 0 }; const phenom = source.options.system === 'phenom';
   try {
-    const map = await http.request(`https://${host}/sitemap.xml`, { maxBytes: 60000000 });
-    const urls = [...map.text.matchAll(/<loc>([^<]+)<\/loc>(?:\s*<lastmod>([^<]+))?/g)].map((m) => [m[1], m[2]]).filter(([u]) => /\/job\/.+\/\d+\/?$/.test(u));
-    lines.push(`== ${host} ${urls.length} ${urls.slice(0, 2).join(' ')}`);
-    const picks = [...urls.filter(([u]) => /remote|CT-|NJ-|IL-|-US-|United-States|Ridgefield|Plainsboro|Northbrook/i.test(u)).slice(0, 3)];
-    for (const [url] of picks) {
-      const page = await http.request(url);
-      const tags = [...page.text.matchAll(/<[^>]*\bitemprop="([^"]+)"[^>]*>/g)].map((m) => `${m[1]}${/content="([^"]*)"/.exec(m[0]) ? `=${/content="([^"]*)"/.exec(m[0])[1].slice(0, 80)}` : ''}`);
-      lines.push(`-- ${page.status} ${url.slice(0, 160)}\n   H1 ${pageHeading(page.text)}\n   PROPS ${[...new Set(tags)].slice(0, 24).join(' | ')}`);
-      const text = pageText(page.text).split('\n').map((l) => l.trim()).filter(Boolean); const at = text.findIndex((l) => /apply now/i.test(l));
-      lines.push(`   TEXT ${text.slice(Math.max(0, at - 6), at + 26).map((l) => l.slice(0, 120)).join(' / ')}`.slice(0, 1500));
-    }
-  } catch (e) { lines.push(`== ${host} FAILED ${e.message}`); }
-  console.log(lines.join('\n'));
-}));
-// 2. More employers.
-const hosts = `careers.medimpact.com careers.navitus.com careers.abarcahealth.com careers.rxbenefits.com careers.wellmark.com careers.medmutual.com jobs.premera.com careers.regence.com careers.scanhealthplan.com careers.healthpartners.com careers.medica.com jobs.selecthealth.org careers.alignmenthealthcare.com jobs.emdgroup.com careers.emdgroup.com jobs.merckgroup.com careers.lundbeck.com careers.ferring.com jobs.hikma.com careers.hikma.com careers.sunpharma.com careers.eisai.com careers.us.eisai.com careers.fresenius-kabi.com careers.grifols.com jobs.zoetis.com careers.zoetis.com careers.bausch.com careers.organon.com jobs.organon.com careers.novartis.com careers.supernus.com careers.exelixis.com careers.ionis.com careers.sarepta.com careers.ultragenyx.com careers.acadia.com jobs.dexcom.com careers.dexcom.com careers.dsi.com careers.coherus.com jobs.evernorth.com careers.pharmerica.com careers.brightspringhealth.com jobs.brightspringhealth.com careers.omnicell.com jobs.omnicell.com careers.wolterskluwer.com careers.clarivate.com careers.cardinalhealth.com careers.parexel.com careers.ppd.com careers.eversana.com jobs.eversana.com careers.lumanity.com careers.publicishealth.com careers.klick.com careers.avalerehealth.com careers.syneoshealth.com careers.certara.com careers.veeva.com jobs.optumrx.com careers.adventhealth.com jobs.adventhealth.com jobs.clevelandclinic.org jobs.nyulangone.org careers.nyp.org careers.mountsinai.org jobs.cedars-sinai.edu careers.cshs.org jobs.stanfordhealthcare.org careers.uchealth.org jobs.uchealth.org careers.vumc.org jobs.dukehealth.org careers.dukehealth.org jobs.mercy.net careers.mercy.net careers.trihealth.com careers.prismahealth.org jobs.novanthealth.org careers.novanthealth.org jobs.inova.org careers.sharp.com careers.scripps.org careers.hackensackmeridianhealth.org jobs.rwjbh.org careers.rwjbh.org careers.va.gov`.split(/\s+/);
-await Promise.all(hosts.map(async (host) => {
-  const http = client(host); const lines = [];
-  try {
-    const robots = await http.request(`https://${host}/robots.txt`);
-    const maps = robots.status === 200 ? [...robots.text.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]) : [];
-    const queue = [...new Set([...maps.filter((m) => { try { return new URL(m).host === host && !/\/(?:fr|de|es|it|ja|zh|pt|pl|ko|nl|ru|tr|cs|hu)(?:[-_/]|$)/i.test(m); } catch { return false; } }).slice(0, 4), `https://${host}/sitemap.xml`])];
-    const jobs = new Map(); let read = 0; let bad = '';
-    while (queue.length && read < 6) {
-      const url = queue.shift(); read += 1;
+    const { jobs } = await sitemap.list(context); const first = await sitemap.search(context, []);
+    for (const job of first.slice(0, phenom ? 14 : 110)) {
       try {
-        const map = await http.request(url, { maxBytes: 60000000 });
-        if (map.status !== 200) { bad = `map ${map.status}`; continue; }
-        for (const m of map.text.matchAll(/<(url|sitemap)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-          const loc = /<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/i.exec(m[2])?.[1]; if (!loc) continue;
-          if (m[1].toLowerCase() === 'sitemap') { if (new URL(loc).host === host) queue.push(loc); } else if (/\/(?:jobs?|careers?|positions?)\/.*(?:\d{3,}|[0-9A-F]{16})/i.test(loc)) jobs.set(loc, /<lastmod>([^<]+)/i.exec(m[2])?.[1]?.slice(0, 10) ?? '');
-        }
-      } catch (e) { bad = e.message.slice(0, 80); }
+        const raw = await sitemap.detail(context, job);
+        if (raw.posted.on && raw.posted.on < '2026-11-27') { count.old += 1; continue; }
+        const c = await classify({ employer: names.get(source.employerId), title: raw.title, locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel, description: blocksToText(htmlToBlocks(raw.descriptionHtml)) });
+        count[c.decision] += 1;
+        if (c.decision !== 'exclude') { const link = c.decision === 'publish' ? await checkLink(context, sitemap, { url: job.url, requisitionId: raw.requisitionId, title: raw.title, listingKey: job.key }) : null; lines.push(`${c.decision === 'publish' ? 'YES' : '???'} ${raw.requisitionId} | ${raw.title.slice(0, 90)} | ${raw.posted.on} | ${raw.workTypeLabel ?? '-'} | ${raw.locations.slice(0, 2).join(' ; ')} || ${c.degree.status}/${c.license.status} ${c.remote.scope} ${c.remote.states.join(' ')} || ${c.reasons.join('. ').slice(0, 160)} || ${c.evidence.remote.map((e) => `[${e.from.slice(0, 5)}] ${e.text}`).join(' ## ').slice(0, 260)} || ${c.evidence.qualification.map((e) => e.text).join(' ## ').slice(0, 260)} ${link ? `|| LINK ${link.state} ${link.state === 'open' ? '' : link.note}` : ''}`); }
+        if (count.publish + count.review + count.exclude === 1) lines.push(`    SAMPLE ${raw.requisitionId} ${raw.title.slice(0, 60)} | ${raw.posted.on} | ${raw.workTypeLabel} | ${raw.locations.slice(0, 2).join(' ; ')} | ${raw.countries.join()} | text ${raw.descriptionHtml.length}`);
+      } catch (e) { count.failed += 1; if (count.failed < 3) lines.push(`ERR ${e.message.slice(0, 140)}`); }
     }
-    if (!jobs.size) return void console.log(`none ${host} robots ${robots.status} maps ${maps.length} ${bad}`);
-    const dates = [...jobs.values()].filter(Boolean).sort();
-    const pharm = [...jobs.keys()].filter((u) => /pharm|formular|medication|medical-(?:info|writ|scien|affair)/i.test(u));
-    lines.push(`FOUND ${host} robots ${robots.status} jobs ${jobs.size} lastmod ${dates[0] ?? '-'}..${dates.at(-1) ?? '-'} pharmacy ${pharm.length} remote ${[...jobs.keys()].filter((u) => /remote|virtual/i.test(u)).length} maps ${maps.slice(0, 2).join(' ')}`);
-    const pick = pharm.find((u) => /remote|virtual/i.test(u)) ?? pharm[0] ?? [...jobs.keys()][0];
-    const page = await http.request(pick); const d = findJobPosting(page.text);
-    lines.push(`   PAGE ${page.status} ${pick.slice(0, 170)} ${/phApp\.ddo/.test(page.text) ? 'PHENOM' : /talentbrew/.test(page.text) ? 'RADANCY' : /itemprop="datePosted"/.test(page.text) ? 'MICRODATA' : ''} ${d ? `LD id ${JSON.stringify(d.identifier?.value ?? d.identifier)?.slice(0, 60)} posted ${d.datePosted} words ${String(d.description ?? '').length} loc ${JSON.stringify(d.jobLocation ?? null).slice(0, 160)}` : `no LD: ${pageText(page.text).replace(/\s+/g, ' ').slice(0, 120)}`}`);
-  } catch (e) { lines.push(`none ${host} ${e.message.slice(0, 100)}`); }
-  console.log(lines.join('\n'));
+    console.log(`== ${source.id}: ${jobs.length} jobs, recent ${jobs.filter((j) => (j.posted.atLeastDaysOld ?? 0) < 30).length}, first look ${first.length}: ${JSON.stringify(count)}\n${lines.join('\n')}`);
+  } catch (e) { console.log(`== ${source.id} FAILED ${e.message}`); }
 }));
+const page = await (await fetch('https://careers.baptisthealth.net/us/en/job/161829/Pharmacy-Clinical-Ambulatory-Specialist-1', { headers: { 'user-agent': agent } })).text();
+console.log('BAPTIST', scriptObject(page, 'phApp.ddo')?.jobDetail?.data?.job?.applyUrl);
