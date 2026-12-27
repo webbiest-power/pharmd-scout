@@ -16,19 +16,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "cvs-workday",
-          "connector": "workday",
-          "careersUrl": "https://jobs.cvshealth.com/us/en",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "cvs-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.cvshealth.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "cvshealth.wd1.myworkdayjobs.com"
+            "jobs.cvshealth.com"
           ],
           "options": {
-            "host": "cvshealth.wd1.myworkdayjobs.com",
-            "tenant": "cvshealth",
-            "site": "CVS_Health_Careers"
+            "sitemaps": [
+              "https://jobs.cvshealth.com/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "robots.txt allows the career site and closes only /refreshFacet/. Checked 2026-12-27."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -46,19 +51,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "cigna-workday",
-          "connector": "workday",
-          "careersUrl": "https://jobs.thecignagroup.com/us/en",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "cigna-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.thecignagroup.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "cigna.wd5.myworkdayjobs.com"
+            "jobs.thecignagroup.com"
           ],
           "options": {
-            "host": "cigna.wd5.myworkdayjobs.com",
-            "tenant": "cigna",
-            "site": "cignacareers"
+            "sitemaps": [
+              "https://jobs.thecignagroup.com/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "robots.txt allows the career site and closes only /refreshFacet/. Checked 2026-12-27."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -172,19 +182,25 @@
       "enabled": true,
       "sources": [
         {
-          "id": "elevance-workday",
-          "connector": "workday",
-          "careersUrl": "https://careers.elevancehealth.com/en/",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "elevance-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.elevancehealth.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "elevancehealth.wd1.myworkdayjobs.com"
+            "careers.elevancehealth.com"
           ],
           "options": {
-            "host": "elevancehealth.wd1.myworkdayjobs.com",
-            "tenant": "elevancehealth",
-            "site": "ANT"
+            "sitemaps": [
+              "https://careers.elevancehealth.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "^https://[^/]+/[^/]+/job/[0-9A-F]{16,}/?$",
+            "idPattern": "/job/([0-9A-F]+)",
+            "dated": true,
+            "onPage": {
+              "requisition": "Job Reference:\\s*(JR\\d+)"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
       ]
     },
@@ -198,35 +214,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "humana-workday",
-          "connector": "workday",
-          "careersUrl": "https://careers.humana.com",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "humana-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.humana.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "humana.wd5.myworkdayjobs.com"
+            "careers.humana.com"
           ],
           "options": {
-            "host": "humana.wd5.myworkdayjobs.com",
-            "tenant": "humana",
-            "site": "Humana_External_Career_Site"
+            "sitemaps": [
+              "https://careers.humana.com/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
-        },
-        {
-          "id": "centerwell-workday",
-          "connector": "workday",
-          "careersUrl": "https://centerwellcareers.com",
-          "method": "Workday public job API used by the employer's own career site",
-          "hosts": [
-            "humana.wd5.myworkdayjobs.com"
-          ],
-          "options": {
-            "host": "humana.wd5.myworkdayjobs.com",
-            "tenant": "humana",
-            "site": "CenterWell_External_Career_Site"
-          },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
-          "brand": "CenterWell"
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -269,19 +274,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "hcsc-workday",
-          "connector": "workday",
-          "careersUrl": "https://careers.hcsc.com/OurCareers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "hcsc-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.hcsc.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "hcsc.wd1.myworkdayjobs.com"
+            "careers.hcsc.com"
           ],
           "options": {
-            "host": "hcsc.wd1.myworkdayjobs.com",
-            "tenant": "hcsc",
-            "site": "HCSC_External"
+            "sitemaps": [
+              "https://careers.hcsc.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         },
         {
           "id": "hcsc-dearborn",
@@ -531,19 +541,22 @@
       "enabled": true,
       "sources": [
         {
-          "id": "highmark-workday",
-          "connector": "workday",
-          "careersUrl": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "highmark-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.highmarkhealth.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "highmarkhealth.wd1.myworkdayjobs.com"
+            "careers.highmarkhealth.org"
           ],
           "options": {
-            "host": "highmarkhealth.wd1.myworkdayjobs.com",
-            "tenant": "highmarkhealth",
-            "site": "highmark"
+            "sitemaps": [
+              "https://careers.highmarkhealth.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/J?\\d+",
+            "idPattern": "/job/(J?\\d+)",
+            "dated": true
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
       ]
     },
@@ -555,19 +568,85 @@
       "enabled": true,
       "sources": [
         {
-          "id": "caresource-workday",
-          "connector": "workday",
-          "careersUrl": "https://caresource.wd1.myworkdayjobs.com/CareSource",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "caresource-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.caresource.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "caresource.wd1.myworkdayjobs.com"
+            "careers.caresource.com"
           ],
           "options": {
-            "host": "caresource.wd1.myworkdayjobs.com",
-            "tenant": "caresource",
-            "site": "CareSource"
+            "sitemaps": [
+              "https://careers.caresource.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "location": "^(Remote - .+)$"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "molina",
+      "name": "Molina Healthcare",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "molina-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.molinahealthcare.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.molinahealthcare.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.molinahealthcare.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "magellan",
+      "name": "Magellan Health",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "magellan-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.magellanhealth.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.magellanhealth.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.magellanhealth.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -751,19 +830,31 @@
       "enabled": true,
       "sources": [
         {
-          "id": "cardinal-workday",
-          "connector": "workday",
-          "careersUrl": "https://cardinalhealth.wd1.myworkdayjobs.com/EXT",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "cardinal-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.cardinalhealth.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "cardinalhealth.wd1.myworkdayjobs.com"
+            "jobs.cardinalhealth.com"
           ],
           "options": {
-            "host": "cardinalhealth.wd1.myworkdayjobs.com",
-            "tenant": "cardinalhealth",
-            "site": "EXT"
+            "sitemaps": [
+              "https://jobs.cardinalhealth.com/jobs-site.xml"
+            ],
+            "jobUrlPattern": "/search/jobdetails/[^/]+/[0-9a-f-]{36}",
+            "idPattern": "/([0-9a-f-]{36})",
+            "visible": {
+              "titleBefore": "^Apply$",
+              "requisition": "^Job Number:\\s*(\\d+)",
+              "posted": "^Date Posted:\\s*([\\d/]+)",
+              "location": "^Location:\\s*(.+)",
+              "country": "^Country:\\s*(.+)",
+              "employment": "^Type:\\s*(.+)",
+              "start": "^Type:",
+              "end": "^Apply$"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         },
         {
           "id": "cardinal-navista",
@@ -795,19 +886,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "mckesson-workday",
-          "connector": "workday",
-          "careersUrl": "https://mckesson.wd3.myworkdayjobs.com/External_Careers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "mckesson-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.mckesson.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "mckesson.wd3.myworkdayjobs.com"
+            "careers.mckesson.com"
           ],
           "options": {
-            "host": "mckesson.wd3.myworkdayjobs.com",
-            "tenant": "mckesson",
-            "site": "External_Careers"
+            "sitemaps": [
+              "https://careers.mckesson.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         },
         {
           "id": "mckesson-covermymeds",
@@ -882,34 +978,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "cencora-workday",
-          "connector": "workday",
-          "careersUrl": "https://myhrabc.wd5.myworkdayjobs.com/Global",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "cencora-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.cencora.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "myhrabc.wd5.myworkdayjobs.com"
+            "careers.cencora.com"
           ],
           "options": {
-            "host": "myhrabc.wd5.myworkdayjobs.com",
-            "tenant": "myhrabc",
-            "site": "Global"
+            "sitemaps": [
+              "https://careers.cencora.com/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
-        },
-        {
-          "id": "cencora-distribution",
-          "connector": "workday",
-          "careersUrl": "https://myhrabc.wd5.myworkdayjobs.com/Distribution",
-          "method": "Workday public job API used by the employer's own career site",
-          "hosts": [
-            "myhrabc.wd5.myworkdayjobs.com"
-          ],
-          "options": {
-            "host": "myhrabc.wd5.myworkdayjobs.com",
-            "tenant": "myhrabc",
-            "site": "Distribution"
-          },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -1103,6 +1189,98 @@
       ]
     },
     {
+      "id": "walgreens",
+      "name": "Walgreens",
+      "industry": "Pharmacy services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "walgreens-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.walgreens.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.walgreens.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.walgreens.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "abbvie",
+      "name": "AbbVie",
+      "industry": "Drug maker",
+      "brands": [
+        "Allergan"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "abbvie-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.abbvie.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.abbvie.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.abbvie.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/en/job/[^/]+",
+            "idPattern": "jid-(\\d+)",
+            "dated": true,
+            "namesEveryState": true,
+            "onPage": {
+              "requisition": "Job ID:\\s*(R\\d+)",
+              "workType": "Work location type:\\s*(.+)"
+            }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
+        }
+      ]
+    },
+    {
+      "id": "takeda",
+      "name": "Takeda",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "takeda-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.takeda.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.takeda.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.takeda.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
       "id": "amgen",
       "name": "Amgen",
       "industry": "Drug maker",
@@ -1110,19 +1288,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "amgen-workday",
-          "connector": "workday",
-          "careersUrl": "https://amgen.wd1.myworkdayjobs.com/Careers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "amgen-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.amgen.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "amgen.wd1.myworkdayjobs.com"
+            "careers.amgen.com"
           ],
           "options": {
-            "host": "amgen.wd1.myworkdayjobs.com",
-            "tenant": "amgen",
-            "site": "Careers"
+            "sitemaps": [
+              "https://careers.amgen.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -1160,35 +1343,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "astrazeneca-workday",
-          "connector": "workday",
-          "careersUrl": "https://astrazeneca.wd3.myworkdayjobs.com/Careers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "astrazeneca-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.astrazeneca.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "astrazeneca.wd3.myworkdayjobs.com"
+            "careers.astrazeneca.com"
           ],
           "options": {
-            "host": "astrazeneca.wd3.myworkdayjobs.com",
-            "tenant": "astrazeneca",
-            "site": "Careers"
+            "sitemaps": [
+              "https://careers.astrazeneca.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
-        },
-        {
-          "id": "astrazeneca-alexion",
-          "connector": "workday",
-          "careersUrl": "https://astrazeneca.wd3.myworkdayjobs.com/Alexion",
-          "method": "Workday public job API used by the employer's own career site",
-          "hosts": [
-            "astrazeneca.wd3.myworkdayjobs.com"
-          ],
-          "options": {
-            "host": "astrazeneca.wd3.myworkdayjobs.com",
-            "tenant": "astrazeneca",
-            "site": "Alexion"
-          },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
-          "brand": "Alexion"
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -1325,19 +1497,22 @@
       "enabled": true,
       "sources": [
         {
-          "id": "csl-workday",
-          "connector": "workday",
-          "careersUrl": "https://csl.wd1.myworkdayjobs.com/CSL_External",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "csl-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.csl.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "csl.wd1.myworkdayjobs.com"
+            "jobs.csl.com"
           ],
           "options": {
-            "host": "csl.wd1.myworkdayjobs.com",
-            "tenant": "csl",
-            "site": "CSL_External"
+            "sitemaps": [
+              "https://jobs.csl.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/en/jobs/[^/]+",
+            "idPattern": "-(r-\\d+)/?$",
+            "newestFirst": true
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
       ]
     },
@@ -1373,19 +1548,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "lilly-workday",
-          "connector": "workday",
-          "careersUrl": "https://careers.lilly.com/why-lilly",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "lilly-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.lilly.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "lilly.wd115.myworkdayjobs.com"
+            "careers.lilly.com"
           ],
           "options": {
-            "host": "lilly.wd115.myworkdayjobs.com",
-            "tenant": "lilly",
-            "site": "LLY"
+            "sitemaps": [
+              "https://careers.lilly.com/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -1441,35 +1621,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "gsk-workday",
-          "connector": "workday",
-          "careersUrl": "https://gsk.wd5.myworkdayjobs.com/GSKCareers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "gsk-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.gsk.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "gsk.wd5.myworkdayjobs.com"
+            "jobs.gsk.com"
           ],
           "options": {
-            "host": "gsk.wd5.myworkdayjobs.com",
-            "tenant": "gsk",
-            "site": "GSKCareers"
+            "sitemaps": [
+              "https://jobs.gsk.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/gb/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
-        },
-        {
-          "id": "gsk-viiv",
-          "connector": "workday",
-          "careersUrl": "https://gsk.wd5.myworkdayjobs.com/ViiV_Careers",
-          "method": "Workday public job API used by the employer's own career site",
-          "hosts": [
-            "gsk.wd5.myworkdayjobs.com"
-          ],
-          "options": {
-            "host": "gsk.wd5.myworkdayjobs.com",
-            "tenant": "gsk",
-            "site": "ViiV_Careers"
-          },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
-          "brand": "ViiV Healthcare"
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -1555,19 +1724,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "merck-workday",
-          "connector": "workday",
-          "careersUrl": "https://msd.wd5.myworkdayjobs.com/SearchJobs",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "merck-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.merck.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "msd.wd5.myworkdayjobs.com"
+            "jobs.merck.com"
           ],
           "options": {
-            "host": "msd.wd5.myworkdayjobs.com",
-            "tenant": "msd",
-            "site": "SearchJobs"
+            "sitemaps": [
+              "https://jobs.merck.com/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -1751,34 +1925,44 @@
       "sources": [
         {
           "id": "roche-genentech",
-          "connector": "workday",
-          "careersUrl": "https://roche.wd3.myworkdayjobs.com/ROG-A2O-GENE",
-          "method": "Workday public job API used by the employer's own career site",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.gene.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "roche.wd3.myworkdayjobs.com"
+            "careers.gene.com"
           ],
           "options": {
-            "host": "roche.wd3.myworkdayjobs.com",
-            "tenant": "roche",
-            "site": "ROG-A2O-GENE"
+            "sitemaps": [
+              "https://careers.gene.com/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
-          "brand": "Genentech"
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "brand": "Genentech",
+          "minDelayMs": 1000
         },
         {
-          "id": "roche-workday",
-          "connector": "workday",
-          "careersUrl": "https://roche.wd3.myworkdayjobs.com/roche-ext",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "roche-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.roche.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "roche.wd3.myworkdayjobs.com"
+            "careers.roche.com"
           ],
           "options": {
-            "host": "roche.wd3.myworkdayjobs.com",
-            "tenant": "roche",
-            "site": "roche-ext"
+            "sitemaps": [
+              "https://careers.roche.com/global/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/global/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         },
         {
           "id": "roche-flatiron",
@@ -1850,19 +2034,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "sanofi-workday",
-          "connector": "workday",
-          "careersUrl": "https://sanofi.wd3.myworkdayjobs.com/SanofiCareers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "sanofi-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.sanofi.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "sanofi.wd3.myworkdayjobs.com"
+            "jobs.sanofi.com"
           ],
           "options": {
-            "host": "sanofi.wd3.myworkdayjobs.com",
-            "tenant": "sanofi",
-            "site": "SanofiCareers"
+            "sitemaps": [
+              "https://jobs.sanofi.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2009,19 +2198,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "fortrea-workday",
-          "connector": "workday",
-          "careersUrl": "https://fortrea.wd1.myworkdayjobs.com/Fortrea",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "fortrea-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.fortrea.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "fortrea.wd1.myworkdayjobs.com"
+            "careers.fortrea.com"
           ],
           "options": {
-            "host": "fortrea.wd1.myworkdayjobs.com",
-            "tenant": "fortrea",
-            "site": "Fortrea"
+            "sitemaps": [
+              "https://careers.fortrea.com/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2033,19 +2227,27 @@
       "enabled": true,
       "sources": [
         {
-          "id": "icon-workday",
-          "connector": "workday",
-          "careersUrl": "https://icon.wd3.myworkdayjobs.com/broadbean_external",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "icon-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.iconplc.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "icon.wd3.myworkdayjobs.com"
+            "careers.iconplc.com"
           ],
           "options": {
-            "host": "icon.wd3.myworkdayjobs.com",
-            "tenant": "icon",
-            "site": "broadbean_external"
+            "sitemaps": [
+              "https://careers.iconplc.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "workType": "^Remote Working\\s*\\n\\s*(.+)"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2057,19 +2259,25 @@
       "enabled": true,
       "sources": [
         {
-          "id": "iqvia-workday",
-          "connector": "workday",
-          "careersUrl": "https://iqvia.wd1.myworkdayjobs.com/IQVIA",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "iqvia-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.iqvia.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "iqvia.wd1.myworkdayjobs.com"
+            "jobs.iqvia.com"
           ],
           "options": {
-            "host": "iqvia.wd1.myworkdayjobs.com",
-            "tenant": "iqvia",
-            "site": "IQVIA"
+            "sitemaps": [
+              "https://jobs.iqvia.com/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/en/jobs/R\\d+",
+            "idPattern": "/jobs/(R\\d+)",
+            "dated": true,
+            "onPage": {
+              "workType": "\\|\\s*([^|\\n]+?)\\s*\\|\\s*R\\d{5,}\\s*$"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
       ]
     },
@@ -2081,19 +2289,26 @@
       "enabled": true,
       "sources": [
         {
-          "id": "labcorp-workday",
-          "connector": "workday",
-          "careersUrl": "https://labcorp.wd1.myworkdayjobs.com/External",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "labcorp-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.labcorp.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "labcorp.wd1.myworkdayjobs.com"
+            "careers.labcorp.com"
           ],
           "options": {
-            "host": "labcorp.wd1.myworkdayjobs.com",
-            "tenant": "labcorp",
-            "site": "External"
+            "sitemaps": [
+              "https://careers.labcorp.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/\\d+",
+            "idPattern": "/job/(\\d+)",
+            "newestFirst": true,
+            "datesAreNotReal": true,
+            "onPage": {
+              "workType": "^Remote\\s*\\n\\s*(Yes|No)$"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
       ]
     },
@@ -2105,19 +2320,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "parexel-workday",
-          "connector": "workday",
-          "careersUrl": "https://parexel.wd1.myworkdayjobs.com/Parexel_External_Careers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "parexel-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.parexel.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "parexel.wd1.myworkdayjobs.com"
+            "jobs.parexel.com"
           ],
           "options": {
-            "host": "parexel.wd1.myworkdayjobs.com",
-            "tenant": "parexel",
-            "site": "Parexel_External_Careers"
+            "sitemaps": [
+              "https://jobs.parexel.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2389,19 +2609,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "abbott-workday",
-          "connector": "workday",
-          "careersUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "abbott-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://www.jobs.abbott/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "abbott.wd5.myworkdayjobs.com"
+            "www.jobs.abbott"
           ],
           "options": {
-            "host": "abbott.wd5.myworkdayjobs.com",
-            "tenant": "abbott",
-            "site": "abbottcareers"
+            "sitemaps": [
+              "https://www.jobs.abbott/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2413,19 +2638,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "baxter-workday",
-          "connector": "workday",
-          "careersUrl": "https://baxter.wd1.myworkdayjobs.com/baxter",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "baxter-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.baxter.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "baxter.wd1.myworkdayjobs.com"
+            "jobs.baxter.com"
           ],
           "options": {
-            "host": "baxter.wd1.myworkdayjobs.com",
-            "tenant": "baxter",
-            "site": "baxter"
+            "sitemaps": [
+              "https://jobs.baxter.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2437,19 +2667,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "bd-workday",
-          "connector": "workday",
-          "careersUrl": "https://bdx.wd1.myworkdayjobs.com/EXTERNAL_CAREER_SITE_USA",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "bd-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.bd.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "bdx.wd1.myworkdayjobs.com"
+            "jobs.bd.com"
           ],
           "options": {
-            "host": "bdx.wd1.myworkdayjobs.com",
-            "tenant": "bdx",
-            "site": "EXTERNAL_CAREER_SITE_USA"
+            "sitemaps": [
+              "https://jobs.bd.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2461,19 +2696,24 @@
       "enabled": true,
       "sources": [
         {
-          "id": "danaher-workday",
-          "connector": "workday",
-          "careersUrl": "https://danaher.wd1.myworkdayjobs.com/DanaherJobs",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "danaher-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.danaher.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "danaher.wd1.myworkdayjobs.com"
+            "jobs.danaher.com"
           ],
           "options": {
-            "host": "danaher.wd1.myworkdayjobs.com",
-            "tenant": "danaher",
-            "site": "DanaherJobs"
+            "sitemaps": [
+              "https://jobs.danaher.com/global/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/global/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },
@@ -2778,6 +3018,71 @@
       ]
     },
     {
+      "id": "ascension",
+      "name": "Ascension",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "ascension-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.ascension.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.ascension.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.ascension.org/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "kaiser",
+      "name": "Kaiser Permanente",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "kaiser-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://www.kaiserpermanentejobs.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "www.kaiserpermanentejobs.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://www.kaiserpermanentejobs.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "workType": "Worker Location:\\s*(\\w+)",
+              "employment": "\\bSchedule\\s+(.{3,30}?)\\s+Scheduled Weekly Hours",
+              "facts": [
+                "Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+"
+              ]
+            }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
       "id": "baptist",
       "name": "Baptist Health",
       "industry": "Health system",
@@ -2920,19 +3225,45 @@
       "enabled": true,
       "sources": [
         {
-          "id": "trinity-workday",
-          "connector": "workday",
-          "careersUrl": "https://trinityhealth.wd1.myworkdayjobs.com/Jobs",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "trinity-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.trinity-health.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "trinityhealth.wd1.myworkdayjobs.com"
+            "jobs.trinity-health.org"
           ],
           "options": {
-            "host": "trinityhealth.wd1.myworkdayjobs.com",
-            "tenant": "trinityhealth",
-            "site": "Jobs"
+            "sitemaps": [
+              "https://jobs.trinity-health.org/samc/sitemap.xml",
+              "https://jobs.trinity-health.org/mercyatlanta/sitemap.xml",
+              "https://jobs.trinity-health.org/newengland/sitemap.xml",
+              "https://jobs.trinity-health.org/stmarys/sitemap.xml",
+              "https://jobs.trinity-health.org/holycrosshealth/sitemap.xml",
+              "https://jobs.trinity-health.org/holycrossfl/sitemap.xml",
+              "https://jobs.trinity-health.org/stjosephshealth/sitemap.xml",
+              "https://jobs.trinity-health.org/stfrancis/sitemap.xml",
+              "https://jobs.trinity-health.org/saintalphonsus/sitemap.xml",
+              "https://jobs.trinity-health.org/loyolamedicine/sitemap.xml",
+              "https://jobs.trinity-health.org/mountcarmel/sitemap.xml",
+              "https://jobs.trinity-health.org/midatlantic/sitemap.xml",
+              "https://jobs.trinity-health.org/pace/sitemap.xml",
+              "https://jobs.trinity-health.org/pittsburghmercy/sitemap.xml",
+              "https://jobs.trinity-health.org/athome/sitemap.xml",
+              "https://jobs.trinity-health.org/thsc/sitemap.xml",
+              "https://jobs.trinity-health.org/sjhs/sitemap.xml",
+              "https://jobs.trinity-health.org/firstchoice/sitemap.xml",
+              "https://jobs.trinity-health.org/stpetershealthpartners/sitemap_index.xml",
+              "https://jobs.trinity-health.org/mercyone/sitemap_index.xml",
+              "https://jobs.trinity-health.org/trinityhealthmichigan/sitemap_index.xml",
+              "https://jobs.trinity-health.org/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+",
+            "idPattern": "/job/(?:TRHEUS)?(\\d+)",
+            "dated": true,
+            "system": "phenom"
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
         }
       ]
     },

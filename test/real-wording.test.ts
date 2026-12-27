@@ -39,6 +39,50 @@ describe('wording from real qualifications', () => {
 
 describe('wording from real remote and office statements', () => {
   const pharmd = '# Requirements\n- PharmD required\n';
+  test('"Remote is NOT an option" is a no', async () => {
+    for (const line of ['Remote is NOT an option for this position.', 'This position is not a remote position.', 'No remote work.', 'Remote work is not available for this role.']) {
+      const result = await read(`${pharmd}${line}`, { locations: ['South San Francisco, California, United States'] });
+      assert.deepEqual([result.decision, result.remote.status], ['exclude', 'not remote'], line);
+    }
+    // One state left out is a limit on where you live, not a no to remote work.
+    const limited = await read(`${pharmd}This is a remote position. Remote work is not available in California.`);
+    assert.deepEqual([limited.decision, limited.remote.excludedStates], ['publish', ['CA']]);
+  });
+  test('states named for an internet allowance or a pay rule are not where you must live', async () => {
+    const { remote } = await read(`${pharmd}Location: Must reside in Ohio or Texas only.\nAssociates who live and work from Home in the state of California, Illinois, Montana, or South Dakota will be provided a bi-weekly payment for their internet expense.\nFor candidates who are based in New York, the salary range is higher.`, { locations: ['Remote Ohio'] });
+    assert.deepEqual([remote.scope, remote.states], ['listed states', ['OH', 'TX']]);
+  });
+  test('a yes/no field behind the page is not enough next to an office address', async () => {
+    const office = await read(pharmd, { locations: ['Tulsa, OK, United States', 'Applicants in United States'], workTypeLabel: 'Remote: yes' });
+    assert.deepEqual([office.decision, office.reasons], ['review', ['Only a yes/no field behind the page says remote. The words of the posting do not']]);
+    assert.equal((await read(pharmd, { locations: ['Home, PA, United States'], workTypeLabel: 'Remote (TELECOMMUTE)' })).decision, 'publish');
+    assert.equal((await read(`${pharmd}Location: Remote with up to 25% travel`, { locations: ['Saint Louis, MO, United States'], workTypeLabel: 'Remote: yes' })).decision, 'publish');
+    assert.equal((await read(pharmd, { locations: ['Atlanta, GA, United States'], workTypeLabel: 'Remote' })).decision, 'publish');
+  });
+  test('country fields: Germany is not Delaware, and a state named in the title settles a bare "Remote"', async () => {
+    for (const [country, label] of [['DE', 'München, Bavaria, Germany'], ['AR', 'Buenos Aires, Argentina'], ['Chinese Mainland', 'Shanghai, Chinese Mainland']] as const) {
+      assert.equal((await read(`${pharmd}This is a remote role.`, { countries: [country], locations: [label] })).country, 'foreign', country);
+    }
+    const bare = await read(`${pharmd}This is a Remote/Work-From-Home role.\nMust Reside in New Mexico or in Arizona`, { countries: [], locations: ['Remote'], title: 'Clinical Pharmacist (Remote in Arizona or New Mexico)' });
+    assert.deepEqual([bare.decision, bare.country, bare.remote.states], ['publish', 'us', ['AZ', 'NM']]);
+  });
+  test('"requires you to work within our pharmacy and not from your home" beats talk of remote order entry', async () => {
+    const { decision, reasons } = await read(`${pharmd}This position requires you to work within our licensed pharmacy and not from your home.\nJoin our remote pharmacy team. Remote order entry and evaluation.`, { title: 'Pharmacist 7on/7off Overnight', locations: ['Stafford, TX'] });
+    assert.deepEqual([decision, reasons], ['exclude', ['The posting rules out remote work']]);
+  });
+  test('a pharmacist license from a named state settles the country of a bare "Remote"', async () => {
+    const licensed = await read('# Requirements\n- PharmD or BS in Pharmacy\n- Active Tennessee pharmacist license required', { title: 'Clinical Pharmacist - TN License Required', countries: [], locations: ['Remote'] });
+    assert.deepEqual([licensed.decision, licensed.country], ['publish', 'us']);
+    assert.equal((await read(pharmd, { countries: [], locations: ['Remote'] })).country, 'unclear');
+  });
+  test('pay printed as a minimum and a maximum under two headings', async () => {
+    const { pay } = await read(`${pharmd}This is a remote role.\n# Pay Range Minimum:\n$108,600.00\n# Pay Range Maximum:\n$184,200.00`);
+    assert.deepEqual([pay?.min, pay?.max, pay?.unit], [108600, 184200, 'year']);
+  });
+  test('travel under its own heading counts, and a checklist of physical demands does not', async () => {
+    const { travel } = await read(`${pharmd}# Travel Requirement:\n0% - 25%\n# Physical demands\nTravel regularly from the office to various work sites or from site-to-site: Rarely`);
+    assert.deepEqual([travel?.maxPercent, travel?.text], [25, '0% - 25%']);
+  });
   test('"remote candidates based in the U.S. will be considered" beats a one-state label', async () => {
     const { remote } = await read(`${pharmd}Location: Fully remote candidates based in the U.S. will be considered.`, { locations: ['Work At Home-Rhode Island'], workTypeLabel: 'Remote' });
     assert.deepEqual([remote.scope, remote.scopeBasis], ['nationwide', 'text']);

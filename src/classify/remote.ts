@@ -1,5 +1,5 @@
 import { clip, type Clip } from './excerpt.ts';
-import { isAmericanCountry, namesTheCountry, placeKind, stateOfOffice, statesIn, statesInLabel } from './places.ts';
+import { countryKind, isAmericanCountry, namesTheCountry, placeKind, stateOfOffice, statesIn, statesInLabel } from './places.ts';
 import type { Segment } from './text.ts';
 
 export type RemoteStatus = 'remote' | 'not remote' | 'unsure';
@@ -34,7 +34,7 @@ export interface RemoteReading {
   reason: string;
 }
 
-const REMOTE_WORD = /\b(?:remote(?:ly)?|work(?:ing)?[- ](?:at|from)[- ]home|wfh|telecommut\w*|telework\w*|virtual|home[- ]based)\b/i;
+const REMOTE_WORD = /\b(?:remote(?:ly)?|work(?:ing)?[- ](?:at|from)[- ]home|wfh|telecommut\w*|telework\w*|virtual|home[- ](?:based|worker))\b/i;
 /** Words that make a sentence say this job is remote, rather than mentioning remote tools, patients or teams. */
 const REMOTE_JOB = [
   /\b(?:100\s?%|fully|completely|entirely|permanently|full[- ]time)\s+(?:remote|virtual|work[- ](?:from|at)[- ]home|telecommut\w+)\b/i,
@@ -48,12 +48,19 @@ const REMOTE_JOB = [
   /\btelecommut(?:e|ing)\b\W{0,3}(?:from|anywhere|within)\b/i,
   /#\s?LI[-_ ]?remote\b/i,
 ];
+const ONLY_A_FLAG = /^remote(?:: yes| \(TELECOMMUTE\))$/i;
 /** Employers add tags such as #LI-Hybrid, often at the very end of a posting. */
 const HYBRID_TAG = /#\s?LI[-_ ]?hybrid\b/i;
 const ONSITE_TAG = /#\s?LI[-_ ]?on-?site\b/i;
 const ABOUT_THE_JOB = /\b(?:role|position|job|opportunity|opening|this)\b/i;
 /** Remote is mentioned but is about something else, or is limited. */
 const NOT_THIS_JOB = /\b(?:remote\s+(?:patients?|monitoring|sites?|teams?|employees|workers|access|support\s+tools?|control|sensing|locations|areas|visits?|audits?|meetings?)|occasional(?:ly)?\s+(?:remote|work)|virtual\s+(?:meetings?|visits?|care|health|reality|assistants?|events?|private|interviews?|platforms?|congress\w*|training)|not\s+(?:a\s+)?(?:remote|eligible)|no\s+remote|if\s+you\s+will\s+be\s+working\s+at\s+home|occasionally\s+or\s+permanently|managing\s+remote|manage\s+remote)\b/i;
+
+/** "Remote is not an option for this position." */
+const RULES_OUT_REMOTE =
+  /\bremote(?:\s+(?:work(?:ing)?|employment|status|arrangements?|options?|candidates?|applicants?))?\s+(?:is|are|will)\s*(?:not|never|n['’]t)\b|\b(?:is|are)\s*(?:not|n['’]t)\s+(?:an?\s+)?(?:(?:fully|100\s?%)\s+)?(?:remote|work[- ]from[- ]home)\b(?!\s+(?:patient|monitoring))|\bno\s+remote\s+(?:work|options?|candidates?|applicants?)\b|\bnot\s+(?:be\s+)?(?:available|eligible|open)\s+(?:for|to|as)\s+(?:an?\s+)?(?:fully\s+)?remote\b|\bremote\s*:\s*no\b|\bnot\s+(?:be\s+(?:done|performed|worked)\s+)?(?:from|at)\s+(?:your\s+|the\s+)?home\b/i;
+/** "Remote work is not available in California" leaves out one state, not remote work. */
+const rulesOutRemote = (text: string): boolean => RULES_OUT_REMOTE.test(text) && statesIn(text).length === 0;
 
 const HYBRID = /\bhybrid\s+(?:role|position|job|schedule|work|working|model|arrangement|environment|remote|office|basis|setting|opportunity|in|onsite|on-site|eligible)\b|\b(?:role|position|job|schedule|location|assignment|workplace(?:\s+type)?|arrangement|work\s+(?:type|style|model|setting))\b[^.;]{0,30}?\bhybrid\b|^\s*#?\s*hybrid\b/i;
 const NUMBER = String.raw`(?:\d|one|two|three|four|five|1|2|3|4|5)`;
@@ -97,6 +104,8 @@ const WHOLE_COUNTRY = /\b(?:united\s+states|u\.?s\.?a?\.?|nationwide|national)\b
 const COMMUTE_ONLY = /\b(?:candidates?|applicants?)\b[^.]{0,60}\bnot\s+(?:living\s+|located\s+|residing\s+)?within\b[^.]{0,40}\bcommut\w+[^.]{0,80}\bnot\s+be\s+considered\b|\bmust\s+(?:reside|live|be\s+(?:located|based))\s+within\s+(?:an?\s+)?(?:(?:reasonable|commutable|commuting)\s+)+(?:distance|range)\b/i;
 /** "Preference for candidates residing in Florida" is a wish, not a rule. */
 const ONLY_PREFERS = (text: string): boolean => /\b(?:prefer\w*|ideal(?:ly)?)\b/i.test(text) && !/\b(?:must|only|required)\b/i.test(text);
+const ABOUT_PAY = /\b(?:pay|paid|salar(?:y|ies)|compensation|wages?|hourly\s+rates?)\b/i;
+const GETS_PAID_BACK = /\b(?:internet|stipends?|allowances?|reimburse\w*|expenses?)\b[^.;]*\b(?:payments?|paid|provided|receive|reimburse\w*|expenses?)\b|\b(?:payments?|paid|provided|receive|reimburse\w*)\b[^.;]*\b(?:internet|stipends?|allowances?|expenses?)\b/i;
 const EXCLUDES = /\b(?:not\s+(?:be\s+)?(?:available|eligible|open|considered|performed|able|hiring|hired|accepting)|cannot|can\s*not|unable\s+to|excluding|excludes?|except(?:ions?)?(?:\s+(?:for|of))?|does\s+not\s+(?:hire|include)|with\s+the\s+exception\s+of)\b/i;
 
 const labelsOf = (locations: string[], workType: string | null): Excerpt[] => [
@@ -113,13 +122,14 @@ export function readRemote(title: string, locations: string[], workType: string 
   const weakLabels = labels.filter((label) => (options.weakRemoteLabels ?? []).some((weak) => weak.toLowerCase() === label.text.trim().toLowerCase()));
   const titleRemote = REMOTE_WORD.test(title) && !/\bremote\s+(?:patient|monitoring|sensing|access)\b/i.test(title);
   // "Three days in the office, two days working from home" is a hybrid statement, not a remote one.
-  const remoteText = segments.filter((segment) => REMOTE_JOB.some((rule) => rule.test(segment.text)) && !NOT_THIS_JOB.test(segment.text) && !HYBRID.test(segment.text) && !setsOfficeDays(segment.text));
+  const remoteText = segments.filter((segment) => REMOTE_JOB.some((rule) => rule.test(segment.text)) && !NOT_THIS_JOB.test(segment.text) && !rulesOutRemote(segment.text) && !HYBRID.test(segment.text) && !setsOfficeDays(segment.text));
   const strong: Excerpt[] = [
     ...remoteLabels,
     ...(titleRemote ? [{ text: title, from: 'title' as const }] : []),
     ...remoteText.map(describe),
   ];
 
+  const refused = readable.find((segment) => rulesOutRemote(segment.text));
   const nearby =
     readable.find(
       ({ text }) => NEAR_SITE_HYBRID.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text))),
@@ -140,7 +150,7 @@ export function readRemote(title: string, locations: string[], workType: string 
   const onsite: Excerpt[] = [
     ...(ONSITE_LABEL.test(title) ? [{ text: title, from: 'title' as const }] : []),
     ...labels.filter((label) => ONSITE_LABEL.test(label.text)),
-    ...readable.filter((segment) => mandatory(segment) && ONSITE.test(segment.text)).map(describe),
+    ...readable.filter((segment) => mandatory(segment) && (ONSITE.test(segment.text) || rulesOutRemote(segment.text))).map(describe),
     ...segments.filter((segment) => ONSITE_TAG.test(segment.text)).map(describe),
   ];
   const field: Excerpt[] = [
@@ -160,6 +170,7 @@ export function readRemote(title: string, locations: string[], workType: string 
   const labelsShown = strong.filter((item) => item.from === 'location label').slice(2);
   const evidence = dedupe(strong.filter((item) => !labelsShown.includes(item))).sort((a, b) => weight(a) - weight(b)).slice(0, 4);
 
+  if (refused && remoteLabels.length === 0 && !titleRemote) return { ...base, status: 'not remote', evidence: [describe(refused)], reason: 'The posting rules out remote work' };
   if (hybrid.length > 0 || onsite.length > 0) {
     const against = dedupe([...hybrid, ...onsite]);
     // The employer's work type field settles it, then the title and labels. One sentence against another does not,
@@ -184,6 +195,10 @@ export function readRemote(title: string, locations: string[], workType: string 
     return weakLabels.length > 0
       ? { ...base, status: 'unsure', evidence: weakLabels, reason: `The only sign of remote work is the location label "${weakLabels[0]!.text}", which this employer also uses for hybrid jobs` }
       : { ...base, status: 'not remote', evidence: labels.slice(0, 3), reason: 'Nothing in the posting says the job is remote' };
+  }
+  // A yes/no field behind the page is easy to set by mistake. On its own, next to an office address, it proves little.
+  if (strong.every((item) => item.from === 'work type field' && ONLY_A_FLAG.test(item.text)) && !locations.some((label) => /^\W*home\b/i.test(label))) {
+    return { ...base, status: 'unsure', evidence, reason: 'Only a yes/no field behind the page says remote. The words of the posting do not' };
   }
   const mostly = readable.find((segment) => MOSTLY_REMOTE.test(segment.text));
   if (mostly) return { ...base, status: 'unsure', evidence: dedupe([describe(mostly), ...evidence]).slice(0, 4), reason: 'The posting says the job is mostly remote, not fully remote' };
@@ -210,6 +225,8 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
   for (const segment of segments) {
     const text = segment.text;
     if (segment.section === 'pay' || /\b(?:pay|salary|compensation|wage)\s+(?:range|transparency|scale)|\blicen[sc]/i.test(text)) continue;
+    // "Associates who live in Illinois get a payment for their internet" is about money, not about who may apply.
+    if ((GETS_PAID_BACK.test(text) || ABOUT_PAY.test(text) || /\bfor\s+more\s+information\b/i.test(text)) && !/\b(?:must|only|required)\b/i.test(text)) continue;
     // "The United States or Puerto Rico" is the whole country, not one island.
     const named = statesIn(text).filter((state) => state !== 'PR' || !namesTheCountry(text));
     if (named.length > 0 && EXCLUDES.test(text) && PEOPLE_SUBJECT.test(text)) {
@@ -265,9 +282,9 @@ export type Country = 'us' | 'foreign' | 'unclear';
 /** A job must be tied to the U.S. by the employer's country field, a location label, or its own words. */
 export function readCountry(countries: string[], locations: string[], segments: Segment[]): Country {
   if (countries.some(isAmericanCountry)) return 'us';
+  if (countries.length > 0 && countries.every((name) => countryKind(name) === 'foreign')) return 'foreign';
   const kinds = locations.map(placeKind);
   if (kinds.includes('us')) return 'us';
-  if (countries.length > 0 && countries.every((name) => placeKind(name) === 'foreign')) return 'foreign';
   if (kinds.includes('foreign') && !kinds.includes('unclear')) return 'foreign';
   const says = segments.some((segment) => /\b(?:authorized|eligible|authorization)\s+to\s+work\s+in\s+the\s+(?:u\.?s|united\s+states)|\b(?:anywhere|remote)\s+(?:in|within)\s+the\s+(?:u\.?s|united\s+states)/i.test(segment.text));
   return says ? 'us' : 'unclear';
@@ -285,4 +302,4 @@ export function clipRemote(text: string): Clip {
 /** The part of a sentence about living near an office. */
 export const clipOffice = (text: string): Clip => clip(text, /\b(?:in[- ]office|on-?site|in[- ]person|offices?|hybrid)\b/i, OFFICE_DAYS, NEAR_PLACE);
 
-export const clipResidency = (text: string): Clip => (COMMUTE_ONLY.test(text) ? clip(text, /\bnot\s+(?:\w+\s+)?within\b.*?\bconsidered\b/i, /\bcommut\w+\s+(?:distance|range)\b/i) : clip(text, RESIDE, EXCLUDES, NATIONWIDE));
+export const clipResidency = (text: string): Clip => (COMMUTE_ONLY.test(text) ? clip(text, /\bnot\s+(?:\w+\s+)?within\b.*?\bconsidered\b/i, /\bcommut\w+\s+(?:distance|range)\b/i) : clip(text, RESIDE, EXCLUDES, NATIONWIDE, /\b(?:is|are)\s+(?:\w+\s+)?preferred\b|\bpreference\b/i));

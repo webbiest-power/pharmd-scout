@@ -106,7 +106,9 @@ async function readSources(db: DB, scanId: number, since: string | null, options
   const semantic = options.semantic === undefined ? await loadSemanticMatcher() : options.semantic;
   const ai = options.ai === undefined ? createAiReader(db) : options.ai;
   const wanted = all(db, 'SELECT * FROM sources WHERE enabled = 1 ORDER BY id').filter((row) => !options.sourceIds || options.sourceIds.includes(row.id));
-  const rows = wanted.filter((row) => !(since && row.last_status === 'complete' && row.last_success_at >= since));
+  // New judging rules since then mean another visit: a job that now counts still needs its link checked.
+  const judgedByOldRules = new Set(all(db, 'SELECT DISTINCT p.source_id FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE c.version <> ?', RULES_VERSION).map((row) => row.source_id));
+  const rows = wanted.filter((row) => !(since && row.last_status === 'complete' && row.last_success_at >= since && !judgedByOldRules.has(row.id)));
   const lookedAt = (row: Row) => since !== null && (getMeta(db, `first_look:${row.id}`) ?? '') >= since;
   if (rows.length < wanted.length) log(`Continuing the scan that was cut off. ${wanted.length - rows.length} career sites were already read.`);
 
@@ -154,15 +156,27 @@ export const toSourceConfig = (row: Row): SourceConfig => {
   return { id: row.id, employerId: row.employer_id, connector: row.connector, careersUrl: row.careers_url, method: row.method, ...settings };
 };
 
-/** Runs one employer's career sites one after the other, and a few employers next to each other. */
+/** Career sites run by the same company, such as Phenom, are visited one at a time. The registry names the company. */
+const systemOf = (row: Row): string | undefined => parseJson<any>(row.config, {}).options?.system;
+
+/**
+ * Runs one employer's career sites one after the other, and a few employers next to each other. Sites that share a
+ * hiring system take turns in a lane of their own, so they never hold up the rest.
+ */
 async function sideBySide(rows: Row[], work: (row: Row) => Promise<void>): Promise<void> {
   const byEmployer = new Map<string, Row[]>();
-  for (const row of rows) byEmployer.set(row.employer_id, [...(byEmployer.get(row.employer_id) ?? []), row]);
+  const systems = new Map<string, Row[]>();
+  for (const row of rows) {
+    const system = systemOf(row);
+    const [groups, key] = system ? [systems, system] : [byEmployer, row.employer_id];
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
   const queue = [...byEmployer.values()];
   const lane = async () => {
     for (let group = queue.shift(); group; group = queue.shift()) for (const row of group) await work(row);
   };
-  await Promise.all(Array.from({ length: Math.min(SIDE_BY_SIDE, queue.length) }, lane));
+  const ownLanes = [...systems.values()].map(async (group) => { for (const row of group) await work(row); });
+  await Promise.all([...Array.from({ length: Math.min(SIDE_BY_SIDE, queue.length) }, lane), ...ownLanes]);
 }
 
 /** Everything one scan knows about one career site. */
@@ -181,7 +195,7 @@ interface SourceRun {
 function startRun(db: DB, scanId: number, row: Row, options: Ready, turns: HostTurns, signOfLife: () => void): SourceRun {
   const stored = toSourceConfig(row);
   const source = { ...stored, hosts: [...stored.hosts] };
-  const client = options.makeClient?.(source) ?? new PoliteClient({ allowedHosts: source.hosts, userAgent: userAgent(), minDelayMs: source.minDelayMs, turns });
+  const client = options.makeClient?.(source) ?? new PoliteClient({ allowedHosts: source.hosts, userAgent: userAgent(), minDelayMs: source.minDelayMs, system: systemOf(row), turns });
   const http: HttpClient = {
     get requestCount() {
       return client.requestCount;
@@ -231,6 +245,9 @@ async function readInFull(db: DB, scanId: number, current: SourceRun, options: R
   let error: string | null = null;
   const notes: string[] = [];
 
+  // Known matches come first, so a site that stops answering halfway cannot hide them.
+  await reclassifyStale(db, source, options);
+  await checkLinks(db, scanId, current, options);
   if (!options.linksOnly) {
     try {
       const outcome = await connector.list(context);
@@ -249,7 +266,6 @@ async function readInFull(db: DB, scanId: number, current: SourceRun, options: R
     }
   }
 
-  await reclassifyStale(db, source, options);
   await checkLinks(db, scanId, current, options);
 
   const matched = Number(one(db, `SELECT COUNT(*) AS n FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE p.source_id = ? AND c.decision = 'publish' AND p.link_state = 'open' AND p.closed_at IS NULL`, source.id)!.n);
@@ -351,7 +367,8 @@ async function readListed(db: DB, scanId: number, current: SourceRun, jobs: List
       note('failed');
       options.log(`${context.source.id}: could not read ${job.url}: ${(caught as Error).message}`);
       refusals += 1;
-      if (refusals >= 5) stopped = `Stopped after 5 failures in a row. Last problem: ${(caught as Error).message}.`;
+      if (caught instanceof HttpError && caught.leaveAlone) stopped = `Stopped early. ${caught.message}.`;
+      else if (refusals >= 5) stopped = `Stopped after 5 failures in a row. Last problem: ${(caught as Error).message}.`;
     }
   }
 

@@ -153,6 +153,33 @@ export function findJobPosting(html: string): Record<string, any> | null {
   return null;
 }
 
+/** Reads the JSON object a page assigns to one of its script variables, such as "phApp.ddo = {…}". */
+export function scriptObject(html: string, variable: string): any {
+  const at = html.indexOf(variable);
+  const from = at < 0 ? -1 : html.indexOf('{', at + variable.length);
+  if (from < 0 || !/^\s*=\s*$/.test(html.slice(at + variable.length, from))) return null;
+  let depth = 0;
+  let quoted = false;
+  for (let index = from; index < html.length; index += 1) {
+    const character = html[index];
+    if (quoted) {
+      if (character === '\\') index += 1;
+      else if (character === '"') quoted = false;
+    } else if (character === '"') quoted = true;
+    else if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth > 0) continue;
+      try {
+        return JSON.parse(html.slice(from, index + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 /** The page's own main heading. */
 export const pageHeading = (html: string): string => {
   const match = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
