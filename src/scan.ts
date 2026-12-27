@@ -105,7 +105,8 @@ async function readSources(db: DB, scanId: number, since: string | null, options
   const { now, log } = options;
   const semantic = options.semantic === undefined ? await loadSemanticMatcher() : options.semantic;
   const ai = options.ai === undefined ? createAiReader(db) : options.ai;
-  const wanted = all(db, 'SELECT * FROM sources WHERE enabled = 1 ORDER BY id').filter((row) => !options.sourceIds || options.sourceIds.includes(row.id));
+  // In the order of the employer list, where the insurers and pharmacy benefit managers come first.
+  const wanted = all(db, 'SELECT * FROM sources WHERE enabled = 1 ORDER BY rowid').filter((row) => !options.sourceIds || options.sourceIds.includes(row.id));
   // New judging rules since then mean another visit: a job that now counts still needs its link checked.
   const judgedByOldRules = new Set(all(db, 'SELECT DISTINCT p.source_id FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE c.version <> ?', RULES_VERSION).map((row) => row.source_id));
   const rows = wanted.filter((row) => !(since && row.last_status === 'complete' && row.last_success_at >= since && !judgedByOldRules.has(row.id)));

@@ -651,6 +651,35 @@
       ]
     },
     {
+      "id": "bcbs-ma",
+      "name": "Blue Cross Blue Shield of Massachusetts",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "bcbs-ma-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.bluecrossma.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.bluecrossma.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.bluecrossma.org/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
       "id": "devoted",
       "name": "Devoted Health",
       "industry": "Health insurer",
@@ -1643,6 +1672,277 @@
       ]
     },
     {
+      "id": "astellas",
+      "name": "Astellas",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "astellas-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.astellas.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.astellas.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.astellas.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors",
+            "onPage": {
+              "requisition": "Job Req Id:\\s*(\\d+)"
+            }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "boehringer",
+      "name": "Boehringer Ingelheim",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "boehringer-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.boehringer-ingelheim.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.boehringer-ingelheim.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.boehringer-ingelheim.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors",
+            "namesEveryState": true
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "novo-nordisk",
+      "name": "Novo Nordisk",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "novo-nordisk-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.novonordisk.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.novonordisk.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.novonordisk.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors",
+            "onPage": {
+              "location": "Location:\\s*\\n?\\s*(.+)"
+            }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "sun-pharma",
+      "name": "Sun Pharma",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sun-pharma-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.sunpharma.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.sunpharma.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.sunpharma.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "eisai",
+      "name": "Eisai",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "eisai-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.eisai.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.eisai.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.eisai.com/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "emd",
+      "name": "EMD Serono",
+      "industry": "Drug maker",
+      "brands": [
+        "EMD Group",
+        "MilliporeSigma"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "emd-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.emdgroup.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.emdgroup.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.emdgroup.com/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "jazz",
+      "name": "Jazz Pharmaceuticals",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "jazz-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.jazzpharma.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.jazzpharma.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.jazzpharma.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "organon",
+      "name": "Organon",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "organon-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.organon.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.organon.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.organon.com/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "ucb",
+      "name": "UCB",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "ucb-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.ucb.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.ucb.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.ucb.com/global/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/global/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
       "id": "intellia",
       "name": "Intellia Therapeutics",
       "industry": "Drug maker",
@@ -2390,6 +2690,38 @@
       ]
     },
     {
+      "id": "thermo",
+      "name": "Thermo Fisher Scientific",
+      "industry": "Research services",
+      "brands": [
+        "PPD",
+        "Evidera"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "thermo-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.thermofisher.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.thermofisher.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.thermofisher.com/global/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/global/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
       "id": "veristat",
       "name": "Veristat",
       "industry": "Research services",
@@ -3076,6 +3408,391 @@
                 "Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+"
               ]
             }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "cedars-sinai",
+      "name": "Cedars-Sinai",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "cedars-sinai-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.cshs.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.cshs.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.cshs.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "commonspirit",
+      "name": "CommonSpirit Health",
+      "industry": "Health system",
+      "brands": [
+        "Dignity Health"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "commonspirit-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://www.commonspirit.careers/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "www.commonspirit.careers"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://www.commonspirit.careers/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "geisinger",
+      "name": "Geisinger",
+      "industry": "Health system",
+      "brands": [
+        "Geisinger Health Plan"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "geisinger-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.geisinger.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.geisinger.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.geisinger.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "mayo",
+      "name": "Mayo Clinic",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "mayo-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.mayoclinic.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.mayoclinic.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.mayoclinic.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "northwestern",
+      "name": "Northwestern Medicine",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "northwestern-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.nm.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.nm.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.nm.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "ochsner",
+      "name": "Ochsner Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "ochsner-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.ochsner.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.ochsner.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.ochsner.org/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "sharp",
+      "name": "Sharp HealthCare",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sharp-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.sharp.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.sharp.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.sharp.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "placePattern": "/job/([^/]+)/"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "corewell",
+      "name": "Corewell Health",
+      "industry": "Health system",
+      "brands": [
+        "Priority Health"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "corewell-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.corewellhealth.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.corewellhealth.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.corewellhealth.org/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "duke",
+      "name": "Duke Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "duke-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.dukehealth.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.dukehealth.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.dukehealth.org/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "nyp",
+      "name": "NewYork-Presbyterian",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "nyp-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.nyp.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.nyp.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.nyp.org/us/en/sitemap.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "ssm",
+      "name": "SSM Health",
+      "industry": "Health system",
+      "brands": [
+        "Navitus"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "ssm-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.ssmhealth.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.ssmhealth.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.ssmhealth.com/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "sutter",
+      "name": "Sutter Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sutter-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.sutterhealth.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.sutterhealth.org"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.sutterhealth.org/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "baptist-fl",
+      "name": "Baptist Health South Florida",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "baptist-fl-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.baptisthealth.net/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.baptisthealth.net"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.baptisthealth.net/us/en/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/us/en/job/[^/]+/",
+            "idPattern": "/job/([^/]+)/",
+            "dated": true,
+            "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000

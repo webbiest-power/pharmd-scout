@@ -73,6 +73,8 @@ export const withoutSearchText = ({ searchText: _hidden, ...card }: JobCard): Jo
 
 export interface LastScan {
   finishedAt: string | null;
+  /** Set when the newest scan stopped early. The next one goes on from there. */
+  cutOffAt: string | null;
   running: boolean;
   /** True when the newest data was copied by a person and the app has not scanned since. */
   byHand: boolean;
@@ -86,10 +88,12 @@ export interface LastScan {
 
 export function lastScan(db: DB, now = new Date()): LastScan {
   const done = one(db, "SELECT trigger, finished_at FROM scans WHERE status LIKE 'finished%' ORDER BY id DESC LIMIT 1");
+  const newest = one(db, "SELECT status, finished_at FROM scans WHERE status <> 'running' ORDER BY id DESC LIMIT 1");
   // Each employer is counted once, however many career sites it has.
   const employers = new Map<string, (string | null)[]>();
-  for (const row of all(db, 'SELECT e.name, s.last_status FROM sources s JOIN employers e ON e.id = s.employer_id WHERE s.enabled = 1 ORDER BY e.name COLLATE NOCASE')) {
-    employers.set(row.name, [...(employers.get(row.name) ?? []), row.last_status]);
+  for (const row of all(db, "SELECT e.name, s.last_status, (SELECT 1 FROM meta WHERE key = 'first_look:' || s.id) AS looked FROM sources s JOIN employers e ON e.id = s.employer_id WHERE s.enabled = 1 ORDER BY e.name COLLATE NOCASE")) {
+    // A site whose likeliest pages were opened counts as partly read, even before its full list has been.
+    employers.set(row.name, [...(employers.get(row.name) ?? []), row.last_status ?? (row.looked ? 'partial' : null)]);
   }
   const groups = { partial: [] as string[], failed: [] as string[], waiting: [] as string[] };
   for (const [name, states] of employers) {
@@ -97,14 +101,14 @@ export function lastScan(db: DB, now = new Date()): LastScan {
     else if (states.every((state) => state === null || state === 'failed' || state === 'blocked')) groups.failed.push(name);
     else if (states.some((state) => state !== 'complete')) groups.partial.push(name);
   }
-  return { finishedAt: done?.finished_at ?? null, running: scanIsAlive(db, now), byHand: done?.trigger === 'capture', ...groups };
+  return { finishedAt: done?.finished_at ?? null, cutOffAt: newest?.status === 'interrupted' ? newest.finished_at : null, running: scanIsAlive(db, now), byHand: done?.trigger === 'capture', ...groups };
 }
 
 /** Status of each source for the private page. "Zero matches" and "failed" are different answers. */
 export function sourceStatus(db: DB): Row[] {
   return all(
     db,
-    `SELECT s.id, s.employer_id, e.name AS employer, json_extract(s.config, '$.brand') AS brand, e.industry, s.connector, s.careers_url, s.method, s.enabled, s.first_scan_at, s.last_attempt_at, s.last_success_at, s.last_status, s.last_error,
+    `SELECT s.id, s.employer_id, e.name AS employer, json_extract(s.config, '$.brand') AS brand, e.industry, s.connector, s.careers_url, s.method, s.enabled, s.first_scan_at, s.last_attempt_at, s.last_success_at, s.last_status, s.last_error, (SELECT value FROM meta WHERE key = 'first_look:' || s.id) AS first_look,
        r.started_at, r.finished_at, r.reported_total, r.listed, r.skipped_old, r.skipped_non_us, r.details_fetched, r.details_reused, r.details_failed, r.details_deferred,
        r.matched, r.in_review, r.new_postings, r.closed_postings, r.link_retries, r.requests, r.coverage_note, (SELECT trigger FROM scans WHERE id = r.scan_id) AS trigger
      FROM sources s JOIN employers e ON e.id = s.employer_id
@@ -121,7 +125,7 @@ export function reviewQueue(db: DB): Row[] {
     db,
     `SELECT p.id, p.title, p.url, p.requisition_id, p.posted_on, p.locations, e.name AS employer, c.result FROM postings p
      JOIN classifications c ON c.posting_id = p.id JOIN employers e ON e.id = p.employer_id
-     WHERE c.decision = 'review' AND p.closed_at IS NULL AND (p.posted_on IS NULL OR p.posted_on >= ?) ORDER BY p.posted_on DESC, p.id DESC`,
+     WHERE c.decision = 'review' AND p.closed_at IS NULL AND (p.posted_on IS NULL OR p.posted_on >= ?) ORDER BY c.result LIKE '%"Similar meaning"%', p.posted_on DESC, p.id DESC`,
     addDays(today(), -config.windowDays),
   ).map((row) => ({ ...row, locations: parseJson(row.locations, []), result: parseJson(row.result, null) }));
 }

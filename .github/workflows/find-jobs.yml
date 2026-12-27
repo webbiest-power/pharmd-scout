@@ -70,19 +70,36 @@ jobs:
         with:
           artifact_name: first-look
 
-      # The first time, there is more to read than fits in 20 minutes.
-      - name: Read the rest
+      # The first time, there is far more to read than fits in 20 minutes. The page is updated twice more along the way.
+      - name: Read on for up to 100 minutes
+        id: second
         if: steps.first.outputs.more == 'true'
-        run: npm run -s scan -- --minutes 300 || [ $? -eq 2 ]
+        run: npm run -s scan -- --minutes 100 || [ $? -eq 2 ]
       - if: steps.first.outputs.more == 'true'
         run: npm run -s site
       - if: steps.first.outputs.more == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
+          name: longer-list
+          path: site
+      - name: Put the longer list online
+        if: steps.first.outputs.more == 'true'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: longer-list
+
+      - name: Read the rest
+        if: steps.second.outputs.more == 'true'
+        run: npm run -s scan -- --minutes 200 || [ $? -eq 2 ]
+      - if: steps.second.outputs.more == 'true'
+        run: npm run -s site
+      - if: steps.second.outputs.more == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
           name: full-list
           path: site
       - name: Put the full list online
-        if: steps.first.outputs.more == 'true'
+        if: steps.second.outputs.more == 'true'
         uses: actions/deploy-pages@v5
         with:
           artifact_name: full-list

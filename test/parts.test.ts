@@ -276,6 +276,17 @@ describe('other hiring systems', () => {
     const read = (town: string) => readJobPage(context({ namesEveryState: true }, {}), page(town), 'https://careers.example.org/job/1', '1').countries;
     assert.deepEqual([read('Mettawa, IL'), read('Bucharest, Bucharest')], [[], [ABROAD]]);
   });
+  test('facts written into the page’s tags, as SuccessFactors sites do', () => {
+    const page = (metas: string) => `<h1>Title: <span itemprop="title">Drug Safety Lead &amp; Writer</span></h1><p>Job Req Id: 17409</p>${metas}<span itemprop="description"><span><p>PharmD preferred.</p></span><span>Remote role.</span></span><p>Similar jobs</p>`;
+    const read = (metas: string, options = {}) => readJobPage(context({ onPage: { requisition: 'Job Req Id:\\s*(\\d+)' }, ...options }, {}), page(metas), 'https://careers.example.org/job/Northbrook-Lead/1459568800/', '1459568800');
+    const meta = (name: string, content: string) => `<meta itemprop="${name}" content="${content}">`;
+    const detail = read(`${meta('streetAddress', 'Warsaw, PL, 00-844')}${meta('addressLocality', 'Northbrook')}${meta('addressRegion', 'IL')}${meta('addressCountry', 'US')}${meta('datePosted', 'Thu Dec 17 00:00:00 UTC 2026')}`);
+    assert.deepEqual([detail.requisitionId, detail.title, detail.posted.on, detail.locations], ['17409', 'Drug Safety Lead & Writer', '2026-12-17', ['Northbrook, IL, United States', 'Warsaw, Poland']]);
+    assert.equal(detail.descriptionHtml, '<span><p>PharmD preferred.</p></span><span>Remote role.</span>');
+    // Pieces of a cut-up address are not a region and a country.
+    const cut = read(`${meta('addressLocality', 'Ridgefield, CT')}${meta('addressRegion', 'Unit')}${meta('addressCountry', 'Co')}${meta('datePosted', 'Sat Dec 19 02:00:00 UTC 2026')}`, { namesEveryState: true });
+    assert.deepEqual([cut.posted.on, cut.locations, cut.countries], ['2026-12-18', ['Ridgefield, CT'], []]);
+  });
   test('a page without job data is read from its visible lines, up to the second Apply button', () => {
     const visible = { titleBefore: '^Apply$', requisition: '^Job Number:\\s*(\\d+)', posted: '^Date Posted:\\s*([\\d/]+)', location: '^Location:\\s*(.+)', country: '^Country:\\s*(.+)', employment: '^Type:\\s*(.+)', start: '^Type:', end: '^Apply$' };
     const lines = ['PRN Pharmacist, Remote', 'Apply', 'Job Number: 20192900', 'Country: United States', 'Date Posted: 12/17/2026', 'Type: Part time', 'Work Schedule: PRN', 'Active pharmacy license(s) in state of residence.', 'Location: not from this line', 'Apply', 'Pharmacy Technician, Dublin'];

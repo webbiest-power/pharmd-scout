@@ -59,7 +59,7 @@ export interface SystemRecord {
 
 /** Words in a page's address that make it worth reading first. Every other page is still read after these. */
 const WORTH_READING_FIRST =
-  /pharm-?d\b|pharmacist|pharmacy|\brph\b|formular|medication|\bdrug|\bmtm\b|\bpbm\b|prior-auth|utilization|managed-care|market-access|payer|rebate|medical-(?:affairs|information|writ|scien|communic|director|liaison|review)|health-outcomes|\bheor\b|evidence|pharmacovig|safety|regulatory|clinical-(?:program|consult|account|strateg|review|editor|content|informatic|operations|manager|director)|therapeutic|residen|fellow/i;
+  /pharm-?d\b|pharmacist|pharmacy|infusion|\brph\b|formular|medication|\bdrug|\bmtm\b|\bpbm\b|prior-auth|utilization|managed-care|market-access|payer|rebate|medical-(?:affairs|information|writ|scien|communic|director|liaison|review)|health-outcomes|\bheor\b|evidence|pharmacovig|safety|regulatory|clinical-(?:program|consult|account|strateg|review|editor|content|informatic|operations|manager|director)|therapeutic|residen|fellow/i;
 const SAYS_REMOTE = /\b(?:remote|virtual|telework|telecommut\w*|work-(?:from|at)-home|home-based|nationwide)\b/i;
 const ROUTINE = /technician|\bintern\b|cashier|driver|clerk|courier|warehouse|store|sales|\brn\b|nurse/i;
 const FIRST_LOOK = 150;

@@ -9,7 +9,7 @@ import { clipOffice, clipRemote, clipResidency, readCountry, readRemote, type Co
 import type { Clip } from './excerpt.ts';
 import type { SemanticMatcher } from './semantic.ts';
 import { aimedAtMachines, toSegments, type Segment } from './text.ts';
-import { STATES } from './places.ts';
+import { STATES, statesInLabel } from './places.ts';
 
 /** Raise this when the rules change. Stored descriptions are then read again without contacting employers. */
 export const RULES_VERSION = 'rules-7';
@@ -77,7 +77,7 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   const remote = readRemote(posting.title, posting.locations, posting.workTypeLabel, segments, { weakRemoteLabels: options.weakRemoteLabels });
   const travel = readTravel(segments);
 
-  const sureDegrees = degrees.filter((finding) => finding.sure && finding.status !== 'Not required' && finding.status !== 'Unspecified');
+  const sureDegrees = [...degrees, ...pharmacyDegrees].filter((finding) => finding.sure && finding.status !== 'Not required' && finding.status !== 'Unspecified');
   const required = sureDegrees.filter((finding) => finding.status === 'Required');
   const accepted = sureDegrees.filter((finding) => finding.status === 'Accepted');
   const preferred = sureDegrees.filter((finding) => finding.status === 'Preferred');
@@ -87,6 +87,9 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   else if (preferred.length > 0) degreeStatus = 'Preferred';
 
   const license = mergeLicense(licenses.filter((finding) => finding.sure));
+  // "Clinical Pharmacist (TX License Required)" names the state only in the title.
+  const titled = titleSaysPharmacist(posting.title) && /\blicen[sc](?:e|ure)\s+(?:is\s+)?required\b/i.test(posting.title) && license.states.length === 0 ? statesInLabel(posting.title) : [];
+  if (titled.length > 0) Object.assign(license, { status: 'Required', scope: 'listed states', states: titled });
   const second = license.status === 'Required' && license.timing === 'at hire' ? laterLicense(segments) : null;
   if (second) license.anotherLater = true;
   // "Remote in Arizona or New Mexico" and "Tennessee pharmacist license required" are in the U.S., even when the label only says "Remote".
@@ -116,6 +119,7 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
     if (later) license.anotherLater = true;
     state.evidence.push({ text: finding.segment.text, from: 'description', proves: later ? 'Another license needed after hire' : `Pharmacist license ${finding.status.toLowerCase()}` });
   }
+  if (titled.length > 0) state.evidence.push({ text: posting.title, from: 'title', proves: 'Pharmacist license required' });
   if (second) state.evidence.push({ text: second.text, from: 'description', proves: 'Another license needed after hire' });
   if (role.seeksPharmacist === 'yes') {
     state.evidence.push(role.segment ? { text: role.segment.text, from: 'description', proves: role.reason } : { text: posting.title, from: 'title', proves: 'Pharmacist job title' });

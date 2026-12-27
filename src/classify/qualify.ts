@@ -25,6 +25,11 @@ const PHARMACY_DEGREE = String.raw`(?:\bb\.?\s?s?\.?\s?(?:in\s+)?pharm\b\.?|\bb\
 
 export const mentionsPharmD = (text: string): boolean => new RegExp(PHARMD, 'i').test(text);
 export const mentionsPharmacist = (text: string): boolean => /\bpharmacists?\b/i.test(text) || new RegExp(RPH, 'i').test(text);
+/** "Doctoral degree in a clinical discipline (e.g. medicine, pharmacy, nursing)". The PharmD is that degree. Some postings run words together: "orDoctoral". */
+const DOCTORAL_PHARMACY = /(?:(?<!p(?:ost|re)[- ]?)doctoral|(?<!p(?:ost|re)[- ]?)doctorates?|\bterminal)\b(?:[- ]level)?(?:\s+degrees?)?([^.;]{0,130}?)\bpharmacy\b(?!\s+(?:benefits?|claims?|experience|operations|management|technician|industry|systems?|network|services?|settings?|environment|data|business|residency|fellowship))/i;
+/** Dots in "e.g." do not end a sentence. The length stays the same, so positions still fit the original. */
+const withoutAbbreviations = (text: string): string => text.replace(/\b([ei])\.(\s?)([ge])\./gi, '$1 $2$3 ');
+
 export const mentionsCredential = (text: string): boolean => mentionsPharmD(text) || new RegExp(LICENSE, 'i').test(text) || new RegExp(PHARMACY_DEGREE, 'i').test(text);
 
 /** Other qualifications that turn "the PharmD" into "one of several". */
@@ -305,6 +310,21 @@ export function readPharmacyDegree(segments: Segment[]): Finding<'Accepted' | 'P
   const findings: Finding<'Accepted' | 'Preferred'>[] = [];
   for (const segment of segments) {
     if (!inQualifications(segment) || mentionsPharmD(segment.text)) continue;
+    const doctoral = DOCTORAL_PHARMACY.exec(withoutAbbreviations(segment.text));
+    if (doctoral && !/technician/i.test(segment.text)) {
+      const end = doctoral.index + doctoral[0].length;
+      const { cue } = strengthOf(segment.text, { start: doctoral.index, end }, segment);
+      // Next to medicine or nursing it is the practitioner's doctorate. Next to chemistry, or as "e.g. PhD", it may be a research degree.
+      const practice = /\b(?:medicine|medical|nursing|clinical|health\s?care|practitioner)\b/i.test(`${doctoral[1]} ${segment.text.slice(end, end + 40)}`);
+      findings.push({
+        status: cue === 'preferred' ? 'Preferred' : 'Accepted',
+        segment,
+        sure: practice && !/\bph\.?\s?d\b/i.test(doctoral[1]!),
+        explicit: false,
+        reason: 'A doctoral degree in pharmacy is named, but not the PharmD itself',
+      });
+      continue;
+    }
     const match = new RegExp(PHARMACY_DEGREE, 'i').exec(segment.text);
     if (!match || /technician/i.test(segment.text)) continue;
     // "Bachelor's degree or pharmacy experience" names a field of work, not a degree.
@@ -326,6 +346,6 @@ const STRENGTH = /\b(?:required|requires?|must|preferred|preferably|desired|plus
 
 /** The part of a sentence that shows the qualification. */
 export function clipQualification(text: string): Clip {
-  const names = [PHARMD, LICENSE, PHARMACY_DEGREE].map((source) => new RegExp(source, 'i')).filter((pattern) => pattern.test(text));
+  const names = [...[PHARMD, LICENSE, PHARMACY_DEGREE].map((source) => new RegExp(source, 'i')), DOCTORAL_PHARMACY].filter((pattern) => pattern.test(text));
   return clip(text, ...(names.length > 0 ? names : [/\bpharmacists?\b/i]), STRENGTH);
 }

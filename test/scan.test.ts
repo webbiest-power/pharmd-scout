@@ -437,6 +437,17 @@ describe('what the front page is told', () => {
     assert.equal(feedAt(db).length, 1);
     assert.deepEqual(lastScan(db, new Date('2026-12-27T15:00:00Z')).partial, []);
   });
+  test('a search that ran out of time says so, and sites whose likeliest jobs were opened count as partly read', async () => {
+    const db = testDb();
+    assert.deepEqual([lastScan(db).cutOffAt, lastScan(db).waiting], [null, ['Test Company']]);
+    run(db, "INSERT INTO scans(started_at, finished_at, status, trigger) VALUES ('2026-12-27T15:00:00Z', '2026-12-27T15:20:00Z', 'interrupted', 'cli')");
+    run(db, "INSERT INTO meta(key, value) VALUES ('first_look:' || (SELECT id FROM sources LIMIT 1), '2026-12-27T15:10:00Z')");
+    const state = lastScan(db, new Date('2026-12-27T15:30:00Z'));
+    assert.deepEqual([state.cutOffAt, state.finishedAt, state.partial, state.waiting], ['2026-12-27T15:20:00Z', null, ['Test Company'], []]);
+    // Once a later scan finishes, the page goes back to its usual line.
+    await runScan(db, new FakeWorkday([job('R-1')]));
+    assert.deepEqual([lastScan(db).cutOffAt, lastScan(db).partial], [null, []]);
+  });
   test('a job leaves the feed the day after its last day to apply', async () => {
     const db = testDb();
     await runScan(db, new FakeWorkday([job('R-1')]));

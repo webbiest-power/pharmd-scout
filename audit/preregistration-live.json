@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-12-27T21:00:09Z",
+  "for": "The first live search on GitHub (run 52168571404), before its list was online or looked at.",
+  "employers": [
+    {
+      "id": "cigna",
+      "name": "The Cigna Group",
+      "industry": "Insurer and PBM"
+    },
+    {
+      "id": "cencora",
+      "name": "Cencora",
+      "industry": "Drug distributor"
+    }
+  ],
+  "day": "2026-12-21",
+  "timeZone": "America/New_York",
+  "dateUsed": "The posting date in the hiring system's own record on each job page",
+  "method": "Every job page these employers list for search engines is opened, whatever its title or location. Claude reads the qualifications and work location of every job posted that day and writes down the right answer before comparing it with the app.",
+  "knownBeforehand": "Earlier the same day Claude had already read some postings of both employers. One Cigna job (26011852) and one Cencora job (R2619655) were known to be posted on this day and to fit, so those two are not blind. The rest of the day's jobs had not been looked at. The day was chosen because a check on a day without any fitting job measures nothing, which is what happened with Pfizer and Prime Therapeutics."
+}

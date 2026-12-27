@@ -36,8 +36,18 @@ const DOES_NOT = [
   'Current driver license',
   'Bachelor degree in healthcare administration',
 ];
-/** Cheap first pass, so the model only reads sentences that could plausibly be about a credential. */
-const WORTH_READING = /pharmac|apothecar|\bclinician|clinical\s+(?:degree|doctorate|licen|professional|credential)|health\s?care\s+(?:professional|degree|provider|licen)|medical\s+(?:degree|professional)|doctora|board[- ]certified|drug\s+(?:therapy|information)\s+(?:expert|special)/i;
+/** Pharmacy as a field of work ("pharmacy benefit management experience") says nothing about a credential. */
+const FIELD_OF_WORK = /\bpharmac(?:y|ist)\s+(?:benefits?(?:\s+manage\w+)?|technicians?|claims?|experience|operations|customer\s+service|industry|systems?|services?|network|business|data)\b/gi;
+const NAMES_PHARMACY = /\bpharmac(?:y|ies|ists?)\b|\bapothecar|\bpharmacotherap|\bdrug\s+(?:therapy|information)\b/i;
+const NAMES_CREDENTIAL = /\b(?:degree|doctora\w*|licen[sc]\w*|credential\w*|regist(?:ered|ration)|graduat\w*|school|college|residency|fellowship|board|trained|training|certifi\w*)\b/i;
+/**
+ * Only sentences that name pharmacy and a credential are compared. Without this check the model also picked
+ * "6 years of sales experience within pharmaceutical" and "licensed pharmacy technician" in the first live search.
+ */
+export const worthReading = (text: string): boolean => {
+  const rest = text.replace(FIELD_OF_WORK, ' ');
+  return NAMES_PHARMACY.test(rest) && NAMES_CREDENTIAL.test(rest) && !/\btechnicians?\b|\bhigh\s+school\b|\bGED\b/i.test(text);
+};
 
 export const MINIMUM_SIMILARITY = 0.74;
 export const MINIMUM_MARGIN = 0.04;
@@ -74,7 +84,7 @@ export function loadSemanticMatcher(): Promise<SemanticMatcher | null> {
       const [yes, no] = [await embed(QUALIFIES), await embed(DOES_NOT)];
       return {
         async find(segments) {
-          const readable = segments.filter((segment) => ['required', 'preferred', 'qualifications', 'other'].includes(segment.section) && segment.text.length <= 600 && WORTH_READING.test(segment.text));
+          const readable = segments.filter((segment) => ['required', 'preferred', 'qualifications', 'other'].includes(segment.section) && segment.text.length <= 600 && worthReading(segment.text));
           if (readable.length === 0) return [];
           const vectors = await embed(readable.map((segment) => segment.text));
           return readable
