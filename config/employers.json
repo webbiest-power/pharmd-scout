@@ -1214,7 +1214,7 @@
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
-            "words": "/en/search-jobs/{word}/1242/1&p={page}"
+            "words": "/en/search-jobs/{word}/1242/1?p={page}"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1362,7 +1362,7 @@
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
-            "pages": "/search-jobs&p={page}"
+            "pages": "/search-jobs?p={page}"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3439,7 +3439,7 @@
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
-            "pages": "/search-jobs&p={page}"
+            "pages": "/search-jobs?p={page}"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000

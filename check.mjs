@@ -1,12 +1,17 @@
-// How do the pages after the first one look on the two sites whose published list stops at 500?
+// The three lists that stop at 500, read with the fixed addresses.
+import { connectors } from './src/connectors/index.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
-for (const host of ['careers.astrazeneca.com', 'jobs.mayoclinic.org']) {
-  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1000, turns });
-  console.log(host, 'ROBOTS', (await http.request(`https://${host}/robots.txt`)).text.replace(/\r?\n/g, ' / ').slice(0, 900));
-  for (const path of ['/search-jobs', '/search-jobs&p=2', '/search-jobs?p=2', '/search-jobs/&p=2']) {
-    const page = await http.request(`https://${host}${path}`, { maxBytes: 40_000_000 }).catch((e) => ({ status: e.message, text: '', finalUrl: '' }));
-    const tag = /<section[^>]*id="search-results"[^>]*>/i.exec(page.text)?.[0] ?? ''; const links = [...new Set([...page.text.matchAll(/href="([^"]*\/job\/[^"]+)"/g)].map((m) => m[1]))];
-    console.log(`${path}: ${page.status} ${page.finalUrl} ${tag.slice(0, 700)} | ${links.length} links, first ${links[0]} | next ${[...page.text.matchAll(/<a[^>]*class="[^"]*next[^"]*"[^>]*>/g)].map((m) => m[0]).join(' ').slice(0, 300)}`);
-  }
-}
+import { loadRegistry, sourcesOf } from './src/registry.ts';
+const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
+const turns = hostTurns(); const all = sourcesOf(loadRegistry());
+const LOOK_FOR = ['PharmD remote', 'Doctor of Pharmacy remote', 'pharmacist remote', 'PharmD', 'Pharm.D.', 'RPh', 'pharmacist'];
+await Promise.all(['walgreens-careers', 'astrazeneca-careers', 'mayo-careers'].map(async (id) => {
+  const source = all.find((s) => s.id === id); const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 3, timeoutMs: 90000, minDelayMs: 1000, turns });
+  const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 };
+  try {
+    const list = await connectors.sitemap.list(context); const calls = http.requestCount; const before = list.jobs.length;
+    const first = await connectors.sitemap.search(context, LOOK_FOR);
+    console.log(`${id}: listed ${before}, complete ${list.complete}, ${calls} requests; with the word search ${list.jobs.length} (${http.requestCount - calls} requests); first look ${first.length}. ${list.note}`);
+    console.log('   ' + first.slice(0, 70).map((j) => j.url.split('/job/')[1].split('/').slice(0, 2).join('/')).join(' '));
+  } catch (e) { console.log(`${id}: ${e.message}`); }
+}));

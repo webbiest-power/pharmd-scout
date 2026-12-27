@@ -400,7 +400,7 @@ describe('a list that is cut short', () => {
       allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {},
       fetchImpl: (async (input: URL) => {
         const url = new URL(String(input));
-        const path = decodeURIComponent(url.pathname);
+        const path = decodeURIComponent(url.pathname + url.search);
         if (path === '/robots.txt') return new Response('');
         if (path === '/sitemap.xml') return new Response(`<urlset>${Array.from({ length: 500 }, (_, i) => `<url><loc>https://${host}${link(1000 + i)}</loc></url>`).join('')}</urlset>`);
         if (path.startsWith('/search')) {
@@ -423,14 +423,14 @@ describe('a list that is cut short', () => {
     assert.equal(feedAt(db).length, 0);
   });
   test('is completed from the pages of the site itself', async () => {
-    const { db, status } = await run500({ pages: '/search&p={page}' });
+    const { db, status } = await run500({ pages: '/search?p={page}' });
     assert.equal(status.status, 'complete');
     assert.equal(status.listed, 501);
     assert.deepEqual(feedAt(db).map((item) => item.requisitionId), ['Q-9001']);
   });
   test('is filled up with what the site’s own search finds for pharmacy words, and still counts as partly read', async () => {
-    const { db, status, asked } = await run500({ words: '/search/{word}&p={page}' });
-    assert.ok(asked.includes('/search/PharmD remote&p=1'));
+    const { db, status, asked } = await run500({ words: '/search/{word}?p={page}' });
+    assert.ok(asked.includes('/search/PharmD remote?p=1'));
     assert.equal(status.status, 'partial');
     assert.deepEqual(feedAt(db).map((item) => item.requisitionId), ['Q-9001']);
   });

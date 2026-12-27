@@ -1,3 +1,4 @@
+import { placeKind } from '../classify/places.ts';
 import { addDays, parseEmployerDate } from '../dates.ts';
 import { tidy } from '../html.ts';
 import { expectOk, HttpError, parseJsonBody } from '../http.ts';
@@ -88,8 +89,11 @@ const labelOf = (job: Record<string, any>): string => WORK_TYPE_FIELDS.map((fiel
 /** Who goes first: 0 says remote, 1 does not say, 2 says something else, such as on-site. In the end every job is read. */
 function turnOf(job: Record<string, any>): number {
   const label = labelOf(job);
+  if (SAYS_REMOTE.test(String(job.title ?? ''))) return 0;
   if (/\bno[nt]?\b/i.test(label)) return 2;
-  if (HOME.test(label) || placesOf(job).some((place) => HOME.test(place)) || SAYS_REMOTE.test(String(job.title ?? ''))) return 0;
+  // "Remote/Hybrid" can mean either.
+  if (/hybrid/i.test(label)) return HOME.test(label) ? 1 : 2;
+  if (HOME.test(label) || placesOf(job).some((place) => HOME.test(place))) return 0;
   return label ? 2 : 1;
 }
 
@@ -157,7 +161,7 @@ export const phenom: Connector = {
     }
     return jobs
       .map((job) => ({ listed: toListed(context, job), turn: turnOf(job), credential: named.has(String(job.jobSeqNo)), title: readingOrder(String(job.title ?? '')) }))
-      .filter(({ listed, turn, credential }) => (listed.posted.on ?? context.today) >= cutoff && (turn === 0 || (turn === 1 && credential)))
+      .filter(({ listed, turn, credential }) => (listed.posted.on ?? context.today) >= cutoff && placeKind(listed.locationText) !== 'foreign' && (turn === 0 || (turn === 1 && credential)))
       .sort((a, b) => Number(b.credential) - Number(a.credential) || a.turn - b.turn || b.title - a.title || (b.listed.posted.on ?? '').localeCompare(a.listed.posted.on ?? ''))
       .slice(0, FIRST_LOOK)
       .map(({ listed }) => listed);
