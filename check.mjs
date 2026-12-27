@@ -1,23 +1,27 @@
-// Do the new printed labels come out right? Pages whose address says remote, pharmacy pages, and a few others.
-import { connectors } from './src/connectors/index.ts';
+// How do these sites write "remote" on a page? The first results of their own search for the word, and Mayo's lab pages.
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { pageText } from './src/html.ts';
+import { htmlToBlocks, pageText } from './src/html.ts';
 import { readJobPage } from './src/connectors/sitemap.ts';
 import { loadRegistry, sourcesOf } from './src/registry.ts';
-const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
-const ids = ['caresource-careers', 'amgen-careers', 'bd-careers', 'ochsner-careers', 'mayo-careers', 'walgreens-careers', 'abbvie-careers'];
-await Promise.all(sourcesOf(loadRegistry()).filter((s) => ids.includes(s.id)).map(async (source) => {
+const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns(); const all = sourcesOf(loadRegistry());
+const orgs = { 'astrazeneca-careers': ['', 7684], 'sanofi-careers': ['/en', 2649], 'amgen-careers': ['/en', 87], 'baxter-careers': ['/en', 152], 'mckesson-careers': ['/en', 733] };
+await Promise.all(Object.entries(orgs).map(async ([id, [before, org]]) => {
+  const source = all.find((s) => s.id === id); const origin = `https://${source.hosts[0]}`; const out = [];
   const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
-  const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 }; const out = [];
+  const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 };
   try {
-    const slim = { ...context, source: { ...source, options: { ...source.options, pages: undefined } } };
-    let { jobs } = await connectors.sitemap.list(slim); if (source.options.words) jobs = await connectors.sitemap.search(context, ['pharmacist remote', 'PharmD remote']);
-    const say = (re, n) => jobs.filter((j) => re.test(j.url)).slice(0, n); const picks = [...say(/remote|work-from-home|must-reside/i, 5), ...say(/pharm/i, 2), ...say(/medical-technologist|lab-tech/i, 2), jobs[5], jobs[Math.floor(jobs.length / 2)], jobs[Math.floor(jobs.length / 3)], jobs[Math.floor(jobs.length / 4)]].filter(Boolean);
-    for (const job of new Map(picks.map((j) => [j.url, j])).values()) {
-      const page = await http.request(job.url); let raw = null; try { raw = readJobPage(context, page.text, job.url, job.requisitionId); } catch (e) { raw = { title: `ERROR ${e.message}`, workTypeLabel: null, locations: [] }; }
-      const near = pageText(page.text).split('\n').filter((l) => /remote|on-?site|hybrid|location type|work from home/i.test(l) && l.length < 130).slice(0, 5).map((l) => l.trim().slice(0, 110));
-      out.push(`  ${raw.title.slice(0, 70)} | ${raw.requisitionId} | ${raw.posted?.on} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 3).join('; ')} | ${raw.employmentLabel} | text ${(raw.descriptionHtml ?? '').length} | ${near.join(' ~ ')}`);
+    const links = [];
+    for (const word of ['remote United States', 'medical information remote']) { const list = await http.request(`${origin}${before}/search-jobs/${encodeURIComponent(word)}/${org}/1`, { maxBytes: 40_000_000 }); out.push(`  search ${word}: ${/data-total-results="(\d+)"/.exec(list.text)?.[1]}`); links.push(...[...new Set([...list.text.matchAll(/href="([^"]*\/job\/[^"]+)"/g)].map((m) => new URL(m[1], origin).href))].slice(0, 6)); }
+    for (const url of new Set(links)) {
+      const page = await http.request(url); let raw; try { raw = readJobPage(context, page.text, url, null); } catch (e) { raw = { title: e.message, workTypeLabel: null, locations: [] }; }
+      const near = pageText(page.text).split('\n').map((l) => l.trim()).filter((l) => /\bremote\b|work location type|location type|home[- ]based|\bhybrid\b/i.test(l)).slice(0, 5).map((l) => { const at = l.search(/\bremote\b|work location type|location type|home[- ]based|\bhybrid\b/i); return l.slice(Math.max(0, at - 60), at + 90); });
+      out.push(`  ${raw.title.slice(0, 70)} | ${raw.requisitionId} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 3).join('; ')} | ${near.join(' ~ ')}`);
     }
   } catch (e) { out.push(`  ${e.message}`); }
-  console.log(`${source.id}\n${out.join('\n')}`);
+  console.log(`${id}\n${out.join('\n')}`);
 }));
+{
+  const source = all.find((s) => s.id === 'mayo-careers'); const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
+  const page = await http.request('https://jobs.mayoclinic.org/job/jacksonville/medical-technologist-ii-mt-microbiology/33647/105017363920');
+  const lines = htmlToBlocks(page.text); const at = lines.findIndex((l) => /Job ID/i.test(l.text)); console.log('MAYO ' + lines.slice(Math.max(0, at - 3), at + 26).map((l) => `[${l.kind}] ${l.text.slice(0, 90)}`).join(' || '));
+}
