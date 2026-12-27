@@ -1,48 +1,44 @@
+import { readFileSync } from 'node:fs';
 import { sitemap } from './src/connectors/sitemap.ts';
-import { PoliteClient } from './src/http.ts';
-import { findJobPosting, htmlToBlocks, pageText } from './src/html.ts';
-const agent = 'PharmDScout/0.1 (+https://github.com/webbiest-power/pharmd-scout)';
-const P = ['/us/en/job/[^/]+/', '/job/([^/]+)/'];
-const R = ['/job/[^/]+/[^/]+/\\d+/\\d+', '/(\\d+)/?$'];
-const sites = [
-  ['cvs', ['https://jobs.cvshealth.com/us/en/sitemap_index.xml'], ...P],
-  ['cigna', ['https://jobs.thecignagroup.com/us/en/sitemap.xml'], ...P],
-  ['humana', ['https://careers.humana.com/us/en/sitemap_index.xml'], ...P],
-  ['cencora', ['https://careers.cencora.com/us/en/sitemap_index.xml'], ...P],
-  ['lilly', ['https://careers.lilly.com/us/en/sitemap_index.xml'], ...P],
-  ['merck', ['https://jobs.merck.com/us/en/sitemap.xml'], ...P],
-  ['genentech', ['https://careers.gene.com/us/en/sitemap.xml'], ...P],
-  ['fortrea', ['https://careers.fortrea.com/us/en/sitemap.xml'], ...P],
-  ['abbott', ['https://www.jobs.abbott/us/en/sitemap_index.xml'], ...P],
-  ['ascension', ['https://jobs.ascension.org/us/en/sitemap_index.xml'], ...P],
-  ['roche', ['https://careers.roche.com/global/en/sitemap_index.xml'], '/global/en/job/[^/]+/', '/job/([^/]+)/'],
-  ['danaher', ['https://jobs.danaher.com/global/en/sitemap_index.xml'], '/global/en/job/[^/]+/', '/job/([^/]+)/'],
-  ['centene', ['https://jobs.centene.com/sitemap.xml'], '/us/en/jobs/[^/]+', '/jobs/([^/]+)'],
-  ['jnj', ['https://www.careers.jnj.com/sitemap.xml'], '/en/jobs/[^/]+', '/jobs/([^/]+)'],
-  ['iqvia', ['https://jobs.iqvia.com/en/sitemap.xml'], '/en/jobs/[^/]+', '/jobs/([^/]+)'],
-  ['labcorp', ['https://careers.labcorp.com/sitemap.xml'], '/job/\\d+', '/job/(\\d+)'],
-  ['walmart', ['https://careers.walmart.com/sitemap.xml'], '/us/en/jobs/[^/]+', '/jobs/([^/]+)'],
-  ['cardinal', ['https://jobs.cardinalhealth.com/sitemap.xml'], '/job', '/(\\d{6,})'],
-  ...['mckesson careers.mckesson.com', 'hcsc careers.hcsc.com', 'astrazeneca careers.astrazeneca.com', 'sanofi jobs.sanofi.com', 'amgen careers.amgen.com', 'takeda jobs.takeda.com', 'icon careers.iconplc.com', 'bd jobs.bd.com', 'baxter jobs.baxter.com', 'caresource careers.caresource.com', 'parexel jobs.parexel.com', 'walgreens jobs.walgreens.com', 'elevance careers.elevancehealth.com', 'highmark careers.highmarkhealth.org', 'sentara www.sentaracareers.com', 'novartis www.novartis.com', 'wolterskluwer careers.wolterskluwer.com', 'uhg careers.unitedhealthgroup.com', 'gsk jobs.gsk.com', 'viatris jobs.viatris.com', 'moffitt careers.moffitt.org', 'csl jobs.csl.com', 'guidehouse careers.guidehouse.com', 'biogen jobs.biogen.com', 'gileadjobs jobs.gilead.com', 'bmsjobs jobs.bms.com', 'syneos jobs.syneoshealth.com', 'point32 careers.point32health.org', 'horizon careers.horizonblue.com', 'novonordisk careers.novonordisk-us.com', 'abbvie careers.abbvie.com', 'optumjobs jobs.unitedhealthgroup.com', 'kp www.kaiserpermanentejobs.org', 'molina careers.molinahealthcare.com', 'magellan careers.magellanhealth.com', 'evernorth careers.evernorth.com', 'teva careers.teva', 'bi jobs.boehringer-ingelheim.com', 'bayer talent.bayer.com', 'astellas careers.astellas.com', 'novavax jobs.novavax.com'].map((line) => { const [id, host] = line.split(' '); return [id, [`https://${host}/sitemap.xml`], '/jobs?/', '/(\\d{4,}|R-?\\d+)(?:/|$|-)']; }),
-];
-const cut = (days) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-const look = async ([id, maps, pattern, idp]) => {
-  const out = [];
-  const host = new URL(maps[0]).host;
-  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 1, timeoutMs: 40000 });
-  const context = { source: { id, hosts: [host], options: { sitemaps: maps, jobUrlPattern: pattern, idPattern: idp } }, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 };
-  try {
-    const { jobs, note } = await sitemap.list(context);
-    const dates = jobs.map((j) => j.locationText.slice(0, 10)).filter(Boolean).sort();
-    const pharm = jobs.filter((j) => /pharm|formular|medication|drug-info|medical-(?:info|writ|scien|affair)|pbm/i.test(j.url));
-    out.push(`${id} ${host} jobs ${jobs.length} | lastmod ${dates.length} from ${dates[0] ?? '-'} to ${dates.at(-1) ?? '-'}, 30d ${dates.filter((d) => d >= cut(30)).length}, 7d ${dates.filter((d) => d >= cut(7)).length} | pharmacy words ${pharm.length} ${note}`);
-    for (const job of [pharm[0], jobs[Math.floor(jobs.length / 2)]].filter(Boolean)) {
-      const page = await http.request(job.url);
-      const data = findJobPosting(page.text);
-      if (data) out.push(`   ${page.status} ${job.url.slice(0, 130)}\n      LD ${JSON.stringify({ title: data.title, id: data.identifier?.value ?? data.identifier, posted: data.datePosted, until: data.validThrough, type: data.employmentType, tele: data.jobLocationType, req: data.applicantLocationRequirements, loc: JSON.stringify(data.jobLocation ?? null).slice(0, 170), words: String(data.description ?? '').length, org: data.hiringOrganization?.name }).slice(0, 620)}`);
-      else out.push(`   ${page.status} ${page.finalUrl.slice(0, 130)} no LD, ${page.text.length} bytes, text: ${pageText(page.text).slice(0, 160).replace(/\s+/g, ' ')}`);
-    }
-  } catch (e) { out.push(`${id} ${host} FAILED ${e.message.slice(0, 140)}`); }
-  return out.join('\n');
-};
-for (const text of await Promise.all(sites.map(look))) console.log(text);
+import { PoliteClient, hostTurns } from './src/http.ts';
+import { blocksToText, htmlToBlocks, pageText, findJobPosting } from './src/html.ts';
+import { classify } from './src/classify/index.ts';
+import { loadRegistry, sourcesOf } from './src/registry.ts';
+const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
+const sources = sourcesOf(loadRegistry()).filter((s) => s.connector === 'sitemap');
+const known = ['hand-read', 'hand-read-2', 'hand-read-3'].flatMap((n) => JSON.parse(readFileSync(`audit/${n}.json`, 'utf8')).postings);
+const facts = new Map(JSON.parse(readFileSync('audit/facts.json', 'utf8')).facts.map((f) => [`${f.employer}|${f.requisitionId}`, f]));
+const names = { JR213616: 'pharmac|clinical', JR216060: 'pharmacist-consultant' };
+const turns = hostTurns();
+const contextOf = (source) => ({ source, http: new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 40000, turns }), today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 });
+const out = [];
+await Promise.all([...new Set(known.map((k) => k.employer))].map(async (employer) => {
+  for (const source of sources.filter((s) => s.employerId === employer)) {
+    const context = contextOf(source); const lines = [];
+    try {
+      const { jobs } = await sitemap.list(context);
+      const first = await sitemap.search(context, []);
+      lines.push(`== ${source.id}: ${jobs.length} jobs, ${jobs.filter((j) => (j.posted.atLeastDaysOld ?? 0) < 30).length} recent, first look ${first.length}; brands ${['centerwell', 'covermymeds', 'ontada', 'alexion', 'viiv', 'luminare', 'dearborn', 'careallies', 'accredo', 'evernorth', 'express-scripts', 'aetna', 'caremark'].map((b) => [b, jobs.filter((j) => j.url.toLowerCase().includes(b)).length]).filter(([, n]) => n).join(' ')}`);
+      for (const k of known.filter((p) => p.employer === employer)) {
+        const hits = names[k.requisitionId] ? jobs.filter((j) => new RegExp(names[k.requisitionId], 'i').test(j.url)) : jobs.filter((j) => j.url.toUpperCase().includes(k.requisitionId.toUpperCase()));
+        if (hits.length === 0 || (names[k.requisitionId] && k.requisitionId === 'JR213616')) { lines.push(`-- ${k.requisitionId} (${k.expect}): ${hits.length ? hits.slice(0, 6).map((h) => h.url.split('/').at(-3)).join(', ') : 'not in the list'}`); continue; }
+        const raw = await sitemap.detail(context, hits[0]);
+        const c = await classify({ employer: source.employerName ?? employer, title: raw.title, locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel, description: blocksToText(htmlToBlocks(raw.descriptionHtml)) });
+        const f = facts.get(`${employer}|${k.requisitionId}`);
+        const pay = c.pay && `${c.pay.min}-${c.pay.max}/${c.pay.unit}`; const want = f?.pay && `${f.pay.min}-${f.pay.max}/${f.pay.unit}`;
+        const good = c.decision === k.expect && (!k.degree || c.degree.status === k.degree);
+        const where = f && (c.remote.scope !== f.scope || c.remote.states.join() !== f.states.join()); 
+        lines.push(`${good ? 'ok  ' : 'BAD '}${k.requisitionId} want ${k.expect}/${k.degree ?? '-'} got ${c.decision}/${c.degree.status} id ${raw.requisitionId} posted ${raw.posted.on} closes ${raw.closesOn} | label ${raw.workTypeLabel} | loc ${raw.locations.slice(0, 3).join(' ; ')} (${raw.locations.length}) | type ${raw.employmentLabel}${where ? ` | WHERE want ${f.scope} ${f.states.join(' ')} got ${c.remote.scope} ${c.remote.states.join(' ')}` : ''}${f && pay !== want && !(pay == null && want == null) ? ` | PAY want ${want} got ${pay}` : ''}${good ? '' : ` | ${c.reasons?.join('. ').slice(0, 200)}`}`);
+      }
+    } catch (e) { lines.push(`== ${source.id} FAILED ${e.message}`); }
+    out.push(lines.join('\n'));
+  }
+}));
+console.log(out.join('\n'));
+// Extra looks: Elevance job number, Labcorp dates, Cardinal page, Trinity lists.
+const get = async (url) => (await fetch(url, { headers: { 'user-agent': agent } })).text();
+{ const context = contextOf(sources.find((s) => s.id === 'elevance-careers')); const { jobs } = await sitemap.list(context); const j = jobs.find((x) => /pharmacist-consultant/i.test(x.url)) ?? jobs[0]; const html = await get(j.url); const text = pageText(html);
+  console.log('ELEVANCE', j.url, '| JR in page:', [...new Set(html.match(/JR\d{5,}/g) ?? [])].slice(0, 5).join(' '), '| ld', JSON.stringify({ ...findJobPosting(html), description: undefined }).slice(0, 700)); console.log(text.split('\n').filter(Boolean).slice(0, 40).join(' / ').slice(0, 900)); }
+{ const context = contextOf(sources.find((s) => s.id === 'labcorp-careers')); const { jobs } = await sitemap.list(context); for (const j of [jobs[0], jobs[200], jobs[600], jobs[1200]]) { const d = findJobPosting(await get(j.url)); console.log('LABCORP', j.url.slice(-60), d?.datePosted, d?.identifier?.value ?? d?.identifier); await new Promise((r) => setTimeout(r, 1000)); } }
+{ const map = await get('https://jobs.cardinalhealth.com/sitemap.xml'); console.log('CARDINAL', map.slice(0, 500).replace(/\s+/g, ' ')); const url = 'https://jobs.cardinalhealth.com/search/jobdetails/pharmacy-technician/c92ca0f6-60d3-449b-919f-06468371266c'; const html = await get(url); const lines = pageText(html).split('\n').map((l) => l.trim()).filter(Boolean); console.log('CARDINAL', lines.slice(0, 90).join(' / ').slice(0, 3000)); console.log('CARDINAL apply', [...html.matchAll(/href="([^"]*(?:apply|workday)[^"]*)"/gi)].map((m) => m[1]).slice(0, 5).join(' ')); }
+console.log('TRINITY', [...(await get('https://jobs.trinity-health.org/robots.txt')).matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]).join(' '));

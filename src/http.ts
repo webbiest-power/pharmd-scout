@@ -38,8 +38,15 @@ export interface HostTurns {
   nextSlot: Map<string, number>;
   robots: Map<string, Promise<Robots>>;
   last: Map<string, Promise<void>>;
+  /** Hosts that asked for proof of being human. They are left alone for the rest of the scan. */
+  guarded: Set<string>;
 }
-export const hostTurns = (): HostTurns => ({ nextSlot: new Map(), robots: new Map(), last: new Map() });
+export const hostTurns = (): HostTurns => ({ nextSlot: new Map(), robots: new Map(), last: new Map(), guarded: new Set() });
+
+/** "cigna.wd5.myworkdayjobs.com" belongs to "myworkdayjobs.com", a hiring system many employers share. */
+const systemOf = (host: string): string => host.split('.').slice(-2).join('.');
+/** When this many employers on one system ask for proof, the rest of that system is not tried. */
+const GUARDED_SYSTEM = 3;
 
 export interface PoliteOptions {
   /** Only these hosts may be contacted. A posting that sends us elsewhere is refused, not followed. */
@@ -140,6 +147,11 @@ export class PoliteClient implements HttpClient {
     let lastError: HttpError | null = null;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       const done = await this.#waitForTurn(target.host, robots);
+      const guarded = this.#guard(target.host);
+      if (guarded) {
+        done();
+        throw guarded;
+      }
       this.requestCount += 1;
       try {
         let response: Response;
@@ -159,6 +171,12 @@ export class PoliteClient implements HttpClient {
         } finally {
           done();
         }
+        // "Prove you are human" is a no. It is never retried or worked around.
+        if (response.headers.get('cf-mitigated') === 'challenge') {
+          await response.body?.cancel();
+          this.#turns.guarded.add(target.host);
+          throw this.#guard(target.host)!;
+        }
         if (response.status !== 429 && response.status < 500) return response;
         await response.body?.cancel();
         lastError = new HttpError('temporary', `${target.host} answered ${response.status}`, response.status);
@@ -169,6 +187,7 @@ export class PoliteClient implements HttpClient {
         this.#turns.nextSlot.set(target.host, Math.max(this.#turns.nextSlot.get(target.host) ?? 0, this.#options.now() + pause));
         if (attempt < attempts) await sleep(pause);
       } catch (error) {
+        if (error instanceof HttpError) throw error;
         const { reason, final } = whyUnreachable(target.host, error);
         lastError = new HttpError('temporary', reason);
         if (final) break;
@@ -176,6 +195,14 @@ export class PoliteClient implements HttpClient {
       }
     }
     throw lastError ?? new HttpError('temporary', `Could not reach ${target.host}`);
+  }
+
+  #guard(host: string): HttpError | null {
+    const { guarded } = this.#turns;
+    if (guarded.has(host)) return new HttpError('blocked', `${host} asks visitors to prove they are human, so the app leaves it alone`);
+    const system = systemOf(host);
+    const others = [...guarded].filter((name) => systemOf(name) === system).length;
+    return others >= GUARDED_SYSTEM ? new HttpError('blocked', `Other sites on ${system} ask visitors to prove they are human, so this one was not tried`) : null;
   }
 
   /** Waits until the request before this one has been answered and the pause is over. Call the result when answered. */

@@ -1,4 +1,4 @@
-import { parseEmployerDate, UNDATED } from '../dates.ts';
+import { addDays, parseEmployerDate, UNDATED } from '../dates.ts';
 import { decodeEntities, findJobPosting, htmlToBlocks, pageHeading, pageText, tidy } from '../html.ts';
 import { expectOk, HttpError } from '../http.ts';
 import { closureNotice } from '../notices.ts';
@@ -27,9 +27,27 @@ interface VisibleRules {
   facts?: string[];
 }
 
+/** Words in a page's address that make it worth reading first. Every other page is still read after these. */
+const WORTH_READING_FIRST =
+  /pharm-?d\b|pharmacist|pharmacy|\brph\b|formular|medication|\bdrug|\bmtm\b|\bpbm\b|prior-auth|utilization|managed-care|market-access|payer|rebate|medical-(?:affairs|information|writ|scien|communic|director|liaison|review)|health-outcomes|\bheor\b|evidence|pharmacovig|safety|regulatory|clinical-(?:program|consult|account|strateg|review|editor|content|informatic|operations|manager|director)|therapeutic|residen|fellow/i;
+const ROUTINE = /technician|\bintern\b|cashier|driver|clerk|courier|warehouse|store|sales|\brn\b|nurse/i;
+const FIRST_LOOK = 150;
+
+/** The list is read once per scan, for the first look and for the full read. */
+const listed = new WeakMap<ConnectorContext, ListOutcome>();
+
 export const sitemap: Connector = {
+  /** These sites have no search the app may use, so the words in each page's address are used instead. */
+  async search(context): Promise<ListedJob[]> {
+    const { jobs } = await sitemap.list(context);
+    const recent = jobs.filter((job) => (job.posted.atLeastDaysOld ?? 0) < context.windowDays);
+    return recent.filter((job) => WORTH_READING_FIRST.test(addressWords(job.url)) && !ROUTINE.test(addressWords(job.url))).slice(0, FIRST_LOOK);
+  },
+
   async list(context): Promise<ListOutcome> {
-    const { sitemaps, jobUrlPattern, idPattern } = context.source.options as { sitemaps: string[]; jobUrlPattern: string; idPattern?: string };
+    const known = listed.get(context);
+    if (known) return known;
+    const { sitemaps, jobUrlPattern, idPattern, dated } = context.source.options as { sitemaps: string[]; jobUrlPattern: string; idPattern?: string; dated?: boolean };
     const isJob = new RegExp(jobUrlPattern, 'i');
     const jobs = new Map<string, ListedJob>();
     const queue = [...sitemaps];
@@ -50,7 +68,14 @@ export const sitemap: Connector = {
           else if (isJob.test(link)) {
             const id = idPattern ? new RegExp(idPattern, 'i').exec(link)?.[1] ?? null : null;
             const modified = /<lastmod>\s*([^<]+?)\s*<\/lastmod>/i.exec(entry[2]!)?.[1] ?? '';
-            jobs.set(link, { key: link, url: link, title: '', locationText: modified, requisitionId: id, posted: UNDATED });
+            // Some sites stamp every page with today's date. Only a real change date says anything about age: a page
+            // last changed 40 days ago was posted at least 40 days ago.
+            // One day is taken off, because the site's clock can be in another time zone.
+            const age = dated && modified ? Math.floor((Date.parse(context.today) - Date.parse(modified.slice(0, 10))) / 86_400_000) - 1 : null;
+            jobs.set(link, {
+              key: link, url: link, title: '', locationText: dated ? modified : '', requisitionId: id,
+              posted: age !== null && age > 0 ? { ...UNDATED, atLeastDaysOld: age } : UNDATED,
+            });
           }
         }
       } catch (error) {
@@ -59,14 +84,16 @@ export const sitemap: Connector = {
       }
     }
     if (jobs.size === 0) throw new HttpError('temporary', 'The sitemap listed no job pages');
-    // Newer pages carry higher numbers, so the freshest jobs are read first when a scan has to stop early.
-    const newestFirst = [...jobs.values()].sort((a, b) => trailingNumber(b.url) - trailingNumber(a.url));
-    return {
+    // The freshest jobs are read first in case a scan has to stop early. Where pages carry no real date, newer ones have higher numbers.
+    const newestFirst = [...jobs.values()].sort((a, b) => (dated ? b.locationText.localeCompare(a.locationText) : 0) || trailingNumber(b.url) - trailingNumber(a.url));
+    const outcome: ListOutcome = {
       jobs: newestFirst,
       reportedTotal: jobs.size,
       complete: failures.length === 0 && queue.length === 0,
       note: failures.length > 0 ? `${failures.length} sitemap part(s) could not be read.` : '',
     };
+    listed.set(context, outcome);
+    return outcome;
   },
 
   async detail(context, job): Promise<RawPosting> {
@@ -76,6 +103,9 @@ export const sitemap: Connector = {
     return readJobPage(context, response.text, job.url, job.requisitionId);
   },
 };
+
+/** The readable part of a job page's address, such as "/clinical-pharmacist-remote/". */
+const addressWords = (url: string): string => decodeURIComponent(new URL(url).pathname.replace(/%(?![0-9a-f]{2})/gi, '%25'));
 
 export const trailingNumber = (url: string): number => Number(/(\d{3,})\D*$/.exec(url)?.[1] ?? 0);
 
@@ -147,6 +177,7 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
   const fromPage = visible ? new RegExp(visible.requisition, 'im').exec(words)?.[1] ?? null : null;
   const identifier = typeof data.identifier === 'object' && data.identifier ? data.identifier.value ?? data.identifier['@value'] : data.identifier;
   // Some sites escape the description twice.
+  const ends = parseEmployerDate(data.validThrough, context.timeZone).on;
   const description = String(data.description ?? '');
   const markup = /<\w/.test(description) ? description : decodeEntities(description);
   const extra = ['responsibilities', 'qualifications', 'educationRequirements', 'experienceRequirements', 'skills']
@@ -163,8 +194,10 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     countries: [...new Set(places.map((place) => place.country).filter((name): name is string => Boolean(name)))],
     workTypeLabel: remote ? 'Remote (TELECOMMUTE)' : null,
     employmentLabel: asList(data.employmentType).map(String).join(', ') || null,
-    posted: parseEmployerDate(data.datePosted, context.timeZone),
-    closesOn: parseEmployerDate(data.validThrough, context.timeZone).on,
+    // A few sites stamp every job with the current time. Those dates are not posting dates.
+    posted: context.source.options.datesAreNotReal ? UNDATED : parseEmployerDate(data.datePosted, context.timeZone),
+    // An end date years away is a placeholder.
+    closesOn: ends && ends <= addDays(context.today, 370) ? ends : null,
     open: null,
   };
 }
