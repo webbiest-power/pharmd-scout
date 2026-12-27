@@ -13,8 +13,8 @@ export interface Segment {
 const SECTION_RULES: [Section, RegExp][] = [
   ['boilerplate', /equal (?:employment|opportunity)|\beeo\b|sunshine act|^about (?!you|the (?:role|job|position))|our (?:commitment|mission|values|culture)|disclaimer|privacy|accommodation|fair chance|drug[- ]free|^benefits\b|benefits overview|what we offer|why (?:join|work|choose)|total rewards|pay transparency|use of ai\b/i],
   ['preferred', /\bprefer|\bdesir(?:ed|able)|nice to have|\bbonus\b|\ba plus\b|\bpluses\b|\bassets?\b/i],
-  ['required', /\b(?:minimum|basic|required|requirements?|must[- ]haves?|essential (?!functions|duties|responsib)|mandatory)\b/i],
-  ['qualifications', /qualification|\beducation|\bexperience|\bskills?\b|credential|licen[sc]|certification|who you are|what you(?:['’]ll|['’]ve| will)? (?:bring|need|have)|\byou(?:['’]ll| will)? (?:have|bring|need)|about you|competenc|candidate/i],
+  ['required', /\b(?:minimum|basic|required|requirements?|must[- ]haves?|essential (?!.*(?:functions|duties|responsib))|mandatory)\b/i],
+  ['qualifications', /qualification|\beducation|\bexperience|\bskills?\b|credential|licen[sc]|certification|who you are|what you(?:['’]ll|['’]ve| will)? (?:bring|need|have)|\byou(?:['’]ll| will)? (?:have|bring|need)|about you|competenc|candidate|you should (?:get in touch|apply|reach out)|(?:great|good|strong|right|perfect|ideal) (?:fit|match)\b|you might be|thrive in this|to be successful|we(?:['’]re| are) looking for/i],
   ['pay', /\b(?:pay|salary|compensation)\b/i],
   ['arrangement', /\b(?:location|work (?:arrangement|environment|schedule|location|hours)|schedule|hours|shift|travel|remote|relocation|other job details)\b/i],
   ['duties', /responsibilit|\bdut(?:y|ies)\b|summary|overview|description|purpose|what you(?:['’]ll| will)? do|\brole\b|\bposition\b|day in the life|functions|accountabilit|\bimpact\b/i],

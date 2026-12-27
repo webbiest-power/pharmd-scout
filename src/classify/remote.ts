@@ -73,13 +73,17 @@ const OFFICE_DAYS = new RegExp(
   String.raw`\b${NUMBER}(?:\s*(?:\+|or\s+more|-\s*\d|to\s+${NUMBER}))?\s*(?:\(\d\)\s*)?(?:days?|times|x)\s*(?:a|per|each|\/|every)?\s*(?:week|wk|month)?(?:ly)?\s*(?:in|at|on|from)?[- ]?(?:the\s+|our\s+|an?\s+)?(?:\w+\s+){0,2}(?:office|on-?site|site|in[- ]person|campus)\b|\b(?:in[- ]office|on-?site|in[- ]person)\s+(?:\w+\s+){0,3}${NUMBER}\s*(?:\(\d\)\s*)?days?\b`,
   'i',
 );
+/** "In the office a minimum of four days per week." */
+const DAYS_IN_OFFICE = new RegExp(String.raw`\b(?:in|at|from|to)\s+(?:the|our|an?|your)\s+(?:\w+\s+){0,2}office\s+(?:\w+\s+){0,4}${NUMBER}\s*(?:\(\d\)\s*)?(?:\+|or\s+more|-\s*\d|to\s+${NUMBER})?\s*days?\b`, 'i');
 const OFFICE_VISITS = new RegExp(
   String.raw`\b(?:an?|${NUMBER}|monthly|weekly|bi-?weekly)\s+(?:\w+\s+){0,2}(?:office|on-?site|in[- ]person|in[- ]office)\s+(?:visits?|days?|meetings?|attendance)\s*(?:per|a|each|every|\/)\s*(?:week|month)\b|\b(?:weekly|monthly|bi-?weekly)\s+(?:office|on-?site|in[- ](?:person|office))\s+(?:visits?|days?|meetings?)\b`,
   'i',
 );
 const OFFICE_SHARE = /\b(?:in[- ]person|on-?site|in[- ]office|in\s+(?:the|our|your|an)\s+(?:\w+\s+){0,3}office)\b[^.;]{0,60}\b[1-9]\d{0,2}\s?%|\b[1-9]\d{0,2}\s?%\s+(?:of\s+(?:the\s+|your\s+)?(?:time|week)\s+)?(?:in[- ]person|on-?site|in[- ]office|in\s+(?:the|our)\s+office)\b/i;
+/** "Washington, D.C. area" and "St. Louis office" hold dots that do not end a sentence. */
+const flat = (text: string): string => text.replace(/\b([A-Z])\.\s?(?=[A-Z]\.)/g, '$1').replace(/\b(DC|US|USA|St|Ft|Mt)\./g, '$1');
 /** A set share of time or number of days in an office, however it is worded. */
-const setsOfficeDays = (text: string): boolean => OFFICE_DAYS.test(text) || OFFICE_VISITS.test(text) || (OFFICE_SHARE.test(text) && !/\btravel/i.test(text));
+const setsOfficeDays = (text: string): boolean => OFFICE_DAYS.test(text) || DAYS_IN_OFFICE.test(text) || OFFICE_VISITS.test(text) || (OFFICE_SHARE.test(text) && !/\btravel/i.test(text));
 const ONSITE = /\b(?:this|the)\s+(?:is\s+an?\s+)?(?:role|position|job|opportunity)?\s*(?:is\s+|will\s+be\s+|requires\s+|is\s+an\s+)?(?:fully\s+|100\s?%\s+)?(?:on-?site|in[- ]office|in[- ]person)\b(?!\s+(?:visits?|meetings?|training|interviews?))|\bwork\s+location(?:\s+assignment)?\s*:\s*(?:on[- ]?(?:site|premises?)|office|flexible)\b|\bmust\s+(?:be\s+able\s+to\s+)?(?:commute|report)\s+(?:daily\s+)?(?:to|in(?:to)?)\b|\bnot\s+(?:a\s+)?remote\b|\bno\s+remote\b/i;
 const ONSITE_LABEL = /\b(?:on[- ]?site|in[- ]office|in[- ]person|on[- ]premises?)\b/i;
 /** One drug maker calls its hybrid jobs "Flex Commuter". */
@@ -124,6 +128,11 @@ const WHOLE_COUNTRY = /\b(?:united\s+states|u\.?s\.?a?\.?|nationwide|national)\b
 const COMMUTE_ONLY = /\b(?:candidates?|applicants?)\b[^.]{0,60}\bnot\s+(?:living\s+|located\s+|residing\s+)?within\b[^.]{0,40}\bcommut\w+[^.]{0,80}\bnot\s+be\s+considered\b|\bmust\s+(?:reside|live|be\s+(?:located|based))\s+within\s+(?:an?\s+)?(?:(?:reasonable|commutable|commuting)\s+)+(?:distance|range)\b/i;
 /** "Preference for candidates residing in Florida" is a wish, not a rule. */
 const ONLY_PREFERS = (text: string): boolean => /\b(?:prefer\w*|ideal(?:ly)?)\b/i.test(text) && !/\b(?:must|only|required)\b/i.test(text);
+/** "Indianapolis, IN; San Diego, CA; or remote (US)" lists offices next to remote work anywhere in the country. */
+const REMOTE_IN_US = /\bremote\b\s*(?:\(\s*(?:u\.?s\.?a?\.?|united\s+states)(?:[- ](?:based|only|wide))?\s*\)|(?:anywhere\s+)?(?:in|within|across)\s+(?:the\s+)?(?:u\.?s\.?a?\.?(?![a-z])|united\s+states))/i;
+const MUST_LIVE = /\b(?:must|required\s+to|need\s+to)\s+(?:currently\s+)?(?:reside|live|be\s+(?:located|based|a\s+resident))\b/i;
+/** "Remote - US" in a title. In "US Advertising and Promotion - Remote" the country belongs to the work. */
+const TITLE_NATIONWIDE = /\b(?:remote|virtual|(?:work\s+)?(?:from|at)\s+home)\b[\s\-–—,:(/]*(?:(?:anywhere\s+)?(?:in|within)\s+(?:the\s+)?)?(?:(?:u\.?s\.?a?\.?|united\s+states)(?![a-z])|nation-?wide)|\b(?:u\.?s\.?a?\.?|united\s+states|nation-?wide)[\s\-–—,)/]*(?:based\s+)?(?:remote|virtual)\b/i;
 const ABOUT_PAY = /\b(?:pay|paid|salar(?:y|ies)|compensation|wages?|hourly\s+rates?)\b/i;
 const GETS_PAID_BACK = /\b(?:internet|stipends?|allowances?|reimburse\w*|expenses?)\b[^.;]*\b(?:payments?|paid|provided|receive|reimburse\w*|expenses?)\b|\b(?:payments?|paid|provided|receive|reimburse\w*)\b[^.;]*\b(?:internet|stipends?|allowances?|expenses?)\b/i;
 const EXCLUDES = /\b(?:not\s+(?:be\s+)?(?:available|eligible|open|considered|performed|able|hiring|hired|accepting)|cannot|can\s*not|unable\s+to|excluding|excludes?|except(?:ions?)?(?:\s+(?:for|of))?|does\s+not\s+(?:hire|include)|with\s+the\s+exception\s+of)\b/i;
@@ -153,9 +162,10 @@ export function readRemote(title: string, locations: string[], workType: string 
 
   const refused = readable.find((segment) => rulesOutRemote(segment.text));
   // Some postings say it twice, once for each office or once more under the requirements.
-  const ifNearby = readable.filter(
-    ({ text }) => NEAR_SITE_HYBRID.test(text) || HYBRID_IF_NEAR.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text))),
-  );
+  const ifNearby = readable.filter((segment) => {
+    const text = flat(segment.text);
+    return NEAR_SITE_HYBRID.test(text) || HYBRID_IF_NEAR.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text)));
+  });
   const place = readPlace(title, locations, readable.filter((segment) => !ifNearby.includes(segment)), strong);
   // "If you live near our office, come in twice a week" is only a side note when the job is open to people elsewhere.
   // "If you live near our office you can telecommute with one visit a month" is the whole arrangement.
@@ -248,8 +258,15 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
   let nationwide = false;
 
   for (const segment of segments) {
-    const text = segment.text;
-    if (segment.section === 'pay' || /\b(?:pay|salary|compensation|wage)\s+(?:range|transparency|scale)|\blicen[sc]/i.test(text)) continue;
+    let text = segment.text;
+    if (segment.section === 'pay' || /\b(?:pay|salary|compensation|wage)\s+(?:range|transparency|scale)/i.test(text)) continue;
+    // A license in a state is not a home in that state, but "must reside and be licensed in California" is both.
+    const license = /\blicen[sc]/i.exec(text);
+    if (license) {
+      if (!MUST_LIVE.test(text)) continue;
+      const before = text.slice(0, license.index);
+      if (statesIn(before).length > 0) text = before;
+    }
     // "Associates who live in Illinois get a payment for their internet" is about money, not about who may apply.
     if ((GETS_PAID_BACK.test(text) || ABOUT_PAY.test(text) || /\bfor\s+more\s+information\b/i.test(text)) && !/\b(?:must|only|required)\b/i.test(text)) continue;
     // "The United States or Puerto Rico" is the whole country, not one island.
@@ -262,6 +279,11 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
     }
     if (COMMUTE_ONLY.test(text)) {
       commute ??= text;
+      continue;
+    }
+    if (REMOTE_IN_US.test(text) && !MUST_LIVE.test(text) && !/\bexcept\b|\bnot\b/i.test(text)) {
+      nationwide = true;
+      if (named.length > 0 && ONLY_PREFERS(text)) residency ??= text;
       continue;
     }
     if (named.length > 0 && RESIDE.test(text) && ONLY_PREFERS(text)) {
@@ -286,7 +308,7 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
   const remoteLabels = locations.filter((label) => REMOTE_WORD.test(label));
   const labelStates = new Set([...(REMOTE_WORD.test(title) ? statesIn(title) : []), ...remoteLabels.flatMap(statesInLabel)]);
   const labelNationwide =
-    (REMOTE_WORD.test(title) && statesIn(title).length === 0 && WHOLE_COUNTRY.test(title)) ||
+    (statesIn(title).length === 0 && TITLE_NATIONWIDE.test(title)) ||
     remoteLabels.some((label) => statesInLabel(label).length === 0 && WHOLE_COUNTRY.test(label)) ||
     (strong.length > 0 && locations.some((label) => /\bnationwide\b|\banywhere\b/i.test(label)));
 
@@ -324,7 +346,9 @@ export function clipRemote(text: string): Clip {
   return clip(text, ...[OFFICE_SHARE, OFFICE_VISITS, OFFICE_DAYS, HYBRID].filter((pattern) => pattern.test(text)).slice(0, 1), rule, OPEN_TO_US, NATIONWIDE, RESIDE, FIELD_FOCUS, REMOTE_WORD);
 }
 
+/** Who an office rule is for: "all hires in the Minneapolis area", "employees residing within 50 miles". */
+const WHO_IS_NEAR = /\b(?:hires?|employees?|candidates?|applicants?|associates?|people|those|you)\b[^;]{0,25}?\b(?:in|within|near|living|residing|reside|located|based|live)\b[^;]{0,60}?\b(?:area|miles|metro|region|offices?|sites?|distance|locations?)\b/i;
 /** The part of a sentence about living near an office. */
-export const clipOffice = (text: string): Clip => clip(text, /\b(?:in[- ]office|on-?site|in[- ]person|offices?|hybrid)\b/i, OFFICE_DAYS, NEAR_PLACE);
+export const clipOffice = (text: string): Clip => clip(text, WHO_IS_NEAR, /\b(?:in[- ]office|on-?site|in[- ]person|offices?|hybrid)\b/i, OFFICE_DAYS, NEAR_PLACE);
 
 export const clipResidency = (text: string): Clip => (COMMUTE_ONLY.test(text) ? clip(text, /\bnot\s+(?:\w+\s+)?within\b.*?\bconsidered\b/i, /\bcommut\w+\s+(?:distance|range)\b/i) : clip(text, RESIDE, EXCLUDES, NATIONWIDE, /\b(?:is|are)\s+(?:\w+\s+)?preferred\b|\bpreference\b/i));

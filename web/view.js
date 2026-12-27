@@ -77,7 +77,8 @@ export function licenseLabel(license) {
   const place = where ? where[0].toUpperCase() + where.slice(1) : 'State not stated';
   if (license.status === 'Preferred') return where ? `${place}, preferred` : 'Preferred';
   if (license.status === 'Accepted') return where ? `${place}, one of several accepted` : 'One of several accepted';
-  return `${place}${license.timing === 'after hire' ? ', after you start' : license.timing === 'at hire' ? ', at hire' : ''}`;
+  const both = license.alsoResidence ? ', and the state you live in' : '';
+  return `${place}${both}${license.timing === 'after hire' ? ', after you start' : license.timing === 'at hire' ? ', at hire' : ''}`;
 }
 
 export function placeLabel(remote) {
@@ -187,8 +188,8 @@ export function jobLabel(job, today, open = false) {
         h('h2', { id: `${id}-title` }, job.title),
         job.titleSaysPharmacist ? null : h('p', { class: 'miss' }, 'A title search misses this one'),
         h('dl', { class: 'facts' },
-          row('PharmD', degreeLabel(job.degree), 'Not named'),
-          row('License', licenseLabel(job.license)),
+          row('PharmD', degreeLabel(job.degree), job.degree.unclear ? 'Mentioned, not clear if needed' : 'Not named'),
+          row('License', licenseLabel(job.license), job.license.unclear ? 'Mentioned, not clear if needed' : 'Not stated'),
           row('Where', placeLabel(job.remote)),
           row('Pay', payLabel(job.pay)),
         ),

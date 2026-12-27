@@ -12,7 +12,7 @@ import { aimedAtMachines, toSegments, type Segment } from './text.ts';
 import { STATES, statesInLabel } from './places.ts';
 
 /** Raise this when the rules change. Stored descriptions are then read again without contacting employers. */
-export const RULES_VERSION = 'rules-10';
+export const RULES_VERSION = 'rules-11';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';
@@ -28,11 +28,15 @@ export interface Classification {
   reasons: string[];
   views: View[];
   titleSaysPharmacist: boolean;
-  degree: { status: DegreeStatus; alsoPreferred: boolean };
+  /** `unclear` is set when a PharmD is mentioned, but not whether it is needed. */
+  degree: { status: DegreeStatus; alsoPreferred: boolean; unclear?: boolean };
   license: {
     status: LicenseStatus; scope: LicenseScope; states: string[]; timing: LicenseTiming;
     /** One license is needed at hire and another one later. */
     anotherLater: boolean;
+    /** Besides the listed states, the state you live in. */
+    alsoResidence?: boolean;
+    unclear?: boolean;
   };
   remote: Pick<RemoteReading, 'status' | 'scope' | 'scopeBasis' | 'states' | 'excludedStates' | 'residency' | 'officeIfNearby' | 'onsiteAtTimes'>;
   country: Country;
@@ -90,6 +94,7 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   // "Clinical Pharmacist (TX License Required)" names the state only in the title.
   const titled = titleSaysPharmacist(posting.title) && /\blicen[sc](?:e|ure)\s+(?:is\s+)?required\b/i.test(posting.title) && license.states.length === 0 ? statesInLabel(posting.title) : [];
   if (titled.length > 0) Object.assign(license, { status: 'Required', scope: 'listed states', states: titled });
+  if (license.status === 'Not stated' && licenses.some((finding) => !finding.sure)) license.unclear = true;
   const second = license.status === 'Required' && license.timing === 'at hire' ? laterLicense(segments) : null;
   if (second) license.anotherLater = true;
   // "Remote in Arizona or New Mexico" and "Tennessee pharmacist license required" are in the U.S., even when the label only says "Remote".
@@ -100,6 +105,7 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
     titleHas: titleSaysPharmacist(posting.title),
     degreeStatus,
     alsoPreferred: preferred.length > 0 && degreeStatus !== 'Preferred' && degreeStatus !== 'Unspecified',
+    degreeUnclear: degrees.some((finding) => !finding.sure && finding.status !== 'Not required'),
     license,
     seeksPharmacist: role.seeksPharmacist,
     roleSegment: role.segment,
@@ -165,6 +171,7 @@ interface Draft {
   titleHas: boolean;
   degreeStatus: DegreeStatus;
   alsoPreferred: boolean;
+  degreeUnclear: boolean;
   license: Classification['license'];
   seeksPharmacist: 'yes' | 'no' | 'unsure';
   roleSegment: Segment | null;
@@ -180,7 +187,9 @@ function mergeLicense(findings: LicenseFinding[]): Classification['license'] {
   const top = [...findings].sort((a, b) => LICENSE_ORDER.indexOf(b.status) - LICENSE_ORDER.indexOf(a.status))[0];
   if (!top) return { status: 'Not stated', scope: 'not stated', states: [], timing: 'not stated', anotherLater: false };
   const same = findings.filter((finding) => finding.status === top.status);
-  const scoped = same.find((finding) => finding.scope !== 'not stated') ?? top;
+  // A list of states says more than "the state you live in". An employer can ask for both.
+  const scoped = same.find((finding) => finding.scope === 'listed states') ?? same.find((finding) => finding.scope !== 'not stated') ?? top;
+  const alsoResidence = scoped.scope === 'listed states' && same.some((finding) => finding.scope === 'state of residence');
   const atHire = same.some((finding) => finding.timing === 'at hire');
   return {
     status: top.status,
@@ -188,6 +197,7 @@ function mergeLicense(findings: LicenseFinding[]): Classification['license'] {
     states: [...new Set(same.flatMap((finding) => finding.states))].sort(),
     timing: atHire ? 'at hire' : same.find((finding) => finding.timing !== 'not stated')?.timing ?? 'not stated',
     anotherLater: atHire && same.some((finding) => finding.timing === 'after hire'),
+    ...(alsoResidence ? { alsoResidence } : {}),
   };
 }
 
@@ -244,7 +254,7 @@ function settle(state: Draft): Classification {
     reasons,
     views: decision === 'exclude' ? [] : views,
     titleSaysPharmacist: state.titleHas,
-    degree: { status: state.degreeStatus, alsoPreferred: state.alsoPreferred },
+    degree: { status: state.degreeStatus, alsoPreferred: state.alsoPreferred, ...(state.degreeStatus === 'Unspecified' && state.degreeUnclear ? { unclear: true } : {}) },
     license: state.license,
     remote: {
       status: remote.status, scope: remote.scope, scopeBasis: remote.scopeBasis, states: remote.states, excludedStates: remote.excludedStates,

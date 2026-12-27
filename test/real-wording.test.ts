@@ -221,6 +221,67 @@ describe('facts as employers print them', () => {
   });
 });
 
+// Found on December 27, 2026 by reading every card on the live list next to its posting.
+describe('facts that were wrong or missing on live cards', () => {
+  const pharmacist = { title: 'Clinical Pharmacist, Part D Interventions' };
+  test('"You should get in touch if" is a list of qualifications', async () => {
+    const card = await read('You should get in touch if:\n- You have a PharmD from an ACPE-accredited program and an active, unrestricted pharmacist license in good standing in New Jersey and/or Georgia.\n- You’re willing to obtain additional state licenses as needed.', pharmacist);
+    assert.deepEqual([card.degree.status, card.license.status, card.license.states, card.license.timing], ['Required', 'Required', ['GA', 'NJ'], 'at hire']);
+    assert.notEqual((await read('If you have a PharmD, you can also apply for our fellowship.', pharmacist)).degree.status, 'Required');
+  });
+  test('a mention without a strength is not shown as "not named"', async () => {
+    const card = await read('# What you will love\n- A PharmD opens many doors here.', pharmacist);
+    assert.deepEqual([card.degree.status, card.degree.unclear], ['Unspecified', true]);
+    assert.equal((await read('# What you will love\n- Good medicine opens many doors here.', pharmacist)).degree.unclear, undefined);
+  });
+  test('a credential line under a licensure heading', async () => {
+    const director = { title: 'Senior Director Infusion Pharmacy Operations' };
+    const card = await read('# Licensure / Certification / Registration\nRequired Credential(s):\n- Pharmacist obtained prior to hire date or job transfer date. Active and unrestricted license required.\n# Education\n- Master’s degree or Doctorate of Pharmacy preferred.', director);
+    assert.deepEqual([card.license.status, card.degree.status, card.views.includes('pharmacist')], ['Required', 'Preferred', true]);
+    assert.equal((await read('# Licensure / Certification / Registration\n- Pharmacy Technician obtained within 90 days of hire.', director)).license.status, 'Not stated');
+  });
+  test('a list of states in a sentence that only says license', async () => {
+    const { license } = await read('# Qualifications\n- Active pharmacy license(s) in state of residence as well as state of original licensure.\n- Must hold at least one active license in the following states - IL, IN, WI, NE, SD, ND, IA, MI, MO, or MT.', { title: 'PRN Pharmacist, Remote' });
+    assert.deepEqual([license.status, license.scope, license.states.length, license.alsoResidence], ['Required', 'listed states', 10, true]);
+  });
+  test('"must reside and be licensed in California" sets the home state too', async () => {
+    const { remote } = await read('# Candidates must reside and be licensed in California\n# Required\n- Active Pharmacist license in good standing in the state of California', { title: 'Clinical Pharmacist Telepharmacy' });
+    assert.deepEqual([remote.scope, remote.scopeBasis, remote.states], ['listed states', 'text', ['CA']]);
+    const other = await read('# Required\n- Active Pharmacist license in good standing in the state of California', { title: 'Clinical Pharmacist Telepharmacy' });
+    assert.equal(other.remote.scope, 'not stated');
+  });
+  test('offices listed next to "remote (US)" do not limit where you live', async () => {
+    const degree = '# Requirements\n- Advanced graduate degree (PharmD, PhD, MD)\n';
+    const { remote, hours } = await read(`${degree}- Location: Indianapolis, IN; San Diego, CA; Boston/Cambridge, MA; or remote (US) with quarterly travel to Indianapolis.\n- Ability to work well across cultures and time zones.`, { locations: ['US Remote', 'Indianapolis, Indiana'] });
+    assert.deepEqual([remote.scope, remote.states, hours], ['nationwide', [], []]);
+    const near = await read(`${degree}Location: Remote (US-based). Candidates located in New York, New Jersey, Pennsylvania, or Delaware are preferred.`);
+    assert.equal(near.remote.scope, 'nationwide');
+    assert.match(near.remote.residency!, /New York/);
+    assert.deepEqual((await read(`${degree}Remote within the United States. You must reside in Texas.`)).remote.states, ['TX']);
+  });
+  test('the country in "US Advertising" is not where you can live', async () => {
+    const degree = '# Requirements\n- PharmD preferred';
+    const place = { locations: ['Mettawa, IL'], workTypeLabel: 'Remote' };
+    assert.equal((await read(degree, { ...place, title: 'Senior Manager, Regulatory Affairs US Advertising and Promotion - Immunology - Remote' })).remote.scope, 'not stated');
+    for (const title of ['Senior Manager, Regulatory Affairs - Remote US', 'Senior Manager, Regulatory Affairs (US Remote)', 'Senior Manager - Remote, United States', 'Senior Manager (Remote - Nationwide)']) assert.equal((await read(degree, { ...place, title })).remote.scope, 'nationwide', title);
+  });
+  test('an office rule for people near Washington, D.C.', async () => {
+    const { remote, decision } = await read('# Requirements\n- PharmD preferred\n# Location\nYou’ll enjoy the flexibility to work remotely from anywhere within the U.S.\nFor all hires in the Minneapolis or Washington, D.C. area, you will be required to work in the office a minimum of four days per week.');
+    assert.equal(decision, 'publish');
+    assert.match(remote.officeIfNearby!, /^For all hires in the Minneapolis or Washington, D\.C\. area/);
+    assert.notEqual((await read('# Requirements\n- PharmD preferred\nYou will work in the office a minimum of four days per week.')).decision, 'publish');
+  });
+  test('travel support is a benefit, and a stray dot does not hide the pay', async () => {
+    const card = await read('# Requirements\n- PharmD preferred\n# Benefits\n- Travel support for safe healthcare services\n# Pay\nThe potential base pay range for this role is $99,000. - $115,000. The actual salary offered may vary.');
+    assert.deepEqual([card.travel, card.pay?.min, card.pay?.max], [null, 99000, 115000]);
+  });
+  test('the excerpt about travel shows the share that counts', async () => {
+    const { travel } = await read('# Requirements\n- PharmD preferred\n- Demonstrates flexibility in schedule and willingness to travel frequently (at least 30% and as high as 50% during busy periods).');
+    assert.equal(travel?.maxPercent, 50);
+    assert.match(travel!.text, /50%/);
+  });
+});
+
 describe('short excerpts', () => {
   test('a number is not left hanging at the end', () => {
     const years = /\b\d{1,2}[-\d+]*\s+years\b/;
