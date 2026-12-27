@@ -21,7 +21,7 @@ await Promise.all(Object.entries(orgs).map(async ([id, [before, org]]) => {
       count[r.decision] = (count[r.decision] ?? 0) + 1;
       const abroad = raw.countries.length > 0 && !raw.countries.some((c) => /united states|^us$/i.test(c)); if (abroad) { count.abroad = (count.abroad ?? 0) + 1; continue; }
       const line = description.split('\n').find((l) => /pharm\.?\s?-?d\b|doctor of pharmacy|rph\b|pharmacist/i.test(l)) ?? '';
-      out.push(`  ${r.decision.toUpperCase()} | ${raw.posted.on} | ${raw.title.slice(0, 80)} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 2).join('; ').slice(0, 70)} | degree ${r.degree.status} | ${r.remote.status}: ${r.remote.reason.slice(0, 80)} | ${(r.reasons ?? []).join('; ').slice(0, 100)} | ${line.slice(0, 170)} | ${url.split('/job/')[1]}`);
+      out.push(`  ${r.decision.toUpperCase()} | ${raw.posted.on} | ${raw.title.slice(0, 80)} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 2).join('; ').slice(0, 70)} | degree ${r.degree?.status} | ${r.remote?.status}: ${(r.remote?.reason ?? "").slice(0, 80)} | ${(r.reasons ?? []).join('; ').slice(0, 100)} | ${line.slice(0, 170)} | ${url.split('/job/')[1]}`);
     }
   } catch (e) { out.push(`  ${e.message}`); }
   console.log(`${id} ${JSON.stringify(count)}\n${out.join('\n')}`);
