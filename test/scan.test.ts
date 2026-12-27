@@ -57,6 +57,18 @@ describe('reading an employer’s whole list', () => {
   });
 });
 
+describe('a last day to apply that is only in the text', () => {
+  test('is shown while it lies ahead, and does not hide an open job once it has passed', async () => {
+    const db = testDb();
+    await runScan(db, new FakeWorkday([
+      job('R-1', { description: `${PHARMD_REQUIRED}<p>We anticipate the application window for this opening will close on: 12/31/2026</p>` }),
+      job('R-2', { description: `${PHARMD_REQUIRED}<p>We anticipate the application window for this opening will close on: 12/24/2026</p>` }),
+    ]));
+    const cards = Object.fromEntries(feedAt(db).map((card) => [card.requisitionId, [card.closesOn, card.closesEstimated]]));
+    assert.deepEqual(cards, { 'R-1': ['2026-12-31', true], 'R-2': [null, undefined] });
+  });
+});
+
 describe('the first look', () => {
   const list = `/wday/cxs/testco/Careers/jobs`;
   const others = Array.from({ length: 60 }, (_, i) => job(`R-${100 + i}`, { title: 'Accountant', description: '<p>Bachelor’s degree</p>' }));

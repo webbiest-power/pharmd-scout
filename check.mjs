@@ -1,12 +1,15 @@
-// How employers write the last day to apply.
+// What the newest rules change for the jobs saved so far, fact by fact.
 import { openDb, all } from './src/db.ts';
-const db = openDb(); const DATE = String.raw`(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})`;
-const line = new RegExp(String.raw`[^\n]{0,110}\b(?:clos(?:e|es|ed|ing)|deadline|apply\s+by|until|through|expires?|no\s+later\s+than|submitted\s+by|end(?:s|ing)?)\b[^\n]{0,60}?${DATE}[^\n]{0,30}`, 'i');
-const seen = {}; const counts = {};
-for (const r of all(db, "SELECT p.title, p.description, p.url, p.closes_on, c.decision, e.name AS employer FROM postings p JOIN employers e ON e.id = p.employer_id JOIN classifications c ON c.posting_id = p.id WHERE p.posted_on >= '2026-11-27'")) {
-  const m = line.exec(r.description); if (!m) { if (r.decision === 'publish' && r.closes_on) counts.structured = (counts.structured ?? 0) + 1; continue; }
-  counts[r.employer] = (counts[r.employer] ?? 0) + 1; seen[r.employer] ??= [];
-  if (r.decision === 'publish') console.log(`SHOWN ${r.employer} | ${r.title.slice(0, 60)} | field ${r.closes_on} | ${m[0].trim()}`);
-  else if (seen[r.employer].length < 3 && !seen[r.employer].some((x) => x.slice(0, 40) === m[0].trim().slice(0, 40))) { seen[r.employer].push(m[0].trim()); console.log(`OTHER ${r.employer} | field ${r.closes_on} | ${m[0].trim()}`); }
+import { classify } from './src/classify/index.ts';
+const db = openDb(); const parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
+const facts = (c) => ({ decision: c.decision, degree: `${c.degree?.status}${c.degree?.unclear ? ' (unclear)' : ''}`, license: c.license ? `${c.license.status}/${c.license.scope}/${(c.license.states ?? []).join(',')}/${c.license.timing}${c.license.anotherLater ? '/another later' : ''}${c.license.alsoResidence ? '/and home state' : ''}${c.license.unclear ? '/unclear' : ''}` : '', where: c.remote ? `${c.remote.scope} ${(c.remote.states ?? []).join(',')}` : '', near: c.remote?.officeIfNearby ?? '', visits: c.remote?.onsiteAtTimes ?? '', pay: c.pay ? `${c.pay.min}-${c.pay.max}/${c.pay.unit}` : '', travel: c.travel ? `${c.travel.maxPercent}: ${c.travel.text}` : '', hours: (c.hours ?? []).map((h) => h.text).join(' ; '), deadline: c.deadline ? `${c.deadline.on}${c.deadline.estimated ? ' est' : ''}` : '', reasons: (c.reasons ?? []).join('; ') });
+const rows = all(db, "SELECT p.*, e.name AS employer, c.version, c.result FROM postings p JOIN employers e ON e.id = p.employer_id JOIN classifications c ON c.posting_id = p.id WHERE (p.posted_on IS NULL OR p.posted_on >= '2026-11-27') AND (p.description LIKE '%pharm%' OR p.title LIKE '%pharm%')");
+let shown = 0, same = 0; const tally = {};
+for (const r of rows) {
+  const input = { employer: r.employer, title: r.title, description: r.description, locations: parse(r.locations) ?? [], countries: parse(r.countries) ?? [], workTypeLabel: r.work_type_label, employmentLabel: r.employment_label };
+  const before = facts(parse(r.result) ?? {}), after = facts(await classify(input, { semantic: null, ai: null })); const key = `${before.decision} -> ${after.decision}`; tally[key] = (tally[key] ?? 0) + 1;
+  if (before.decision === 'exclude' && after.decision === 'exclude') continue;
+  const diff = Object.keys(after).filter((k) => before[k] !== after[k]); shown += 1; if (diff.length === 0) { same += 1; continue; }
+  console.log(`DIFF ${r.employer} | ${r.title.slice(0, 80)} | ${r.posted_on} | ${after.decision} | ${diff.map((k) => `${k}: ${String(before[k]).slice(0, 110)} => ${String(after[k]).slice(0, 130)}`).join(' || ')} | ${r.url.split('/').slice(-2).join('/').slice(-60)}`);
 }
-console.log(`COUNTS ${JSON.stringify(counts)}`);
+console.log(`TALLY ${JSON.stringify(tally)} shown or unclear ${shown}, unchanged ${same}`);

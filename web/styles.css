@@ -191,14 +191,17 @@ summary { cursor: pointer; font-weight: 650; padding: .6rem 0; }
 .checklist { display: grid; gap: .7rem; }
 .checklist a { font-weight: 650; }
 .plain-list { display: grid; gap: .5rem; list-style: disc; padding-left: 1.1rem; }
-#tests { padding-bottom: 1rem; }
+#report { padding-bottom: 1rem; }
 
 @media (min-width: 34rem) {
   .actions { grid-template-columns: auto auto; justify-content: start; }
-  .views { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .job-body, .job-top { padding-inline: 1.25rem; }
   .job-body { padding-bottom: 1rem; }
   .summary { padding: 1.4rem 1.5rem 1.25rem; }
+}
+/* Four kinds of jobs fit on one line only when "Pharmacist jobs" and its count do. */
+@media (min-width: 48rem) {
+  .views { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 60rem) {
   .columns { grid-template-columns: 19rem minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; }

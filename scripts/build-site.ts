@@ -40,7 +40,7 @@ const page = onePage({
   // The page can be opened long after it was made. So the date is the reader's, and jobs that have ended since drop out.
   const site = globalThis.SCOUT_PREVIEW;
   site.today = new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  site.jobs = site.jobs.filter((job) => !(job.closesOn && job.closesOn < site.today) && !(job.postedOn && filter.ageInDays(job.postedOn, site.today) > 30));
+  site.jobs = site.jobs.filter((job) => !(job.closesOn && !job.closesEstimated && job.closesOn < site.today) && !(job.postedOn && filter.ageInDays(job.postedOn, site.today) > 30));
   site.meta.monthTotal = site.jobs.filter((job) => job.postedOn).length;
 }`,
   after: `${reportPage()}

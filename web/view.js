@@ -100,7 +100,8 @@ const hoursLabel = ({ zones, preferred, atFirst }) =>
 export function stickersFor(job, today) {
   const stickers = [];
   const add = (name, text, kind = '') => stickers.push(h('li', { class: `sticker ${kind}` }, icon(name), text));
-  if (job.closesOn && daysApart(today, job.closesOn) <= 7) add('deadline', `Apply by ${dayLabel(job.closesOn)}`, 'deadline');
+  const daysLeft = job.closesOn ? daysApart(today, job.closesOn) : null;
+  if (daysLeft !== null && daysLeft >= 0 && daysLeft <= 7) add('deadline', `Apply by ${dayLabel(job.closesOn)}`, 'deadline');
   if (job.travel && job.travel.maxPercent !== 0) add('travel', job.travel.maxPercent ? `Travel up to ${job.travel.maxPercent}%` : 'Some travel');
   if (job.hours.length > 0) add('hours', hoursLabel(job.hours[0]));
   if (job.license.anotherLater) add('license', 'Another license needed later');
@@ -151,7 +152,7 @@ function proof(job, today) {
       row('Office rules', job.remote.officeIfNearby, 'None found'),
       row('On-site visits', job.remote.onsiteAtTimes, 'None found'),
       row('Location label', placesLabel(job.locations) || null),
-      row('Last day to apply', job.closesOn ? dayLabel(job.closesOn) : null),
+      row('Last day to apply', job.closesOn ? `${dayLabel(job.closesOn)}${job.closesEstimated ? ', the employer’s estimate' : ''}` : null),
       row('Employer’s date', job.postedOn ? `${dayLabel(job.postedOn)}, ${ago(job.postedOn, today)}${job.refreshedOn ? `. Refreshed by the employer ${dayLabel(job.refreshedOn)}` : ''}` : null),
       row('First seen here', `${timeLabel(job.firstSeenAt)}${job.initialImport ? ', in the first import' : ''}`),
       row('Link checked', timeLabel(job.lastVerifiedAt)),

@@ -1,6 +1,6 @@
 import { textToBlocks } from '../html.ts';
 import type { AiReader, AiReading } from './ai.ts';
-import { readEmployment, readExperience, readHours, readPay, readTravel, type EmploymentType, type Hours, type Pay, type Travel } from './facts.ts';
+import { readDeadline, readEmployment, readExperience, readHours, readPay, readTravel, type Deadline, type EmploymentType, type Hours, type Pay, type Travel } from './facts.ts';
 import {
   clipQualification, isStudentTitle, isTechnicianTitle, laterLicense, readDegree, readLicense, readPharmacyDegree, readRole, titleSaysPharmacist,
   type DegreeStatus, type LicenseFinding, type LicenseScope, type LicenseStatus, type LicenseTiming,
@@ -12,7 +12,7 @@ import { aimedAtMachines, toSegments, type Segment } from './text.ts';
 import { STATES, statesInLabel } from './places.ts';
 
 /** Raise this when the rules change. Stored descriptions are then read again without contacting employers. */
-export const RULES_VERSION = 'rules-11';
+export const RULES_VERSION = 'rules-12';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';
@@ -45,6 +45,7 @@ export interface Classification {
   travel: Travel | null;
   hours: Hours[];
   experience: string[];
+  deadline: Deadline | null;
   why: string;
   evidence: { qualification: Evidence[]; remote: Excerpt[] };
   decidedBy: string;
@@ -267,6 +268,7 @@ function settle(state: Draft): Classification {
     travel,
     hours: readHours(state.segments),
     experience: readExperience(state.segments),
+    deadline: readDeadline(state.segments),
     why: explain(state),
     evidence: { qualification: onePerPoint(exact(state.evidence, clipQualification)), remote: exact(remote.evidence, clipRemote).slice(0, 3) },
     decidedBy: state.decidedBy,
