@@ -41,7 +41,7 @@ type Cue = 'not required' | 'preferred' | 'required' | 'accepted';
 const CUES: [Cue, RegExp][] = [
   ['not required', /\b(?:not|isn['’]t|no longer)\s+(?:strictly\s+|necessarily\s+)?(?:be\s+)?(?:required|necessary|mandatory|needed)\b|\bdoes\s+not\s+require\b|\bwithout\s+(?:an?\s+)?(?=pharm)/gi],
   ['preferred', /\b(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|preferable|preferably|prefers?)\b|\bpreference\b|\b(?:a|an|is)\s+(?:big\s+|strong\s+|definite\s+|huge\s+)?(?:plus|bonus|asset|advantage)\b|\bnice\s+to\s+have\b|\bideally\b|\badvantageous\b|\bbeneficial\b/gi],
-  ['accepted', /\b(?:accepted|acceptable|considered|in\s+lieu\s+of|qualif(?:y|ies))\b/gi],
+  ['accepted', /\b(?:accepted|acceptable|considered|in\s+lieu\s+of|qualif(?:y|ies)|open\s+to(?=\s+(?:candidates\s+with\s+an?\s+)?pharm))\b/gi],
   ['required', /\b(?:required|requires?|requirement|mandatory|must)\b|\b(?:seeking|looking\s+for|hiring)\b/gi],
 ];
 
@@ -130,7 +130,7 @@ function hasAlternative(group: string, mention: string, others: RegExp, context:
   }
   // "PharmD or equivalent" counts. "PharmD with residency or equivalent" is about the residency.
   const tail = masked.slice(end, end + 45);
-  if (/^[\s).,]*(?:degree)?[\s).,]*or\s+(?:an?\s+)?(?:equivalent|comparable|related|similar|other)/i.test(tail)) return true;
+  if (/^[\s).,]*(?:degree)?[\s).,]*or\s+(?:an?\s+)?(?:equivalent|comparable|related|similar|other|(?:[\w-]+\s+){0,3}degree\b)/i.test(tail)) return true;
   if (/^\s*(?:and\/or|or)\b/i.test(context.clause)) return true;
   if (/^\s*(?:and\/or|or)\b/i.test(context.next) || /\b(?:and\/or|or)\s*[:;,]?\s*$/i.test(context.previous)) return true;
   if (/\bor\s*[:;,]?\s*$/i.test(context.clause)) return true;
@@ -150,9 +150,14 @@ const oneUnitOnly = (clause: string, mention: Mention): boolean => {
 /** "For PharmD, 2 years of experience; for PhD, 4 years" sets the experience for each degree it accepts. */
 const perDegree = (clause: string, mention: Mention): boolean => /^\s*(?:and\s+)?for\s+(?:(?:candidates|applicants|those)\s+with\s+)?(?:an?\s+)?$/i.test(clause.slice(0, mention.start));
 
+/** "Experience working with teammates such as RNs, PharmDs, etc." counts heads. "Open to PharmDs" speaks to the applicant. */
+const crowd = (clause: string, mention: Mention): boolean =>
+  /ds$/i.test(clause.slice(mention.start, mention.end)) && !/\b(?:open\s+to|seek\w*|hiring|recruit\w*|welcom\w+|encourag\w+|consider\w*|eligible|qualified)\b/i.test(clause);
+
 const ownUse = (clause: string, mention: Mention): 'qualification' | 'people' | 'student' => {
   if (perDegree(clause, mention)) return 'qualification';
   const before = clause.slice(Math.max(0, mention.start - 90), mention.start);
+  if (/\bopen\s+to\s+(?:candidates\s+with\s+an?\s+)?$/i.test(before)) return 'qualification';
   const after = clause.slice(mention.end, mention.end + 40);
   if (STUDENT_NEAR.test(clause.slice(Math.max(0, mention.start - 60), mention.end + 24))) return 'student';
   if (PEOPLE_AFTER.test(after)) return 'people';
@@ -174,7 +179,7 @@ export function readDegree(segments: Segment[]): Finding<DegreeStatus | 'Not req
       };
       for (const mention of mentionsOf(clause, PHARMD)) {
         const use = ownUse(clause, mention);
-        if (use === 'student') continue;
+        if (use === 'student' || crowd(clause, mention)) continue;
         const { cue, group, sure, explicit } = strengthOf(clause, mention, segment);
         if (use === 'people') {
           // A coworker mention never qualifies. Inside the qualifications it is odd enough to look at.
