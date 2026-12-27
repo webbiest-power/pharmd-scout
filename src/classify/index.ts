@@ -77,7 +77,7 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   const remote = readRemote(posting.title, posting.locations, posting.workTypeLabel, segments, { weakRemoteLabels: options.weakRemoteLabels });
   const travel = readTravel(segments);
 
-  const sureDegrees = degrees.filter((finding) => finding.sure && finding.status !== 'Not required' && finding.status !== 'Unspecified');
+  const sureDegrees = [...degrees, ...pharmacyDegrees].filter((finding) => finding.sure && finding.status !== 'Not required' && finding.status !== 'Unspecified');
   const required = sureDegrees.filter((finding) => finding.status === 'Required');
   const accepted = sureDegrees.filter((finding) => finding.status === 'Accepted');
   const preferred = sureDegrees.filter((finding) => finding.status === 'Preferred');
