@@ -1,0 +1,19 @@
+# Render Blueprint: one small server with a permanent disk. The app and the six-hour scans run together,
+# because a disk can belong to only one service.
+services:
+  - type: web
+    name: pharmd-scout
+    runtime: docker
+    plan: 1c-2g             # sized for about 100 employers. The estimate for five was 0.5c-512mb with 1 GB of disk
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: ADMIN_TOKEN        # your password for the private pages, made up by Render
+        generateValue: true
+      - key: CONTACT            # an email or web address employers can use to reach you
+        sync: false
+      - key: ANTHROPIC_API_KEY  # optional, turns on AI review of unclear wording
+        sync: false

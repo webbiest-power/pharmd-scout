@@ -1,0 +1,13 @@
+{
+  "about": "8 more real postings, read in full by Claude on December 27, 2026 after the rules had been corrected with the second set. The expected outcomes were written before the app judged them, so the first run against this file is a fair test of the corrected rules.",
+  "postings": [
+    { "employer": "cencora", "requisitionId": "R2620955", "expect": "publish", "degree": "Accepted", "why": "Says it is a remote role. Travel of 50 to 75% is a flag, not an office or a territory" },
+    { "employer": "cencora", "requisitionId": "R2619655", "expect": "publish", "degree": "Preferred" },
+    { "employer": "cencora", "requisitionId": "R2620576", "expect": "review", "why": "Primarily remote, but on site for training, quarterly meetings and as needed" },
+    { "employer": "cencora", "requisitionId": "R2619189", "expect": "publish", "degree": "Preferred" },
+    { "employer": "cencora", "requisitionId": "R2620318", "expect": "publish", "degree": "Accepted" },
+    { "employer": "vizient", "requisitionId": "35990R", "expect": "review", "why": "Says remote from any U.S. location, and also calls itself field-based" },
+    { "employer": "vizient", "requisitionId": "36261R", "expect": "exclude", "why": "Pharmacy consulting, but no PharmD or license is named" },
+    { "employer": "syneos", "requisitionId": "25115242", "expect": "exclude", "why": "Remote, but no PharmD or license is named" }
+  ]
+}

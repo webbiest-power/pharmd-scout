@@ -1,0 +1,170 @@
+{
+  "checkedAt": "2026-12-27T13:38:39Z",
+  "feed": "Default feed, last 7 days, as of December 27, 2026",
+  "sampled": 10,
+  "feedSize": 10,
+  "passed": 10,
+  "otherFacts": {
+    "rightFirstTry": 6,
+    "rightAfterFixes": 10,
+    "wrongFirstTry": [
+      "JR216060",
+      "1672752",
+      "R2620955",
+      "JR-0000009290"
+    ]
+  },
+  "note": "The feed held 10 jobs, fewer than 20, so every one was checked. Each posting was reopened on the employer’s own site and was the same job, still open, with the right date, remote status and qualifications. Four of the ten cards first had a wrong or missing fact about pay or where you can live. Those are fixed. Ten jobs say little about future results.",
+  "rows": [
+    {
+      "employer": "UnitedHealth Group",
+      "requisitionId": "2404376",
+      "title": "Vice President - Formulary Strategy and Medical Drug Mgmt. - Remote",
+      "url": "https://careers.unitedhealthgroup.com/job/minnetonka/vice-president-formulary-strategy-and-medical-drug-mgmt-remote/34088/104906141696",
+      "saw": "Open, posted December 21, remote from anywhere in the U.S. Requires a PharmD and a pharmacist license.",
+      "reopenedAt": "2026-12-27, 12:32 to 12:51 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "The Cigna Group",
+      "requisitionId": "26011852",
+      "title": "Managed Care Resident - Remote - Express Scripts (Health Plans)",
+      "url": "https://cigna.wd5.myworkdayjobs.com/cignacareers/job/United-States-Work-at-Home/Managed-Care-Resident---Remote---Express-Scripts--Health-Plans-_26011852",
+      "saw": "Open, posted December 21, work type Remote. Requires a PharmD, with a license within 90 days of the start.",
+      "reopenedAt": "2026-12-27, 12:32 to 12:51 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "Cencora",
+      "requisitionId": "R2620955",
+      "title": "Managing Consultant, Health System Specialty Pharmacy",
+      "url": "https://myhrabc.wd5.myworkdayjobs.com/Global/job/Remote-Colorado/Managing-Consultant--Health-System-Specialty-Pharmacy_R2620955",
+      "saw": "Open, posted December 22, a remote role. Accepts a PharmD or a BS in pharmacy and requires a license in any state. Travel up to 50 to 75%.",
+      "reopenedAt": "2026-12-27, 13:38 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "Cencora",
+      "requisitionId": "R2619655",
+      "title": "Infusion Managing Consultant",
+      "url": "https://myhrabc.wd5.myworkdayjobs.com/Global/job/Remote-USA/Infusion-Managing-Consultant_R2619655",
+      "saw": "Open, posted December 21, labeled Remote USA. A PharmD is preferred. Travel up to 35%.",
+      "reopenedAt": "2026-12-27, 13:38 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "CVS Health",
+      "requisitionId": "R1033773",
+      "title": "Lead Director, Payer Relations",
+      "url": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/Work-At-Home-Rhode-Island/Lead-Director--Payer-Relations_R1033773",
+      "saw": "Open, posted December 21, fully remote for candidates in the U.S. Lists a PharmD among preferred degrees.",
+      "reopenedAt": "2026-12-27, 12:32 to 12:51 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "Uniphar",
+      "requisitionId": "JR-0000009290",
+      "title": "Experienced Medical Information Specialist RN/RPH",
+      "url": "https://uniphar.wd3.myworkdayjobs.com/uniphar_external_careers/job/US---Remote/Experienced-Medical-Information-Specialist-RN-RPH_JR-0000009290",
+      "saw": "Open, posted December 21, fully remote in the U.S. Accepts an RN or a pharmacist license.",
+      "reopenedAt": "2026-12-27, 13:38 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "Elevance Health",
+      "requisitionId": "JR216060",
+      "title": "Pharmacist Consultant",
+      "url": "https://elevancehealth.wd1.myworkdayjobs.com/ANT/job/PR-SAN-JUAN-654-MUNOZ-RIVERA-AVE-SUITES-1500--1600/Pharmacist-Consultant_JR216060",
+      "saw": "Open, posted December 24, last day January 23. Virtual except for in-person training, for people near San Juan or Mayagüez. Requires a license and prefers a PharmD.",
+      "reopenedAt": "2026-12-27, 13:38 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "CVS Health",
+      "requisitionId": "R1129911",
+      "title": "Clinical Pharmacist - Medicaid Prior Authorization",
+      "url": "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers/job/Work-At-Home-Texas/Clinical-Pharmacist---Medicaid-Prior-Authorization_R1129911",
+      "saw": "Open, posted December 23, work type Remote. Accepts a BS in Pharmacy or a PharmD and requires a Texas or Arizona license.",
+      "reopenedAt": "2026-12-27, 12:32 to 12:51 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "Centene",
+      "requisitionId": "1672752",
+      "title": "Clinical Formulary Pharmacist",
+      "url": "https://centene.wd5.myworkdayjobs.com/Centene_External/job/Remote-FL/Clinical-Formulary-Pharmacist_1672752-1",
+      "saw": "Open, posted December 22, last day December 28, fully remote. Accepts a bachelor’s degree or a PharmD in pharmacy and requires a license.",
+      "reopenedAt": "2026-12-27, 13:38 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    },
+    {
+      "employer": "Health Care Service Corporation",
+      "requisitionId": "R0055232",
+      "title": "Clinical Pharmacist (Remote in Arizona or New Mexico)",
+      "url": "https://hcsc.wd1.myworkdayjobs.com/HCSC_External/job/National-Remote/Clinical-Pharmacist_R0055232-1",
+      "saw": "Open, posted December 22, remote for people who live in New Mexico or Arizona, 25% travel. Requires a license and prefers a PharmD.",
+      "reopenedAt": "2026-12-27, 13:38 UTC",
+      "checks": {
+        "sameJob": true,
+        "open": true,
+        "date": true,
+        "remote": true,
+        "qualifications": true
+      }
+    }
+  ]
+}

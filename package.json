@@ -1,0 +1,27 @@
+{
+  "name": "pharmd-scout",
+  "version": "0.1.0",
+  "description": "Finds verified remote U.S. jobs for pharmacists and PharmD graduates straight from employers' own hiring systems.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.21.0 || >=24.5.0" },
+  "scripts": {
+    "start": "node --use-env-proxy --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA src/server.ts",
+    "worker": "node --use-env-proxy --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA src/worker.ts",
+    "scan": "node --use-env-proxy --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA src/cli.ts scan",
+    "cli": "node --use-env-proxy --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA src/cli.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "preview": "node --disable-warning=ExperimentalWarning scripts/build-preview.ts",
+    "site": "node --disable-warning=ExperimentalWarning scripts/build-site.ts"
+  },
+  "dependencies": {
+    "@energetic-ai/core": "0.2.0",
+    "@energetic-ai/embeddings": "0.2.0",
+    "@energetic-ai/model-embeddings-en": "0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

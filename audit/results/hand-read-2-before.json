@@ -1,0 +1,343 @@
+{
+  "matchesExpected": 26,
+  "matchesShown": 22,
+  "matchesFullyRight": 22,
+  "othersExpected": 11,
+  "othersRight": 7,
+  "wronglyShown": 0,
+  "rows": [
+    {
+      "employer": "elevance",
+      "requisitionId": "JR213616",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "elevance",
+      "requisitionId": "JR216060",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "elevance",
+      "requisitionId": "JR215703",
+      "expect": "exclude",
+      "why": "Hybrid, in the office 1 to 2 days a week",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "elevance",
+      "requisitionId": "JR215738",
+      "expect": "exclude",
+      "why": "Hybrid, in the office 1 to 2 days a week",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "elevance",
+      "requisitionId": "JR202788",
+      "expect": "exclude",
+      "why": "Hybrid, in the office 3 days a week",
+      "got": "exclude",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "humana",
+      "requisitionId": "R-438636",
+      "expect": "publish",
+      "degree": "Required",
+      "got": "publish",
+      "gotDegree": "Required",
+      "pass": true
+    },
+    {
+      "employer": "humana",
+      "requisitionId": "R-430354",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "humana",
+      "requisitionId": "R-438305",
+      "expect": "publish",
+      "degree": "Required",
+      "got": "publish",
+      "gotDegree": "Required",
+      "pass": true
+    },
+    {
+      "employer": "humana",
+      "requisitionId": "R-438888",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "humana",
+      "requisitionId": "R-428997",
+      "expect": "publish",
+      "degree": "Required",
+      "got": "publish",
+      "gotDegree": "Required",
+      "pass": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1672752",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1679120",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1678393",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1677335",
+      "expect": "publish",
+      "degree": "Required",
+      "got": "publish",
+      "gotDegree": "Required",
+      "pass": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1678370",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1680063",
+      "expect": "review",
+      "why": "A PharmD may replace the required degree, but only for one pharmacy unit",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": false
+    },
+    {
+      "employer": "cigna",
+      "requisitionId": "26015271",
+      "expect": "exclude",
+      "why": "Remote, but no PharmD or license is named",
+      "got": "review",
+      "gotDegree": "Unspecified",
+      "pass": false
+    },
+    {
+      "employer": "cigna",
+      "requisitionId": "26015017",
+      "expect": "review",
+      "why": "Hybrid by default, but virtual will be considered",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": false
+    },
+    {
+      "employer": "cigna",
+      "requisitionId": "26010914",
+      "expect": "review",
+      "why": "Hybrid by default, but virtual will be considered",
+      "got": "exclude",
+      "gotDegree": "Required",
+      "pass": false
+    },
+    {
+      "employer": "cigna",
+      "requisitionId": "26014547",
+      "expect": "exclude",
+      "why": "On site in a company office",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "hcsc",
+      "requisitionId": "R0055232",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "hcsc",
+      "requisitionId": "R0056881",
+      "expect": "exclude",
+      "why": "Hybrid, in the office 3 days a week",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-115693",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-116214",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-117591",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "review",
+      "gotDegree": "Accepted",
+      "pass": false
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-112252",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "uniphar",
+      "requisitionId": "JR-0000009290",
+      "expect": "publish",
+      "degree": "Unspecified",
+      "got": "publish",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "anewhealth",
+      "requisitionId": "R-108999",
+      "expect": "review",
+      "why": "Says it is a remote position, and also that the person must commute to several sites",
+      "got": "review",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "beone",
+      "requisitionId": "R37144",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "beone",
+      "requisitionId": "R37688",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "beone",
+      "requisitionId": "R38432",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "beone",
+      "requisitionId": "R37116",
+      "expect": "exclude",
+      "why": "Remote medical affairs job, but no PharmD or license is named",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "travere",
+      "requisitionId": "R-101021",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "cardinal",
+      "requisitionId": "20192900",
+      "expect": "publish",
+      "degree": "Unspecified",
+      "got": "publish",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "propharma",
+      "requisitionId": "JR 11241",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": false
+    },
+    {
+      "employer": "propharma",
+      "requisitionId": "JR 11143",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": false
+    },
+    {
+      "employer": "propharma",
+      "requisitionId": "JR 11270",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "exclude",
+      "gotDegree": "Preferred",
+      "pass": false
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+// Shared by the server and the browser, so the app, the API and the offline copy always filter the same way.
+
+/** @typedef {{q?:string, view?:string, days?:number, state?:string, license?:string, licensedIn?:string[], degrees?:string[], types?:string[], payMin?:number, payUnlisted?:boolean, hideTitle?:boolean, seen?:boolean}} Filters */
+
+export const DEFAULTS = Object.freeze({
+  q: '', view: 'all', days: 7, state: '', license: '', licensedIn: [], degrees: [], types: [], payMin: 0, payUnlisted: false, hideTitle: false, seen: false,
+});
+
+export const HOURS_PER_YEAR = 2080;
+
+const dayNumber = (date) => Math.round(Date.parse(`${date}T12:00:00Z`) / 86_400_000);
+
+/** Whole calendar days since the employer's posting date. */
+export const ageInDays = (postedOn, today) => dayNumber(today) - dayNumber(postedOn);
+
+export const yearlyTop = (pay) => (pay ? pay.max * (pay.unit === 'hour' ? HOURS_PER_YEAR : 1) : 0);
+
+/** Can someone living in this state take the job? "unknown" means the employer did not say. */
+export function openToState(job, state) {
+  if (job.remote.excludedStates.includes(state)) return 'no';
+  if (job.remote.scope === 'nationwide') return 'yes';
+  if (job.remote.scope === 'listed states') {
+    if (job.remote.states.includes(state)) return 'yes';
+    // One state on a label can be the home office. Several labels, or a sentence, are a real list.
+    return job.remote.scopeBasis === 'label' && job.remote.states.length === 1 ? 'unknown' : 'no';
+  }
+  if (job.remote.scope === 'near an office') return job.remote.states.length === 0 || job.remote.states.includes(state) ? 'unknown' : 'no';
+  return 'unknown';
+}
+
+/** Does the job need a license from a state the person does not hold? */
+export function licenseFits(job, held) {
+  if (job.license.status !== 'Required' || held.length === 0) return true;
+  if (job.license.scope === 'listed states' && job.license.states.length > 0) return job.license.states.some((state) => held.includes(state));
+  return true;
+}
+
+export function matches(job, filters, today) {
+  const f = { ...DEFAULTS, ...filters };
+  if (f.view !== 'all' && !job.views.includes(f.view)) return false;
+  if (f.seen) {
+    if (job.postedOn) return false;
+  } else {
+    if (!job.postedOn) return false;
+    if (ageInDays(job.postedOn, today) > f.days) return false;
+  }
+  if (f.hideTitle && job.titleSaysPharmacist) return false;
+  if (f.degrees.length > 0 && !f.degrees.includes(job.degree.status)) return false;
+  if (f.types.length > 0 && !job.employment.some((type) => f.types.includes(type))) return false;
+  if (f.license && job.license.status !== f.license) return false;
+  if (f.state && openToState(job, f.state) === 'no') return false;
+  if (!licenseFits(job, f.licensedIn)) return false;
+  if (f.payMin > 0) {
+    if (!job.pay) {
+      if (!f.payUnlisted) return false;
+    } else if (yearlyTop(job.pay) < f.payMin) return false;
+  }
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length > 0) {
+    const text = (job.searchText ?? '').toLowerCase();
+    if (!words.every((word) => text.includes(word))) return false;
+  }
+  return true;
+}
+
+/** Newest first. On the same day, jobs a title search would miss come first. */
+export function byNewest(a, b) {
+  const [left, right] = [a.postedOn ?? a.firstSeenAt.slice(0, 10), b.postedOn ?? b.firstSeenAt.slice(0, 10)];
+  if (left !== right) return left < right ? 1 : -1;
+  if (a.titleSaysPharmacist !== b.titleSaysPharmacist) return a.titleSaysPharmacist ? 1 : -1;
+  return a.title.localeCompare(b.title);
+}
+
+export const applyFilters = (jobs, filters, today) => jobs.filter((job) => matches(job, filters, today)).sort(byNewest);
+
+/** Counts each job once, however many views it fits. */
+export function summarize(jobs) {
+  const missed = jobs.filter((job) => !job.titleSaysPharmacist);
+  const byDegree = { Required: 0, Accepted: 0, Preferred: 0, Unspecified: 0 };
+  for (const job of missed) byDegree[job.degree.status] += 1;
+  return { total: jobs.length, missedByTitleSearch: missed.length, missedByDegree: byDegree };
+}
+
+/** Reads filters from a web address, ignoring anything it does not recognize. */
+export function fromParams(params) {
+  const list = (key) => (params.get(key) ?? '').split(',').map((item) => item.trim()).filter(Boolean);
+  const days = Number(params.get('days'));
+  const payMin = Number(params.get('payMin'));
+  return {
+    q: (params.get('q') ?? '').slice(0, 120),
+    view: ['all', 'hidden', 'eligible', 'pharmacist'].includes(params.get('view')) ? params.get('view') : 'all',
+    days: [1, 2, 7, 30].includes(days) ? days : 7,
+    state: /^[A-Z]{2}$/.test(params.get('state') ?? '') ? params.get('state') : '',
+    license: ['Required', 'Accepted', 'Preferred', 'Not required', 'Not stated'].includes(params.get('license')) ? params.get('license') : '',
+    licensedIn: list('licensedIn').filter((code) => /^[A-Z]{2}$/.test(code)),
+    degrees: list('degrees').filter((item) => ['Required', 'Accepted', 'Preferred', 'Unspecified'].includes(item)),
+    types: list('types').filter((item) => ['Full time', 'Part time', 'PRN', 'Contract', 'Temporary', 'Not stated'].includes(item)),
+    payMin: Number.isFinite(payMin) && payMin > 0 ? payMin : 0,
+    payUnlisted: params.get('payUnlisted') === '1',
+    hideTitle: params.get('hideTitle') === '1',
+    seen: params.get('seen') === '1',
+  };
+}
+
+export function toParams(filters) {
+  const params = new URLSearchParams();
+  const f = { ...DEFAULTS, ...filters };
+  for (const [key, value] of Object.entries(f)) {
+    if (JSON.stringify(value) === JSON.stringify(DEFAULTS[key])) continue;
+    params.set(key, Array.isArray(value) ? value.join(',') : value === true ? '1' : String(value));
+  }
+  return params;
+}

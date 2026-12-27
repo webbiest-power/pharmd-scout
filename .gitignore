@@ -1,0 +1,6 @@
+.env
+data/*.db*
+data/captures/
+dist/
+site/
+node_modules/

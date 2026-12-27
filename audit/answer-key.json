@@ -1,0 +1,587 @@
+{
+  "date": "2026-12-23",
+  "timeZone": "America/New_York",
+  "method": "Every job Pfizer and Prime Therapeutics showed as posted on December 23 was listed from their own sites on December 27. All 23 U.S. jobs were opened and read. The app's filters, results and classifier were not used.",
+  "widened": {
+    "reason": "No eligible job on the audit date, so the check was widened toward December 20 through 26, as recorded beforehand.",
+    "prime": "Finished. All 7 jobs from the seven days were read, none eligible.",
+    "pfizer": "Not finished. 8 of the U.S. jobs from December 22 were read, none eligible. The rest of the week was not read."
+  },
+  "jobs": [
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968917",
+      "title": "Representante de Salud Especialista en Ciencia (Oncología) - CDMX",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Mexico---Remote/Representante-de-Salud-Especialista-en-Ciencia---CDMX_4968917",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "Mexico - Remote"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969825",
+      "title": "Vaccines Specialist, Health and Science Professional - Davis, CA",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---California---Remote/Vaccines-Specialist--Health-and-Science-Professional---Davis--CA_4969825-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for",
+      "evidence": [
+        "Drive sales in assigned territory"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969757",
+      "title": "Vaccines Specialist, Health and Science Professional - Spring, TX",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Texas---Remote/Vaccines-Specialist--Health-and-Science-Professional---Spring--TX_4969757-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for",
+      "evidence": [
+        "Drive sales in assigned territory"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969759",
+      "title": "Operador de Servicios",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Mexico---Toluca/Operador-de-Servicios_4969759-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "Mexico - Toluca"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969764",
+      "title": "Vaccines Specialist, Health and Science Professional - Sugarland, TX",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Texas---Remote/Vaccines-Specialist--Health-and-Science-Professional---Sugarland--TX_4969764-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for",
+      "evidence": [
+        "Drive sales in assigned territory"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969756",
+      "title": "Vaccines Specialist, Health and Science Professional - Houston S,TX",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Texas---Remote/Vaccines-Specialist--Health-and-Science-Professional---Houston-S-TX_4969756-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for. A pharmacist is one example of accepted experience",
+      "evidence": [
+        "Must reside within a workable distance"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969802",
+      "title": "IM Health and Science System Specialist - Portland, ME",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Maine---Remote/IM-Health-and-Science-System-Specialist---Portland--ME_4969802-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for. Pharmacists are customers",
+      "evidence": [
+        "Work Location Assignment: Remote - Field Based"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969328",
+      "title": "Neuroscience Specialist, Health and Science Professional - Concord, NH",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---New-Hampshire---Concord/Neuroscience-Specialist--Health-and-Science-Professional---Concord--NH_4969328-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for",
+      "evidence": [
+        "Drives sales in assigned territory"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968730",
+      "title": "Internal Medicine Health & Science System Specialist - Washington DC",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---District-of-Columbia---Washington-DC/Internal-Medicine-Health---Science-System-Specialist---Washington-DC_4968730-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for. Pharmacists are customers",
+      "evidence": [
+        "Work Location Assignment: Remote - Field Based."
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4966887",
+      "title": "Gastroenterology Health & Science Specialist - Kansas City , KS",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Kansas---Remote/Gastroenterology-Health---Science-Specialist---Kansas-City---KS_4966887-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for",
+      "evidence": [
+        "a field-based specialty sales role"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4958422",
+      "title": "Vaccines Specialist, Health and Science Professional - Flushing, NY",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---New-York---Remote/Vaccines-Specialist--Health-and-Science-Professional---Flusing--NY_4958422-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Sales territory job, no PharmD or license asked for",
+      "evidence": [
+        "Must live within 25 miles of the border of the territory"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969843",
+      "title": "Health Representative Manager",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Saudi-Arabia---Riyadh/Health-Representative-Manager_4969843",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "Saudi-Arabia - Riyadh"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969801",
+      "title": "IRM Risk and Quality Process Improvement Lead",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Massachusetts---Andover/IRM-Risk-and-Quality-Process-Improvement-Lead_4969801-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Hybrid, no PharmD named",
+      "evidence": [
+        "Hybrid"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969205",
+      "title": "Senior Manager, Agentic Platform Owner",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Costa-Rica---Escazu/Senior-Manager--Agentic-Platform-Owner_4969205",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "Costa-Rica - Escazu"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969207",
+      "title": "Intake & Feasibility Solution Owner",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Costa-Rica---San-Jose/Intake---Feasibility-Solution-Owner_4969207",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "Costa-Rica - San-Jose"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969206",
+      "title": "Senior Manager, Pricing-Decision Owner",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Costa-Rica---San-Jose/Senior-Manager--Pricing-Decision-Owner_4969206",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "Costa-Rica - San-Jose"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969407",
+      "title": "Director, Agentic Operations Lead",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Costa-Rica---San-Jose/Director--Agentic-Operations-Lead_4969407",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "Costa-Rica - San-Jose"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969191",
+      "title": "Director, Women's Health Lifecycle Management & Strategic Initiatives",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---New-York---New-York-City/Director--Women-s-Health-Lifecycle-Management---Strategic-Initiatives_4969191-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On site, no PharmD named",
+      "evidence": [
+        "Work Location Assignment: On Premise"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968563",
+      "title": "Director, Obesity Lifecycle Management, Global Commercial Development",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---New-York---New-York-City/Director--Obesity-Lifecycle-Management--Global-Commercial-Development_4968563-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On site, no PharmD named",
+      "evidence": [
+        "Work Location Assignment: On Premise"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969149",
+      "title": "Process Technician (Rotating 2nd Shift)",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Massachusetts---Andover/Process-Technician--Rotating-2nd-Shift-_4969149-2",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On-site manufacturing job",
+      "evidence": [
+        "High School Diploma or GED"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969463",
+      "title": "Principal Process Engineer",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Kansas---McPherson/Principal-Process-Engineer_4969463-2",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On-site engineering job, no remote wording",
+      "evidence": []
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969484",
+      "title": "Senior Associate Scientist",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---New-York---Pearl-River/Senior-Associate-Scientist_4969484-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On site",
+      "evidence": [
+        "Work Location Assignment: On Premise"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969064",
+      "title": "Analytical Scientist",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Connecticut---Groton/Analytical-Scientist_4969064-2",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On site",
+      "evidence": [
+        "Work Location Assignment: On Premise"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969879",
+      "title": "市场助理",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shanghai---Shanghai/_4969879",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "China - Shanghai - Shanghai"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4966762",
+      "title": "Marketing Manager-GU Portfolio",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shanghai---Shanghai/Marketing-Manager-GU-Portfolio_4966762",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "China - Shanghai - Shanghai"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969758",
+      "title": "Specialist, Omnichannel Insights & Analytics",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Egypt---Cairo/Specialist--Omnichannel-Insights---Analytics_4969758",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "Egypt - Cairo"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969840",
+      "title": "医学信息沟通专员 济南",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shandong---Jinan/-_4969840",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "China - Shandong - Jinan"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969839",
+      "title": "高级医学信息沟通专员 济南莱芜",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shandong---Jinan/-_4969839",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "China - Shandong - Jinan"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969873",
+      "title": "偏头痛组-医学信息沟通专员-昆明",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Yunnan---Kunming/--_4969873",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "China - Yunnan - Kunming"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969855",
+      "title": "HR Support Specialist (bepaalde duur 1 jaar)",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Belgium---Puurs/HR-Support-Specialist_4969855",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "Belgium - Puurs"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969814",
+      "title": "Manager, Data Engineer",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Greece---Thessaloniki-Pylaia/Manager--Data-Engineer_4969814",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "Greece - Thessaloniki Pylaia"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968638",
+      "title": "Senior Manager, Manufacturing Agentic Solutions Engineer",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/Greece-Thessaloniki-Chortiatis/Senior-Manager--Manufacturing-Agentic-Solutions-Engineer_4968638-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "Greece-Thessaloniki Chortiatis"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969877",
+      "title": "LC-医学信息沟通专员-哈尔滨",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Heilongjiang---Haerbin/LC--_4969877",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "China - Heilongjiang - Haerbin"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969251",
+      "title": "Manager Contract Management",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Illinois---Lake-Forest/Manager-Contract-Management_4969251-2",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Hybrid, no PharmD named",
+      "evidence": [
+        "Hybrid"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968373",
+      "title": "QC Scientist III",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Massachusetts---Andover/QC-Scientist-III_4968373-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. On site",
+      "evidence": [
+        "Work Location Assignment: On Premise"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969548",
+      "title": "代谢事业部-Marketing Manager",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shanghai---Shanghai/-Marketing-Manager_4969548",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "China - Shanghai - Shanghai"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969547",
+      "title": "代谢事业部-Marketing Lead",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shanghai---Shanghai/-Marketing-Lead_4969547",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "China - Shanghai - Shanghai"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969833",
+      "title": "零售代表-云南红河",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/CHN---YN---Yunnan/-_4969833",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "CHN - YN - Yunnan"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969834",
+      "title": "零售代表-云南曲靖",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/CHN---YN---Yunnan/-_4969834",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "CHN - YN - Yunnan"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969775",
+      "title": "Market Compliance Lead: EM & China",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Shanghai---Shanghai/Market-Compliance-Lead--EM---China_4969775",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "China - Shanghai - Shanghai"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4963246",
+      "title": "【医学部】辉瑞制药-Medical Science Liaison-血液肿瘤-广州",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Guangdong---Guangzhou/XMLNAME----Sr-Medical-Science-Liaison--_4963246-2",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location",
+      "evidence": [
+        "China - Guangdong - Guangzhou"
+      ]
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968518",
+      "title": "业务卓越项目经理-北京或上海",
+      "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/China---Beijing---Beijing/XMLNAME----_4968518-1",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Outside the U.S. by its main location. The second location was not opened",
+      "evidence": [
+        "China - Beijing - Beijing"
+      ]
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17684",
+      "title": "Dir Organizational Effectiveness - Remote",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": [],
+      "linkNote": "The exact link was not recorded. This is the employer’s job list."
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17701",
+      "title": "Solution Strategist Principal",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers/job/Home/Solution-Strategist-Principal_R-17701",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": []
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17700",
+      "title": "Principal Solution Strategist - Remote",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": [],
+      "linkNote": "The exact link was not recorded. This is the employer’s job list."
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17699",
+      "title": "Sr. Cloud Platform Engineer GCP - Remote",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": [],
+      "linkNote": "The exact link was not recorded. This is the employer’s job list."
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17025",
+      "title": "Sr. Data Solution Product Owner - Pharmacy Claims Data - Remote",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers/job/Home/Sr-Data-Solution-Product-Owner---Pharmacy-Claims-Data---Remote_R-17025",
+      "postedOn": "2026-12-23",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": []
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17705",
+      "title": "Senior Underwriter - Remote",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers/job/Home/Senior-Underwriter---Remote_R-17705",
+      "postedOn": "2026-12-24",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": []
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17695",
+      "title": "Account Manager- REMOTE",
+      "url": "https://primetherapeutics.wd1.myworkdayjobs.com/PrimeTherapeuticsCareers/job/Home/Account-Manager--REMOTE_R-17695",
+      "postedOn": "2026-12-21",
+      "eligible": false,
+      "reason": "Read in full. Remote, but asks for a bachelor's degree only",
+      "evidence": []
+    }
+  ]
+}

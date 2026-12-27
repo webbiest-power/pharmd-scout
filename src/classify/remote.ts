@@ -1,0 +1,288 @@
+import { clip, type Clip } from './excerpt.ts';
+import { isAmericanCountry, namesTheCountry, placeKind, stateOfOffice, statesIn, statesInLabel } from './places.ts';
+import type { Segment } from './text.ts';
+
+export type RemoteStatus = 'remote' | 'not remote' | 'unsure';
+export type RemoteScope = 'nationwide' | 'listed states' | 'near an office' | 'not stated';
+
+export interface Excerpt {
+  text: string;
+  /** Where on the employer's posting the words come from. */
+  from: 'title' | 'location label' | 'work type field' | 'description';
+  /** Set when the excerpt is part of a longer sentence. */
+  cutBefore?: boolean;
+  cutAfter?: boolean;
+}
+
+export interface RemoteReading {
+  status: RemoteStatus;
+  scope: RemoteScope;
+  /** Whether the scope comes from the employer's sentences or only from a label such as "Work At Home-Texas". */
+  scopeBasis: 'text' | 'label' | null;
+  /** States where the employer says you must live, or the states of the offices you must live near. */
+  states: string[];
+  excludedStates: string[];
+  /** The employer's own words on where you must live. */
+  residency: string | null;
+  /** Office days that apply only to people who live near an office. */
+  officeIfNearby: string | null;
+  /** On-site training or meetings now and then in a job that is otherwise remote. */
+  onsiteAtTimes: string | null;
+  /** True when a sentence in the description says the job is remote, not only a label or the title. */
+  statedInText: boolean;
+  evidence: Excerpt[];
+  reason: string;
+}
+
+const REMOTE_WORD = /\b(?:remote(?:ly)?|work(?:ing)?[- ](?:at|from)[- ]home|wfh|telecommut\w*|telework\w*|virtual|home[- ]based)\b/i;
+/** Words that make a sentence say this job is remote, rather than mentioning remote tools, patients or teams. */
+const REMOTE_JOB = [
+  /\b(?:100\s?%|fully|completely|entirely|permanently|full[- ]time)\s+(?:remote|virtual|work[- ](?:from|at)[- ]home|telecommut\w+)\b/i,
+  /\b(?:role|position|job|opportunity|opening|this)\s+(?:is|will be|can be|may be|offers|allows)\s+(?:an?\s+)?(?:\w+\s+){0,3}(?:remote|work[- ](?:from|at)[- ]home|virtual|home[- ]based|telecommut\w+)\b/i,
+  /\bremote\s+(?:role|position|job|opportunity|opening|work\s+(?:arrangement|location)|eligible|based|within|in|from|across|anywhere|nationwide|u\.?s)\b/i,
+  /\b(?:work|working)\s+(?:remotely|from\s+home|at\s+home|virtually)\b/i,
+  /\bwork\s+location(?:\s+assignment)?\s*:\s*(?:fully\s+)?(?:remote|home)\b/i,
+  /\b(?:location|workplace(?:\s+type)?|work\s+(?:type|style|arrangement|model|setting))\s*:\s*(?:[\w,. ]{0,30}\b)?(?:remote|work\s+(?:from|at)\s+home|virtual)\b/i,
+  /^#?\s*(?:fully\s+)?remote\b/i,
+  /\b(?:flexibility|ability|option|opportunity)\s+to\s+(?:telecommute|telework|work\s+(?:remotely|from\s+home|at\s+home))\b/i,
+  /\btelecommut(?:e|ing)\b\W{0,3}(?:from|anywhere|within)\b/i,
+  /#\s?LI[-_ ]?remote\b/i,
+];
+/** Employers add tags such as #LI-Hybrid, often at the very end of a posting. */
+const HYBRID_TAG = /#\s?LI[-_ ]?hybrid\b/i;
+const ONSITE_TAG = /#\s?LI[-_ ]?on-?site\b/i;
+const ABOUT_THE_JOB = /\b(?:role|position|job|opportunity|opening|this)\b/i;
+/** Remote is mentioned but is about something else, or is limited. */
+const NOT_THIS_JOB = /\b(?:remote\s+(?:patients?|monitoring|sites?|teams?|employees|workers|access|support\s+tools?|control|sensing|locations|areas|visits?|audits?|meetings?)|occasional(?:ly)?\s+(?:remote|work)|virtual\s+(?:meetings?|visits?|care|health|reality|assistants?|events?|private|interviews?|platforms?|congress\w*|training)|not\s+(?:a\s+)?(?:remote|eligible)|no\s+remote|if\s+you\s+will\s+be\s+working\s+at\s+home|occasionally\s+or\s+permanently|managing\s+remote|manage\s+remote)\b/i;
+
+const HYBRID = /\bhybrid\s+(?:role|position|job|schedule|work|working|model|arrangement|environment|remote|office|basis|setting|opportunity|in|onsite|on-site|eligible)\b|\b(?:role|position|job|schedule|location|assignment|workplace(?:\s+type)?|arrangement|work\s+(?:type|style|model|setting))\b[^.;]{0,30}?\bhybrid\b|^\s*#?\s*hybrid\b/i;
+const NUMBER = String.raw`(?:\d|one|two|three|four|five|1|2|3|4|5)`;
+const OFFICE_DAYS = new RegExp(
+  String.raw`\b${NUMBER}(?:\s*(?:\+|or\s+more|-\s*\d|to\s+${NUMBER}))?\s*(?:\(\d\)\s*)?(?:days?|times|x)\s*(?:a|per|each|\/|every)?\s*(?:week|wk|month)?(?:ly)?\s*(?:in|at|on|from)?[- ]?(?:the\s+|our\s+|an?\s+)?(?:\w+\s+){0,2}(?:office|on-?site|site|in[- ]person|campus)\b|\b(?:in[- ]office|on-?site|in[- ]person)\s+(?:\w+\s+){0,3}${NUMBER}\s*(?:\(\d\)\s*)?days?\b`,
+  'i',
+);
+const OFFICE_VISITS = new RegExp(
+  String.raw`\b(?:an?|${NUMBER}|monthly|weekly|bi-?weekly)\s+(?:\w+\s+){0,2}(?:office|on-?site|in[- ]person|in[- ]office)\s+(?:visits?|days?|meetings?|attendance)\s*(?:per|a|each|every|\/)\s*(?:week|month)\b|\b(?:weekly|monthly|bi-?weekly)\s+(?:office|on-?site|in[- ](?:person|office))\s+(?:visits?|days?|meetings?)\b`,
+  'i',
+);
+const OFFICE_SHARE = /\b(?:in[- ]person|on-?site|in[- ]office|in\s+(?:the|our|your|an)\s+(?:\w+\s+){0,3}office)\b[^.;]{0,60}\b[1-9]\d{0,2}\s?%|\b[1-9]\d{0,2}\s?%\s+(?:of\s+(?:the\s+|your\s+)?(?:time|week)\s+)?(?:in[- ]person|on-?site|in[- ]office|in\s+(?:the|our)\s+office)\b/i;
+/** A set share of time or number of days in an office, however it is worded. */
+const setsOfficeDays = (text: string): boolean => OFFICE_DAYS.test(text) || OFFICE_VISITS.test(text) || (OFFICE_SHARE.test(text) && !/\btravel/i.test(text));
+const ONSITE = /\b(?:this|the)\s+(?:is\s+an?\s+)?(?:role|position|job|opportunity)?\s*(?:is\s+|will\s+be\s+|requires\s+|is\s+an\s+)?(?:fully\s+|100\s?%\s+)?(?:on-?site|in[- ]office|in[- ]person)\b(?!\s+(?:visits?|meetings?|training|interviews?))|\bwork\s+location(?:\s+assignment)?\s*:\s*(?:on[- ]?(?:site|premises?)|office|flexible)\b|\bmust\s+(?:be\s+able\s+to\s+)?(?:commute|report)\s+(?:daily\s+)?(?:to|in(?:to)?)\b|\bnot\s+(?:a\s+)?remote\b|\bno\s+remote\b/i;
+const ONSITE_LABEL = /\b(?:on-?site|in[- ]office|in[- ]person|on[- ]premises?)\b/i;
+const NEAR_OFFICE = /\b(?:if|for\s+(?:all\s+)?(?:hires|employees|candidates|those|team\s+members)|(?:hires|employees|candidates|applicants|those)\s+(?:who|within|living|residing|located|in))\b[^.]{0,140}\b(?:office|on-?site|in[- ]person)\b/i;
+/** "People who live near one of our offices are encouraged to work hybrid" and "remote, unless you live near our site, where we work hybrid". */
+const NEAR_SITE_HYBRID = /\b(?:if|unless|hires?|employees|candidates?|applicants?|those|people)\b[^.]{0,120}\b(?:near|close\s+to|within|commut\w+)\b[^.]{0,120}\b(?:offices?|sites?|campus|locations?)\b[^.]{0,120}\bhybrid\b/i;
+/** "Primarily remote" is not fully remote. */
+const MOSTLY_REMOTE = /\b(?:role|position|job|opportunity|schedule|work|this)\b[^.;]{0,30}\b(?:is|are|will\s+be)\s+(?:an?\s+)?(?:primarily|mostly|mainly|largely|predominantly|partially|partly)\s+(?:an?\s+)?(?:remote|virtual|work[- ]from[- ]home|home[- ]based)\b/i;
+/** Training, meetings or visits on site now and then. */
+const ONSITE_AT_TIMES = /\b(?:on-?site|in[- ]person|face-to-face|in\s+(?:the|our)\s+office)\b[^.;]{0,90}\b(?:training|onboarding|orientation|quarterly|annual(?:ly)?|twice\s+(?:a|per)\s+year|meetings?|from\s+time\s+to\s+time|as\s+(?:needed|required|business)|occasional(?:ly)?|periodic(?:ally)?)\b|\b(?:training|onboarding|orientation|quarterly|annual|occasional|periodic)\b[^.;]{0,50}\b(?:on-?site|in[- ]person|face-to-face)\b/i;
+const NOT_A_VISIT = /\binterview|\bvirtual(?:ly)?\s+(?:and|or)\s+in[- ]person|\bin[- ]person\s+(?:and|or|\/)\s*(?:virtual|remote)/i;
+/** The posting leaves the door open to remote work without promising it. */
+const REMOTE_CONSIDERED = /\b(?:remote|virtual|work(?:ing)?[- ]from[- ]home|telecommut\w+)\b[^.;]{0,60}\b(?:will|may|can|could|would)\s+(?:also\s+)?be\s+considered\b|\b(?:will|may|can|would)\s+(?:also\s+)?consider\b[^.;]{0,60}\b(?:remote|virtual|work[- ]from[- ]home)\b/i;
+const NEAR_PLACE = /\b(?:within\s+\d+|commut\w+|locations?\s+(?:falls?|is|are)\s+(?:within|inside|outside)|(?:live|living|located|reside|residing|residence|hires|area|metro)\b)/i;
+
+const FIELD_TITLE = /\b(?:field|territory|regional\s+(?:sales|account|business)|district|medical\s+science\s+liaison|msl|outreach|travel(?:ing|ling)?\s+pharmacist|outside\s+sales|area\s+(?:sales|business))\b/i;
+const FIELD_TEXT = /\bfield[- ]based\b|\b(?:assigned|designated|defined|specific|geographic(?:al)?|the|this|your)\s+(?:\w+\s+){0,2}territor(?:y|ies)\b|\bterritory\s+(?:includes?|covers?|consists|encompasses|is|will|management)\b|\b(?:must|required\s+to|should)\s+(?:reside|live|be\s+(?:located|based))\s+(?:in|within)\s+(?:the\s+|or\s+near\s+the\s+)?(?:\w+\s+){0,2}territory\b/i;
+const NOT_FIELD = /\b(?:field\s+of|in\s+the\s+field|related\s+field|field\s+(?:medical|teams?|force|sales|reimbursement|colleagues|support|staff|personnel|operations|experience)|field-based\s+(?:teams?|colleagues|staff|medical|employees|personnel))\b/i;
+
+const PEOPLE_SUBJECT = /\b(?:remote|work|working|reside|live|located|candidates?|applicants?|position|role|job|hire|hires|telecommut\w*|home)\b/i;
+const SERVED_SUBJECT = /\b(?:members|patients|customers|clients|serv(?:e|es|ing)|network|pharmacies|offices|locations\s+nationwide|plans)\b/i;
+const NATIONWIDE = /\b(?:any\s?where|everywhere)\s+(?:in|within|across|throughout|inside)\s+(?:the\s+)?(?:continental\s+|contiguous\s+|lower\s+)?(?:u\.?\s?s\.?(?:a\.?)?(?![a-z])|united\s+states|country|nation)|\bnation-?wide\b|\b(?:across|throughout|within)\s+the\s+(?:continental\s+|contiguous\s+)?(?:u\.?\s?s\.?(?:a\.?)?(?![a-z])|united\s+states)|\b(?:all|any|every)\s+(?:of\s+the\s+)?(?:fifty|50)?\s*(?:u\.?s\.?\s+)?states?\b(?!\s+(?:board|licen|law|regul|and\s+federal|or\s+federal|agenc))/i;
+/** "Remote candidates based in the U.S. will be considered" welcomes the whole country. "Must live in the U.S." does not say that much. */
+const OPEN_TO_US = /\b(?:candidates?|applicants?|employees?|individuals?)\b[^.;]{0,40}\b(?:based|located|residing|living)\s+(?:anywhere\s+)?(?:in|within)\s+(?:the\s+)?(?:continental\s+|contiguous\s+)?(?:u\.?\s?s\.?(?:a\.?)?(?![a-z])|united\s+states)[^;]{0,40}\b(?:considered|eligible|welcomed?|encouraged|accepted|apply)\b|\bopen\s+to\s+(?:\w+\s+)?(?:candidates?|applicants?)\b[^.;]{0,30}\b(?:in|within|across)\s+(?:the\s+)?(?:u\.?\s?s\.?(?:a\.?)?(?![a-z])|united\s+states)/i;
+const RESIDE = /\b(?:(?:must|need(?:s|ed)?\s+to|required\s+to|should|candidates?|applicants?|employees?|individuals?|hires?|open\s+(?:only\s+)?to|limited\s+to|restricted\s+to|you)\b[^.;]{0,60}?\b(?:reside|residing|residents?|live|living|located|based|domiciled)\b\s*(?:in|within|near|of|on)?|residency\s+(?:in|within)|(?:eligible|approved|following|listed|select(?:ed)?)\s+states?|remote\s+(?:in|within|from|only\s+in|-|–|,|\())/i;
+const WHOLE_COUNTRY = /\b(?:united\s+states|u\.?s\.?a?\.?|nationwide|national)\b/i;
+/** "Candidates not within a reasonable commuting distance from the posting location(s) will not be considered." */
+const COMMUTE_ONLY = /\b(?:candidates?|applicants?)\b[^.]{0,60}\bnot\s+(?:living\s+|located\s+|residing\s+)?within\b[^.]{0,40}\bcommut\w+[^.]{0,80}\bnot\s+be\s+considered\b|\bmust\s+(?:reside|live|be\s+(?:located|based))\s+within\s+(?:an?\s+)?(?:(?:reasonable|commutable|commuting)\s+)+(?:distance|range)\b/i;
+/** "Preference for candidates residing in Florida" is a wish, not a rule. */
+const ONLY_PREFERS = (text: string): boolean => /\b(?:prefer\w*|ideal(?:ly)?)\b/i.test(text) && !/\b(?:must|only|required)\b/i.test(text);
+const EXCLUDES = /\b(?:not\s+(?:be\s+)?(?:available|eligible|open|considered|performed|able|hiring|hired|accepting)|cannot|can\s*not|unable\s+to|excluding|excludes?|except(?:ions?)?(?:\s+(?:for|of))?|does\s+not\s+(?:hire|include)|with\s+the\s+exception\s+of)\b/i;
+
+const labelsOf = (locations: string[], workType: string | null): Excerpt[] => [
+  ...(workType ? [{ text: workType, from: 'work type field' as const }] : []),
+  ...locations.map((text) => ({ text, from: 'location label' as const })),
+];
+
+export function readRemote(title: string, locations: string[], workType: string | null, segments: Segment[], options: { weakRemoteLabels?: string[] } = {}): RemoteReading {
+  const readable = segments.filter((segment) => segment.section !== 'boilerplate');
+  const labels = labelsOf(locations, workType);
+  const describe = (segment: Segment): Excerpt => ({ text: segment.text, from: 'description' });
+
+  const remoteLabels = labels.filter((label) => REMOTE_WORD.test(label.text));
+  const weakLabels = labels.filter((label) => (options.weakRemoteLabels ?? []).some((weak) => weak.toLowerCase() === label.text.trim().toLowerCase()));
+  const titleRemote = REMOTE_WORD.test(title) && !/\bremote\s+(?:patient|monitoring|sensing|access)\b/i.test(title);
+  // "Three days in the office, two days working from home" is a hybrid statement, not a remote one.
+  const remoteText = segments.filter((segment) => REMOTE_JOB.some((rule) => rule.test(segment.text)) && !NOT_THIS_JOB.test(segment.text) && !HYBRID.test(segment.text) && !setsOfficeDays(segment.text));
+  const strong: Excerpt[] = [
+    ...remoteLabels,
+    ...(titleRemote ? [{ text: title, from: 'title' as const }] : []),
+    ...remoteText.map(describe),
+  ];
+
+  const nearby =
+    readable.find(
+      ({ text }) => NEAR_SITE_HYBRID.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text))),
+    )?.text ?? null;
+  const place = readPlace(title, locations, readable.filter((segment) => segment.text !== nearby), strong);
+  // "If you live near our office, come in twice a week" is only a side note when the job is open to people elsewhere.
+  // "If you live near our office you can telecommute with one visit a month" is the whole arrangement.
+  const elsewhere = place.scope === 'nationwide' || remoteText.some((segment) => segment.text !== nearby);
+  const officeIfNearby = elsewhere ? nearby : null;
+  const mandatory = (segment: Segment) => segment.text !== officeIfNearby;
+
+  const hybrid: Excerpt[] = [
+    ...(/\bhybrid\b/i.test(title) ? [{ text: title, from: 'title' as const }] : []),
+    ...labels.filter((label) => /\bhybrid\b/i.test(label.text)),
+    ...readable.filter((segment) => mandatory(segment) && (HYBRID.test(segment.text) || setsOfficeDays(segment.text) || segment.text === nearby)).map(describe),
+    ...segments.filter((segment) => HYBRID_TAG.test(segment.text)).map(describe),
+  ];
+  const onsite: Excerpt[] = [
+    ...(ONSITE_LABEL.test(title) ? [{ text: title, from: 'title' as const }] : []),
+    ...labels.filter((label) => ONSITE_LABEL.test(label.text)),
+    ...readable.filter((segment) => mandatory(segment) && ONSITE.test(segment.text)).map(describe),
+    ...segments.filter((segment) => ONSITE_TAG.test(segment.text)).map(describe),
+  ];
+  const field: Excerpt[] = [
+    ...(FIELD_TITLE.test(title) && !/\bfield\s+(?:enablement|operations|excellence|training|support|communications|analytics|effectiveness)\b/i.test(title) ? [{ text: title, from: 'title' as const }] : []),
+    ...readable.filter((segment) => FIELD_TEXT.test(segment.text) && !NOT_FIELD.test(segment.text)).map(describe),
+  ];
+
+  const visits = readable.find(
+    (segment) => mandatory(segment) && segment.section !== 'duties' && segment.section !== 'preferred' && ONSITE_AT_TIMES.test(segment.text) && !NOT_A_VISIT.test(segment.text),
+  );
+  const statedInText = remoteText.some((segment) => !/\b(?:all|any)\s+employees\b/i.test(segment.text));
+  const base = { ...place, officeIfNearby, onsiteAtTimes: visits?.text ?? null, statedInText };
+  // Sentences about this job first, then the employer's fields, then general policy lines.
+  const weight = (item: Excerpt): number =>
+    item.from !== 'description' ? 2 : /\b(?:all|any)\s+employees\b/i.test(item.text) ? 4 : NATIONWIDE.test(item.text) || OPEN_TO_US.test(item.text) ? 0 : ABOUT_THE_JOB.test(item.text) ? 1 : 3;
+  // Eight labels for eight states prove one thing, so the first two are enough.
+  const labelsShown = strong.filter((item) => item.from === 'location label').slice(2);
+  const evidence = dedupe(strong.filter((item) => !labelsShown.includes(item))).sort((a, b) => weight(a) - weight(b)).slice(0, 4);
+
+  if (hybrid.length > 0 || onsite.length > 0) {
+    const against = dedupe([...hybrid, ...onsite]);
+    // The employer's work type field settles it, then the title and labels. One sentence against another does not,
+    // and neither does a title that says both.
+    const fieldSaysRemote = Boolean(workType && REMOTE_WORD.test(workType));
+    const titleSaysBoth = titleRemote && /\bhybrid\b/i.test(title);
+    const considered = readable.find((segment) => REMOTE_CONSIDERED.test(segment.text));
+    if (considered) return { ...base, status: 'unsure', evidence: dedupe([describe(considered), ...against]).slice(0, 4), reason: 'The posting describes office or hybrid work, but says remote will be considered' };
+    const settled =
+      strong.length === 0 ||
+      against.some((item) => item.from === 'work type field') ||
+      (against.some((item) => item.from !== 'description') && !fieldSaysRemote && !titleSaysBoth);
+    return settled
+      ? { ...base, status: 'not remote', evidence: against.slice(0, 3), reason: hybrid.length > 0 ? 'The posting describes a hybrid schedule or office days' : 'The posting describes on-site work' }
+      : { ...base, status: 'unsure', evidence: dedupe([...evidence, ...against]).slice(0, 4), reason: 'The posting says remote in one place and office or hybrid in another' };
+  }
+  if (field.length > 0) {
+    const settled = field[0]!.from === 'title' || field.length > 1;
+    return { ...base, status: settled ? 'not remote' : 'unsure', evidence: dedupe([...field, ...evidence]).slice(0, 4), reason: settled ? 'The posting describes a field-based or territory role' : 'The posting may describe a field-based role' };
+  }
+  if (strong.length === 0) {
+    return weakLabels.length > 0
+      ? { ...base, status: 'unsure', evidence: weakLabels, reason: `The only sign of remote work is the location label "${weakLabels[0]!.text}", which this employer also uses for hybrid jobs` }
+      : { ...base, status: 'not remote', evidence: labels.slice(0, 3), reason: 'Nothing in the posting says the job is remote' };
+  }
+  const mostly = readable.find((segment) => MOSTLY_REMOTE.test(segment.text));
+  if (mostly) return { ...base, status: 'unsure', evidence: dedupe([describe(mostly), ...evidence]).slice(0, 4), reason: 'The posting says the job is mostly remote, not fully remote' };
+  return { ...base, status: 'remote', evidence, reason: 'The employer states the job is remote' };
+}
+
+const dedupe = (items: Excerpt[]): Excerpt[] => {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = item.text.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+function readPlace(title: string, locations: string[], segments: Segment[], strong: Excerpt[]): Pick<RemoteReading, 'scope' | 'scopeBasis' | 'states' | 'excludedStates' | 'residency'> {
+  const excluded = new Set<string>();
+  const required = new Set<string>();
+  let residency: string | null = null;
+  let commute: string | null = null;
+  let nationwide = false;
+
+  for (const segment of segments) {
+    const text = segment.text;
+    if (segment.section === 'pay' || /\b(?:pay|salary|compensation|wage)\s+(?:range|transparency|scale)|\blicen[sc]/i.test(text)) continue;
+    // "The United States or Puerto Rico" is the whole country, not one island.
+    const named = statesIn(text).filter((state) => state !== 'PR' || !namesTheCountry(text));
+    if (named.length > 0 && EXCLUDES.test(text) && PEOPLE_SUBJECT.test(text)) {
+      const start = EXCLUDES.exec(text)!.index;
+      statesIn(text.slice(start)).forEach((state) => excluded.add(state));
+      residency ??= text;
+      continue;
+    }
+    if (COMMUTE_ONLY.test(text)) {
+      commute ??= text;
+      continue;
+    }
+    if (named.length > 0 && RESIDE.test(text) && ONLY_PREFERS(text)) {
+      residency ??= text;
+      continue;
+    }
+    if (named.length > 0 && RESIDE.test(text)) {
+      named.forEach((state) => required.add(state));
+      residency ??= text;
+      continue;
+    }
+    if (OPEN_TO_US.test(text) || (NATIONWIDE.test(text) && PEOPLE_SUBJECT.test(text) && !SERVED_SUBJECT.test(text))) {
+      nationwide = true;
+      continue;
+    }
+    // A preferred time zone is reported with the working hours, not as a rule about where you live.
+    const onlyHours = /\btime\s+zones?\b/i.test(text) && ONLY_PREFERS(text);
+    if (RESIDE.test(text) && !onlyHours && /\b(?:time\s+zones?|miles|commut\w+|region)\b/i.test(text)) residency ??= text;
+  }
+
+  // Labels such as "Work At Home-Florida" or "Remote - TX" name the state you must live in.
+  const remoteLabels = locations.filter((label) => REMOTE_WORD.test(label));
+  const labelStates = new Set([...(REMOTE_WORD.test(title) ? statesIn(title) : []), ...remoteLabels.flatMap(statesInLabel)]);
+  const labelNationwide =
+    (REMOTE_WORD.test(title) && statesIn(title).length === 0 && WHOLE_COUNTRY.test(title)) ||
+    remoteLabels.some((label) => statesInLabel(label).length === 0 && WHOLE_COUNTRY.test(label)) ||
+    (strong.length > 0 && locations.some((label) => /\bnationwide\b|\banywhere\b/i.test(label)));
+
+  if (commute && required.size === 0) {
+    const offices = new Set(locations.map(stateOfOffice).filter((state): state is string => state !== null));
+    return { scope: 'near an office', scopeBasis: 'text', states: [...offices].sort(), excludedStates: [...excluded].sort(), residency: commute };
+  }
+  if (required.size > 0) return { scope: 'listed states', scopeBasis: 'text', states: [...required].sort(), excludedStates: [...excluded].sort(), residency };
+  if (nationwide || labelNationwide) return { scope: 'nationwide', scopeBasis: nationwide ? 'text' : 'label', states: [], excludedStates: [...excluded].sort(), residency };
+  if (labelStates.size > 0 && strong.length > 0) {
+    return { scope: 'listed states', scopeBasis: 'label', states: [...labelStates].sort(), excludedStates: [...excluded].sort(), residency };
+  }
+  return { scope: 'not stated', scopeBasis: null, states: [], excludedStates: [...excluded].sort(), residency };
+}
+
+export type Country = 'us' | 'foreign' | 'unclear';
+
+/** A job must be tied to the U.S. by the employer's country field, a location label, or its own words. */
+export function readCountry(countries: string[], locations: string[], segments: Segment[]): Country {
+  if (countries.some(isAmericanCountry)) return 'us';
+  const kinds = locations.map(placeKind);
+  if (kinds.includes('us')) return 'us';
+  if (countries.length > 0 && countries.every((name) => placeKind(name) === 'foreign')) return 'foreign';
+  if (kinds.includes('foreign') && !kinds.includes('unclear')) return 'foreign';
+  const says = segments.some((segment) => /\b(?:authorized|eligible|authorization)\s+to\s+work\s+in\s+the\s+(?:u\.?s|united\s+states)|\b(?:anywhere|remote)\s+(?:in|within)\s+the\s+(?:u\.?s|united\s+states)/i.test(segment.text));
+  return says ? 'us' : 'unclear';
+}
+
+const FIELD_FOCUS = /\bfield[- ]based\b|\bterritor(?:y|ies)\b/i;
+
+/** The part of a sentence that shows where the work happens. */
+export function clipRemote(text: string): Clip {
+  const rule = REMOTE_JOB.find((pattern) => pattern.test(text));
+  if (REMOTE_CONSIDERED.test(text)) return clip(text, REMOTE_CONSIDERED);
+  return clip(text, ...[OFFICE_SHARE, OFFICE_VISITS, OFFICE_DAYS, HYBRID].filter((pattern) => pattern.test(text)).slice(0, 1), rule, OPEN_TO_US, NATIONWIDE, RESIDE, FIELD_FOCUS, REMOTE_WORD);
+}
+
+/** The part of a sentence about living near an office. */
+export const clipOffice = (text: string): Clip => clip(text, /\b(?:in[- ]office|on-?site|in[- ]person|offices?|hybrid)\b/i, OFFICE_DAYS, NEAR_PLACE);
+
+export const clipResidency = (text: string): Clip => (COMMUTE_ONLY.test(text) ? clip(text, /\bnot\s+(?:\w+\s+)?within\b.*?\bconsidered\b/i, /\bcommut\w+\s+(?:distance|range)\b/i) : clip(text, RESIDE, EXCLUDES, NATIONWIDE));

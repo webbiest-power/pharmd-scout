@@ -1,0 +1,498 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { hostname, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, test } from 'node:test';
+import { compareWithKey, sampleJobs } from '../src/audit.ts';
+import { placeKind, statesIn } from '../src/classify/places.ts';
+import { ashby, greenhouse, lever, oracle, smartrecruiters } from '../src/connectors/boards.ts';
+import { readJobPage, sitemap } from '../src/connectors/sitemap.ts';
+import type { ConnectorContext } from '../src/connectors/types.ts';
+import { flattenFacets, pickSplit, requisitionFromPath } from '../src/connectors/workday.ts';
+import { HttpError, PoliteClient } from '../src/http.ts';
+import { canonicalUrl, dedupeKey } from '../src/identity.ts';
+import { checkRegistry, isEmployerHost, loadRegistry, syncRegistry } from '../src/registry.ts';
+import { parseRobots } from '../src/robots.ts';
+import { config, ROOT } from '../src/config.ts';
+import { createApp } from '../src/server.ts';
+import { judgePage } from '../src/verify.ts';
+import { ScanBusy } from '../src/scan.ts';
+import { one, openDb, run, setMeta } from '../src/db.ts';
+import { whatIsDue } from '../src/worker.ts';
+import { applyFilters, fromParams, openToState, summarize, toParams } from '../web/filter.js';
+import { feedAt, FakeWorkday, PHARMD_REQUIRED, runScan, TEST_REGISTRY, testDb } from './helpers.ts';
+
+describe('robots.txt', () => {
+  test('reads the rules UnitedHealth Group publishes', () => {
+    const robots = parseRobots('User-agent: *\nDisallow:/search-jobs/', 'PharmDScout/0.1');
+    assert.equal(robots.allows('/search-jobs/pharmacist'), false);
+    assert.equal(robots.allows('/job/eden-prairie/pharmacist/34088/1'), true);
+  });
+  test('the longest rule wins, wildcards work, and named groups replace the general one', () => {
+    const robots = parseRobots('User-agent: *\nDisallow: /\n\nUser-agent: pharmdscout\nDisallow: /jobs/\nAllow: /jobs/open$\nCrawl-delay: 2', 'PharmDScout/0.1');
+    assert.equal(robots.allows('/anything'), true);
+    assert.equal(robots.allows('/jobs/1'), false);
+    assert.equal(robots.allows('/jobs/open'), true);
+    assert.equal(robots.crawlDelaySeconds, 2);
+  });
+});
+
+describe('web client', () => {
+  const make = (fetchImpl: any, extra = {}) => new PoliteClient({ allowedHosts: ['a.example.org'], userAgent: 'test', minDelayMs: 0, sleep: async () => {}, fetchImpl, ...extra });
+  test('never contacts a host that is not approved', async () => {
+    await assert.rejects(make(async () => new Response('')).request('https://b.example.org/'), (error: HttpError) => error.kind === 'not_allowed_host');
+    await assert.rejects(make(async () => new Response('')).request('http://a.example.org/'), (error: HttpError) => error.kind === 'not_allowed_host');
+  });
+  test('waits between requests to one site', async () => {
+    const waits: number[] = [];
+    const client = make(async () => new Response('ok'), { minDelayMs: 500, now: () => 0, sleep: async (ms: number) => void waits.push(ms) });
+    await client.request('https://a.example.org/1');
+    await client.request('https://a.example.org/2');
+    assert.deepEqual(waits, [500, 1000]);
+  });
+  test('retries a busy site but not a refusal', async () => {
+    let calls = 0;
+    const busy = make(async (url: URL) => (url.pathname === '/robots.txt' ? new Response('') : (calls += 1) < 3 ? new Response('', { status: 429 }) : new Response('ok')));
+    assert.equal((await busy.request('https://a.example.org/x')).status, 200);
+    calls = 0;
+    const refused = make(async (url: URL) => { if (url.pathname !== '/robots.txt') calls += 1; return new Response('', { status: url.pathname === '/robots.txt' ? 200 : 403 }); });
+    assert.equal((await refused.request('https://a.example.org/x')).status, 403);
+    assert.equal(calls, 1);
+  });
+});
+
+describe('places', () => {
+  test('state codes that are also words count only when they are clearly places', () => {
+    assert.deepEqual(statesIn('MD, DO, PA or RN in good standing'), []);
+    assert.deepEqual(statesIn('Must live in TX, OR, or PA'), ['OR', 'PA', 'TX']);
+    assert.deepEqual(statesIn('Indianapolis, IN'), ['IN']);
+    assert.deepEqual(statesIn('West Virginia and Washington, DC'), ['DC', 'WV']);
+  });
+  test('labels', () => {
+    assert.equal(placeKind('Taiwan - Taipei'), 'foreign');
+    assert.equal(placeKind('Work At Home-Arizona'), 'us');
+    for (const label of ['Home', '3 Locations', 'Remote', 'North America - Any Site']) assert.equal(placeKind(label), 'unclear');
+  });
+});
+
+describe('identity', () => {
+  test('one address per page', () => {
+    assert.equal(canonicalUrl('https://X.example.org/en-US/Careers/job/A_1/?utm_source=x#top'), 'https://x.example.org/Careers/job/A_1');
+    assert.equal(canonicalUrl('https://x.example.org/jobs?gh_jid=5&utm=1'), 'https://x.example.org/jobs?gh_jid=5');
+  });
+  test('requisition first, address second', () => {
+    assert.equal(dedupeKey('a', ' r-1 ', 'https://x.example.org/1'), dedupeKey('a', 'R-1', 'https://x.example.org/2'));
+    assert.notEqual(dedupeKey('a', null, 'https://x.example.org/1'), dedupeKey('a', null, 'https://x.example.org/2'));
+    assert.notEqual(dedupeKey('a', 'R-1', 'https://x.example.org/1'), dedupeKey('b', 'R-1', 'https://x.example.org/1'));
+  });
+  test('Workday paths', () => {
+    assert.equal(requisitionFromPath('/job/Home/Senior-Underwriter---Remote_R-17705'), 'R-17705');
+    assert.equal(requisitionFromPath('/job/New-York/Director_4969516-1'), '4969516');
+  });
+});
+
+describe('closed pages', () => {
+  const posting = { requisitionId: 'R-1', title: 'Manager', url: 'https://x.example.org/job/manager_R-1', listingKey: '' };
+  const judge = (text: string, extra = {}) => judgePage(posting, { status: 200, finalUrl: posting.url, text, ...extra }).state;
+  for (const notice of ['This job is no longer available.', 'The position you are trying to apply for has been filled', 'Sorry, this requisition has been closed.', 'The page you are looking for doesn’t exist', 'Job not found', 'Applications are now closed']) {
+    test(notice, () => assert.equal(judge(`<p>${notice}</p>`), 'closed'));
+  }
+  for (const fine of ['Applications are accepted until the position is filled.', 'We will close the posting once the role is filled.', 'We no longer require a cover letter.']) {
+    test(`not closed: ${fine}`, () => assert.equal(judge(`<h1>Manager</h1><p>${fine}</p>`), 'open'));
+  }
+  test('another job at the same address is a mismatch', () => {
+    assert.equal(judge('<script type="application/ld+json">{"@type":"JobPosting","title":"Driver","identifier":{"value":"R-9"}}</script>'), 'mismatch');
+  });
+  test('gone and unavailable', () => {
+    assert.equal(judge('', { status: 410 }), 'closed');
+    assert.equal(judge('', { status: 503 }), 'retry');
+  });
+});
+
+describe('Workday result limit', () => {
+  test('picks a filter that covers every job and fits', () => {
+    const facets = flattenFacets([
+      { facetParameter: 'timeType', values: [{ id: 'f', count: 2900 }, { id: 'p', count: 100 }] },
+      { facetParameter: 'group', values: [{ facetParameter: 'family', values: [{ id: 'a', count: 1500 }, { id: 'b', count: 1500 }] } as any] },
+      { facetParameter: 'remote', values: [{ id: 'r', count: 200 }, { id: 'h', count: 100 }] },
+    ]);
+    assert.equal(pickSplit(facets, {}, 2000, 2000)!.facet.parameter, 'family');
+  });
+});
+
+describe('other hiring systems', () => {
+  const context = (options: Record<string, any>, answers: Record<string, unknown>): ConnectorContext => ({
+    source: { id: 's', employerId: 'e', connector: 'x', careersUrl: '', method: '', hosts: [], options },
+    today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30,
+    http: {
+      requestCount: 0,
+      async request(url) {
+        const key = Object.keys(answers).find((part) => url.includes(part));
+        if (!key) return { requestedUrl: url, finalUrl: url, status: 404, contentType: '', text: '' };
+        const value = answers[key];
+        return { requestedUrl: url, finalUrl: url, status: 200, contentType: '', text: typeof value === 'string' ? value : JSON.stringify(value) };
+      },
+    },
+  });
+  test('Greenhouse uses the first publish date, never the last edit', async () => {
+    const c = context({ board: 'x' }, { '/jobs?content=true': { meta: { total: 1 }, jobs: [{ id: 5, title: 'Drug Information Lead', absolute_url: 'https://boards.greenhouse.io/x/jobs/5', first_published: '2026-12-20T10:00:00-05:00', updated_at: '2026-12-27T10:00:00-05:00', location: { name: 'Remote, US' }, content: '&lt;p&gt;PharmD required&lt;/p&gt;' }] } });
+    const [job] = (await greenhouse.list(c)).jobs;
+    const detail = await greenhouse.detail(c, job!);
+    assert.equal(detail.posted.on, '2026-12-20');
+    assert.equal(detail.descriptionHtml, '<p>PharmD required</p>');
+  });
+  test('Lever', async () => {
+    const c = context({ site: 'x' }, { 'skip=0': [{ id: 'abc', text: 'Medical Writer', hostedUrl: 'https://jobs.lever.co/x/abc', createdAt: Date.UTC(2026, 11, 20, 17), workplaceType: 'remote', country: 'US', categories: { location: 'Remote', commitment: 'Contract' }, description: '<p>Hi</p>', lists: [{ text: 'Requirements', content: '<li>PharmD</li>' }] }] });
+    const [job] = (await lever.list(c)).jobs;
+    const detail = await lever.detail(c, job!);
+    assert.deepEqual([detail.posted.on, detail.workTypeLabel, detail.employmentLabel], ['2026-12-20', 'remote', 'Contract']);
+    assert.match(detail.descriptionHtml, /Requirements.*PharmD/);
+  });
+  test('Ashby', async () => {
+    const c = context({ board: 'x' }, { 'job-board/x': { jobs: [{ id: 'q', title: 'Clinical Lead', jobUrl: 'https://jobs.ashbyhq.com/x/q', publishedAt: '2026-12-20T15:00:00.000+00:00', isRemote: true, employmentType: 'FullTime', location: 'United States', descriptionHtml: '<p>PharmD</p>' }] } });
+    const [job] = (await ashby.list(c)).jobs;
+    const detail = await ashby.detail(c, job!);
+    assert.deepEqual([detail.posted.on, detail.workTypeLabel, detail.employmentLabel], ['2026-12-20', 'Remote', 'Full Time']);
+  });
+  test('SmartRecruiters', async () => {
+    const c = context({ company: 'X' }, { 'postings?limit': { totalFound: 1, content: [{ id: '7', name: 'Safety Scientist', refNumber: 'REF7', releasedDate: '2026-12-20T15:00:00.000Z', location: { remote: true, country: 'us' } }] }, 'postings/7': { id: '7', name: 'Safety Scientist', refNumber: 'REF7', releasedDate: '2026-12-20T15:00:00.000Z', active: true, postingUrl: 'https://jobs.smartrecruiters.com/X/7', location: { remote: true, country: 'us' }, jobAd: { sections: { qualifications: { title: 'Qualifications', text: '<p>PharmD</p>' } } } } });
+    const [job] = (await smartrecruiters.list(c)).jobs;
+    const detail = await smartrecruiters.detail(c, job!);
+    assert.deepEqual([detail.requisitionId, detail.posted.on, detail.workTypeLabel], ['REF7', '2026-12-20', 'Remote']);
+  });
+  test('Oracle', async () => {
+    const c = context({ host: 'x.fa.us2.oraclecloud.com', siteNumber: 'CX_1' }, { 'recruitingCEJobRequisitions?': { items: [{ TotalJobsCount: 1, requisitionList: [{ Id: 9, Title: 'Formulary Lead', PostedDate: '2026-12-20', PrimaryLocation: 'United States' }] }] }, 'recruitingCEJobRequisitionDetails?': { items: [{ Id: 9, Title: 'Formulary Lead', ExternalPostedStartDate: '2026-12-20T14:00:00+00:00', WorkplaceType: 'Remote', ExternalQualificationsStr: '<p>PharmD</p>' }] } });
+    const [job] = (await oracle.list(c)).jobs;
+    const detail = await oracle.detail(c, job!);
+    assert.deepEqual([detail.requisitionId, detail.posted.on, detail.workTypeLabel], ['9', '2026-12-20', 'Remote']);
+  });
+  test('career pages with a sitemap and job data', async () => {
+    const page = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting","title":"Clinical Program Manager","datePosted":"2026-12-4","identifier":{"@type":"PropertyValue","value":"2410080"},"description":"&lt;p&gt;PharmD required&lt;/p&gt;","jobLocationType":"TELECOMMUTE","jobLocation":[{"address":{"addressLocality":"Eden Prairie","addressRegion":"Minnesota","addressCountry":"US"}}]}</script>`;
+    const url = 'https://careers.example.org/job/eden-prairie/clinical-program-manager/34088/105025303568';
+    const c = context({ sitemaps: ['https://careers.example.org/sitemap.xml'], jobUrlPattern: '/job/[^/]+/[^/]+/34088/\\d+', idPattern: '/(\\d+)/?$' }, { 'sitemap.xml': `<urlset><url><loc>${url}</loc></url><url><loc>https://careers.example.org/about</loc></url></urlset>` });
+    const listed = await sitemap.list(c);
+    assert.deepEqual(listed.jobs.map((job) => job.requisitionId), ['105025303568']);
+    const detail = readJobPage(c, page, url, '105025303568');
+    assert.deepEqual([detail.requisitionId, detail.posted.on, detail.workTypeLabel, detail.locations], ['2410080', '2026-12-04', 'Remote (TELECOMMUTE)', ['Eden Prairie, Minnesota, US']]);
+    assert.equal(detail.descriptionHtml, '<p>PharmD required</p>');
+  });
+});
+
+describe('employer registry', () => {
+  test('the shipped registry is valid, wide, and counts each parent company once', () => {
+    const employers = loadRegistry(join(ROOT, 'config', 'employers.json')).employers.filter((employer) => employer.enabled !== false);
+    assert.ok(employers.length >= 90, String(employers.length));
+    assert.equal(new Set(employers.map((employer) => employer.name)).size, employers.length);
+    // No career site is listed twice under different names.
+    const places = employers.flatMap((employer) => employer.sources.map((source) => JSON.stringify([source.connector, source.options.host, source.options.site, source.options.board, source.options.company, source.options.sitemaps]).toLowerCase()));
+    assert.equal(new Set(places).size, places.length);
+  });
+  test('a link from an employer’s feed must be an ordinary public site', () => {
+    for (const host of ['www.alpha-health.com', 'careers.alpha.org']) assert.equal(isEmployerHost(host), true, host);
+    for (const host of ['www.linkedin.com', 'jobs.indeed.com', 'localhost', '127.0.0.1', '10.0.0.5', 'server.internal', 'printer.local', 'alpha.com:8443']) assert.equal(isEmployerHost(host), false, host);
+  });
+  test('job boards are refused', () => {
+    for (const host of ['www.indeed.com', 'www.linkedin.com', 'www.ziprecruiter.com', 'www.glassdoor.com']) {
+      const problems = checkRegistry({ employers: [{ id: 'x1', name: 'X', sources: [{ id: 'x-1', connector: 'sitemap', careersUrl: `https://${host}/`, method: '', hosts: [host], options: {} }] }] });
+      assert.ok(problems.some((problem) => problem.includes('job board')), host);
+    }
+  });
+});
+
+describe('filters', () => {
+  const site = new FakeWorkday([
+    { req: 'R-1', title: 'Clinical Pharmacist (PRN)', description: '<b>Requirements</b><ul><li>Active pharmacist license in Texas</li></ul><p>Remote position. Candidates must reside in Texas.</p><p>The hourly pay range is $60.00 - $70.00 per hour.</p>', startDate: '2026-12-26', location: 'Remote - Texas' },
+    { req: 'R-2', title: 'Formulary Strategy Lead', description: `${PHARMD_REQUIRED}<p>The salary range is $90,000 - $110,000.</p>`, startDate: '2026-12-22' },
+    { req: 'R-3', title: 'Medical Writer', description: '<b>Requirements</b><ul><li>MD, PharmD or PhD</li></ul><p>This is a remote role.</p>', startDate: '2026-12-10', location: 'Remote' },
+  ]);
+  const db = testDb();
+  let jobs: ReturnType<typeof feedAt> = [];
+  before(async () => {
+    await runScan(db, site);
+    jobs = feedAt(db);
+  });
+  const ids = (filters: any) => applyFilters(jobs, { days: 30, ...filters }, '2026-12-27').map((job) => job.requisitionId).sort();
+  test('age, title toggle, degree, type, pay and keywords', () => {
+    assert.deepEqual(ids({ days: 1 }), ['R-1']);
+    assert.deepEqual(ids({ days: 2 }), ['R-1']);
+    assert.deepEqual(ids({ days: 7 }), ['R-1', 'R-2']);
+    assert.deepEqual(ids({ hideTitle: true }), ['R-2', 'R-3']);
+    assert.deepEqual(ids({ degrees: ['Accepted'] }), ['R-3']);
+    assert.deepEqual(ids({ types: ['PRN'] }), ['R-1']);
+    assert.deepEqual(ids({ payMin: 120000 }), ['R-1']);
+    assert.deepEqual(ids({ payMin: 120000, payUnlisted: true }), ['R-1', 'R-3']);
+    assert.deepEqual(ids({ q: 'managed care' }), ['R-2']);
+    assert.deepEqual(ids({ view: 'hidden' }), ['R-2']);
+  });
+  test('state and license', () => {
+    assert.deepEqual(ids({ state: 'TX' }), ['R-1', 'R-2', 'R-3']);
+    assert.deepEqual(ids({ state: 'NJ' }), ['R-2', 'R-3']);
+    assert.equal(openToState(jobs.find((job) => job.requisitionId === 'R-3')!, 'NJ'), 'unknown');
+    assert.deepEqual(ids({ licensedIn: ['NJ', 'NY'] }), ['R-2', 'R-3']);
+    assert.deepEqual(ids({ license: 'Required' }), ['R-1']);
+  });
+  test('each job is counted once', () => {
+    assert.deepEqual(summarize(jobs), { total: 3, missedByTitleSearch: 2, missedByDegree: { Required: 1, Accepted: 1, Preferred: 0, Unspecified: 0 } });
+  });
+  test('filters survive a trip through a web address, and junk is ignored', () => {
+    const filters = { ...fromParams(new URLSearchParams()), days: 30, state: 'NJ', types: ['PRN', 'Part time'], hideTitle: true };
+    assert.deepEqual(fromParams(toParams(filters)), filters);
+    assert.equal(fromParams(new URLSearchParams('days=9999&view=<script>&state=zz')).days, 7);
+  });
+  test('the audit compares by requisition and explains misses', () => {
+    const key = { date: '2026-12-22', timeZone: 'America/New_York', method: '', jobs: [
+      { employer: 'testco', requisitionId: 'R-2', title: 'Formulary Strategy Lead', url: 'https://x.example.org/', postedOn: '2026-12-22', eligible: true, reason: '', evidence: [] },
+      { employer: 'testco', requisitionId: 'R-99', title: 'Missing', url: 'https://x.example.org/R-99', postedOn: '2026-12-22', eligible: true, reason: '', evidence: [] },
+    ] };
+    const report = compareWithKey(db, key, new Date('2026-12-27T15:00:00Z'));
+    assert.deepEqual([report.found, report.eligible, report.missed[0]!.cause], [1, 2, 'Not in the app’s copy of the employer’s list']);
+    assert.equal(compareWithKey(db, { ...key, jobs: [] }).measured, false);
+  });
+  test('a sample can be drawn again with the same seed', () => {
+    assert.deepEqual(sampleJobs(jobs, 2, 7).map((job) => job.id), sampleJobs(jobs, 2, 7).map((job) => job.id));
+  });
+});
+
+describe('networks with a proxy', () => {
+  test('the packaged scan command uses the proxy, and says so when the proxy refuses', async () => {
+    const asked: string[] = [];
+    const proxy = createServer();
+    proxy.on('connect', (request, socket) => {
+      asked.push(request.url!);
+      socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+    const address = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+    const folder = mkdtempSync(join(tmpdir(), 'scout-proxy-'));
+    try {
+      const child = spawn('npm run -s scan -- --source prime-workday', {
+        shell: true, cwd: ROOT,
+        env: { ...process.env, DATABASE_PATH: join(folder, 'scout.db'), HTTPS_PROXY: address, https_proxy: address, NO_PROXY: '', no_proxy: '' },
+      });
+      let said = '';
+      child.stdout.on('data', (part) => { said += part; });
+      child.stderr.on('data', (part) => { said += part; });
+      await new Promise((resolve) => child.on('close', resolve));
+      assert.deepEqual([...new Set(asked)], ['primetherapeutics.wd1.myworkdayjobs.com:443'], said);
+      // A refusal by the network is not tried over and over.
+      assert.ok(asked.length <= 2, `asked ${asked.length} times`);
+      assert.match(said, /network this app runs on does not allow connections to primetherapeutics/);
+      assert.doesNotMatch(said, /EnvHttpProxyAgent|ExperimentalWarning/);
+    } finally {
+      proxy.close();
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('schedule', () => {
+  test('scans when nothing has run, then waits', async () => {
+    const db = testDb();
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:00:00Z'), 0), { kind: 'scan' });
+    await runScan(db, new FakeWorkday([]), '2026-12-27T15:00:00Z');
+    assert.equal(whatIsDue(db, new Date('2026-12-27T20:00:00Z'), 0), null);
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T21:00:00Z'), 0), { kind: 'scan' });
+  });
+  test('failed sources are tried again after a pause, a limited number of times', async () => {
+    const db = testDb();
+    const site = new FakeWorkday([]);
+    site.fail = () => new Response('', { status: 500 });
+    await runScan(db, site, '2026-12-27T15:00:00Z');
+    assert.equal(whatIsDue(db, new Date('2026-12-27T15:10:00Z'), 0), null);
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:40:00Z'), 0), { kind: 'retry', sources: ['testco-workday'], links: [] });
+    assert.equal(whatIsDue(db, new Date('2026-12-27T15:40:00Z'), 3), null);
+  });
+  test('a job approved during a scan gets its link checked soon, not at the next full scan', async () => {
+    const db = testDb();
+    await runScan(db, new FakeWorkday([{ req: 'R-1', title: 'Clinical Reviewer', description: PHARMD_REQUIRED, startDate: '2026-12-26' }]), '2026-12-27T15:00:00Z');
+    assert.equal(whatIsDue(db, new Date('2026-12-27T15:40:00Z'), 0), null);
+    run(db, "UPDATE postings SET link_state = 'unchecked'");
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:40:00Z'), 0), { kind: 'retry', sources: [], links: ['testco-workday'] });
+  });
+  test('a long scan that still shows signs of life is left alone, one cut off by a restart is started again', async () => {
+    const db = testDb();
+    run(db, "INSERT INTO scans(trigger, started_at) VALUES ('schedule', '2026-12-27T08:00:00Z')");
+    setMeta(db, 'scan_sign_of_life', '2026-12-27T14:55:00Z');
+    // Seven hours in and still working.
+    assert.equal(whatIsDue(db, new Date('2026-12-27T15:00:00Z'), 0), null);
+    await assert.rejects(runScan(db, new FakeWorkday([]), '2026-12-27T15:00:00Z'), ScanBusy);
+    // Silent for twenty minutes.
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:15:00Z'), 0), { kind: 'scan' });
+    await runScan(db, new FakeWorkday([]), '2026-12-27T15:15:00Z');
+    assert.deepEqual(db.prepare('SELECT status FROM scans ORDER BY id').all().map((row: any) => row.status), ['interrupted', 'finished']);
+  });
+});
+
+describe('a scan that was cut off', () => {
+  test('can start again at once, and leaves out the career sites it had already read', async () => {
+    const db = testDb();
+    const site = new FakeWorkday([{ req: 'R-1', title: 'Clinical Reviewer', description: PHARMD_REQUIRED, startDate: '2026-12-26' }]);
+    await runScan(db, site, '2026-12-27T15:00:00Z');
+    // As if the program had been stopped after this career site and before the others.
+    run(db, "UPDATE scans SET status = 'running', finished_at = NULL");
+    setMeta(db, 'scan_sign_of_life', '2026-12-27T15:04:00Z');
+    setMeta(db, 'scan_owner', JSON.stringify({ scan: 1, host: 'another-machine', pid: 1 }));
+    assert.equal(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), null, 'a scan on another machine gets the benefit of the doubt');
+    setMeta(db, 'scan_owner', JSON.stringify({ scan: 1, host: hostname(), pid: 999_999_999 }));
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), { kind: 'scan' });
+
+    assert.deepEqual((await runScan(db, site, '2026-12-27T15:05:00Z')).results, []);
+    assert.equal(feedAt(db).length, 1);
+    // Once that is finished, the next scan reads everything again.
+    assert.equal((await runScan(db, site, '2026-12-27T21:05:00Z')).results.length, 1);
+  });
+  test('does not repeat the first look, and the schedule carries on at once', async () => {
+    const db = testDb();
+    const site = new FakeWorkday([{ req: 'R-1', title: 'Clinical Reviewer', description: PHARMD_REQUIRED, startDate: '2026-12-26' }]);
+    const searches = () => site.requests.filter((request) => request.search).length;
+    // The employer's own search works, but its full list breaks off, as when time runs out.
+    let searching = true;
+    site.fail = (path, method) => {
+      if (method === 'POST' && path.endsWith('/jobs') && !searching) return new Response('busy', { status: 500 });
+      return null;
+    };
+    const fetchAll = site.fetch;
+    site.fetch = async (input, init = {}) => {
+      searching = init.method !== 'POST' || Boolean((JSON.parse(String(init.body)) as { searchText?: string }).searchText);
+      return fetchAll(input, init);
+    };
+    await runScan(db, site, '2026-12-27T15:00:00Z');
+    assert.equal(feedAt(db).length, 1, 'found by the first look');
+    const first = searches();
+    assert.ok(first > 0);
+    run(db, "UPDATE scans SET status = 'interrupted'");
+    assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), { kind: 'scan' });
+    site.fail = () => null;
+    assert.equal((await runScan(db, site, '2026-12-27T15:05:00Z')).results[0]!.status, 'complete');
+    assert.equal(searches(), first, 'no search was asked twice');
+  });
+  test('stops on time when asked to, and tells the next step on GitHub that there is more', async () => {
+    const silent = createServer();
+    silent.on('connect', () => {}); // Never answers, like a very slow site.
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    const address = `http://127.0.0.1:${(silent.address() as AddressInfo).port}`;
+    const folder = mkdtempSync(join(tmpdir(), 'scout-minutes-'));
+    const output = join(folder, 'output');
+    writeFileSync(output, '');
+    try {
+      const child = spawn('npm run -s scan -- --source prime-workday --minutes 0.04', {
+        shell: true, cwd: ROOT,
+        env: { ...process.env, DATABASE_PATH: join(folder, 'scout.db'), GITHUB_OUTPUT: output, HTTPS_PROXY: address, https_proxy: address, NO_PROXY: '', no_proxy: '' },
+      });
+      let said = '';
+      child.stdout.on('data', (part) => { said += part; });
+      assert.equal(await new Promise((resolve) => child.on('close', resolve)), 0, said);
+      assert.match(said, /Stopped after 0\.04 minutes\. The same command continues/);
+      assert.equal(readFileSync(output, 'utf8'), 'more=true\n');
+      const db = openDb(join(folder, 'scout.db'));
+      assert.equal(one(db, 'SELECT status FROM scans')!.status, 'interrupted');
+      db.close();
+    } finally {
+      silent.closeAllConnections();
+      silent.close();
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+  test('is read from the start when it is too old', async () => {
+    const db = testDb();
+    const site = new FakeWorkday([]);
+    await runScan(db, site, '2026-12-27T03:00:00Z');
+    run(db, "UPDATE scans SET status = 'interrupted'");
+    assert.equal((await runScan(db, site, '2026-12-27T15:00:00Z')).results.length, 1);
+  });
+});
+
+describe('free web page', () => {
+  test('holds the jobs, uses only relative addresses and leaves out whole postings', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'scout-site-'));
+    try {
+      const db = openDb(join(folder, 'scout.db'));
+      syncRegistry(db, TEST_REGISTRY);
+      // The page is built with today's date, so the made-up job has to be recent whenever this test runs.
+      const now = new Date();
+      const day = (ago: number) => new Date(now.getTime() - ago * 86_400_000).toISOString().slice(0, 10);
+      const secret = 'Zebra quartz jigsaw sphinx under the vexed waltz tonight.';
+      await runScan(db, new FakeWorkday([{ req: 'R-1', title: 'Clinical Reviewer', description: `${PHARMD_REQUIRED}<p>${secret}</p>`, startDate: day(2) }], { today: day(0) }), now.toISOString());
+      db.close();
+      const out = join(folder, 'site');
+      const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/build-site.ts', '--out', out], { cwd: ROOT, env: { ...process.env, DATABASE_PATH: join(folder, 'scout.db'), GITHUB_REPOSITORY: 'someone/pharmd-scout' } });
+      let said = '';
+      child.stderr.on('data', (part) => { said += part; });
+      assert.equal(await new Promise((resolve) => child.on('close', resolve)), 0, said);
+      const page = readFileSync(join(out, 'index.html'), 'utf8');
+      assert.match(page, /Clinical Reviewer/);
+      assert.match(page, /<meta name="robots" content="noindex">/);
+      assert.ok(!page.includes(secret));
+      assert.doesNotMatch(page, /(?:src|href)="\//, 'an address from the top of the site breaks in a folder');
+      assert.match(page, /https:\/\/github\.com\/someone\/pharmd-scout/);
+      const manifest = JSON.parse(readFileSync(join(out, 'manifest.webmanifest'), 'utf8'));
+      assert.deepEqual([manifest.start_url, manifest.scope, manifest.icons[0].src], ['./', './', './icons/icon-192.png']);
+      assert.ok(existsSync(join(out, 'sw.js')) && existsSync(join(out, 'fonts', 'text.woff2')));
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('stopping', () => {
+  test('the app ends cleanly when its host asks it to stop', { skip: process.platform === 'win32' }, async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'scout-stop-'));
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.ts'], {
+      cwd: ROOT, env: { ...process.env, PORT: '0', RUN_WORKER: '0', DATABASE_PATH: join(folder, 'scout.db') },
+    });
+    try {
+      await new Promise<void>((resolve) => child.stdout.on('data', (part) => { if (String(part).includes('is running')) resolve(); }));
+      child.kill('SIGTERM');
+      assert.equal(await new Promise((resolve) => child.on('close', resolve)), 0);
+    } finally {
+      child.kill('SIGKILL');
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('server', () => {
+  let server: Server;
+  let base = '';
+  before(async () => {
+    server = createApp(testDb(), () => {});
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  after(() => server.close());
+  test('serves the app and an empty feed', async () => {
+    const page = await fetch(base);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-security-policy')!, /default-src 'none'/);
+    assert.deepEqual((await (await fetch(`${base}/api/jobs`)).json() as any).jobs, []);
+  });
+  test('private pages refuse visitors who come through a proxy without the password', async () => {
+    assert.equal((await fetch(`${base}/api/owner/status`, { headers: { 'x-forwarded-for': '203.0.113.9' } })).status, 401);
+    assert.equal((await fetch(`${base}/api/owner/status`)).status, 200);
+  });
+  test('changes from other sites are refused', async () => {
+    assert.equal((await fetch(`${base}/api/owner/scan`, { method: 'POST', headers: { origin: 'https://evil.example.org' } })).status, 403);
+  });
+  test('guessing the password stops after a few tries, even from changing addresses', async () => {
+    config.adminToken = 'test-only-password';
+    const signIn = async (password: string, address: string) =>
+      (await fetch(`${base}/api/owner/sign-in`, { method: 'POST', headers: { 'x-forwarded-for': address }, body: JSON.stringify({ password }) })).status;
+    try {
+      assert.equal(await signIn('test-only-password', '203.0.113.1'), 200);
+      for (let i = 0; i < 8; i += 1) assert.equal(await signIn('wrong', '203.0.113.2'), 401);
+      assert.equal(await signIn('test-only-password', '203.0.113.2'), 429);
+      assert.equal(await signIn('test-only-password', '203.0.113.3'), 200);
+      for (let i = 0; i < 92; i += 1) await signIn('wrong', `198.51.100.${i}`);
+      assert.equal(await signIn('test-only-password', '203.0.113.4'), 429);
+    } finally {
+      config.adminToken = '';
+    }
+  });
+  test('unknown addresses and file tricks return 404', async () => {
+    assert.equal((await fetch(`${base}/../package.json`)).status, 404);
+    assert.equal((await fetch(`${base}/%2e%2e/package.json`)).status, 404);
+  });
+});

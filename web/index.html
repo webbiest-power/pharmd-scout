@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PharmD Scout</title>
+  <meta name="description" content="Fully remote U.S. jobs for pharmacists and PharmD graduates, taken straight from employers' own sites, with the wording that proves each one fits.">
+  <meta name="theme-color" content="#f2a33a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PharmD Scout">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/text.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#jobs">Skip to jobs</a>
+  <header class="vial">
+    <div class="wrap bar">
+      <a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="34" height="34">PharmD Scout</a>
+      <a class="bar-link" href="/status">Source status</a>
+    </div>
+  </header>
+
+  <main class="wrap" id="app">
+    <section class="summary" aria-live="polite">
+      <h1 id="headline">Loading jobs</h1>
+      <div class="capsule" id="capsule" hidden><span class="capsule-miss"></span><span class="capsule-find"></span></div>
+      <div class="capsule-key" id="capsule-key" hidden><span id="key-miss"></span><span id="key-find"></span></div>
+      <p id="split"></p>
+      <p class="fine" id="checked"></p>
+      <details class="coverage" id="coverage" hidden><summary>Which employers?</summary><dl class="facts long" id="coverage-lists"></dl></details>
+    </section>
+
+    <div class="columns">
+      <form class="tools" id="tools" autocomplete="off">
+        <div class="tool-row">
+          <label class="grow"><span class="sr">Search jobs by keyword</span><input type="search" id="q" name="q" placeholder="Search jobs" enterkeyhint="search" maxlength="120"></label>
+          <button type="button" class="plain" id="filters-button" aria-expanded="false" aria-controls="filters">Filters</button>
+        </div>
+        <fieldset class="ages">
+          <legend class="sr">Posted within</legend>
+          <label><input type="radio" name="days" value="1"><span>24 hours</span></label>
+          <label><input type="radio" name="days" value="2"><span>48 hours</span></label>
+          <label><input type="radio" name="days" value="7"><span>7 days</span></label>
+          <label><input type="radio" name="days" value="30"><span>30 days</span></label>
+        </fieldset>
+
+        <div class="filters" id="filters" hidden>
+          <label class="field"><span>I live in</span><select id="state" name="state"></select></label>
+          <p class="hint">Jobs that do not say which states they cover stay in the list.</p>
+
+          <div class="field"><label for="licensed-add">I am licensed in</label><select id="licensed-add"></select></div>
+          <ul class="chips" id="licensed" aria-label="Your licenses"></ul>
+          <p class="hint">Hides jobs that need a license from a state you have not added.</p>
+
+          <label class="field"><span>License status</span>
+            <select id="license" name="license"><option value="">Any</option><option>Required</option><option>Accepted</option><option>Preferred</option><option>Not stated</option></select>
+          </label>
+
+          <fieldset class="checks"><legend>PharmD is</legend>
+            <label><input type="checkbox" name="degrees" value="Required">Required</label>
+            <label><input type="checkbox" name="degrees" value="Accepted">Accepted</label>
+            <label><input type="checkbox" name="degrees" value="Preferred">Preferred</label>
+            <label><input type="checkbox" name="degrees" value="Unspecified">Not named</label>
+          </fieldset>
+
+          <fieldset class="checks"><legend>Job type</legend>
+            <label><input type="checkbox" name="types" value="Full time">Full time</label>
+            <label><input type="checkbox" name="types" value="Part time">Part time</label>
+            <label><input type="checkbox" name="types" value="PRN">PRN</label>
+            <label><input type="checkbox" name="types" value="Contract">Contract</label>
+            <label><input type="checkbox" name="types" value="Temporary">Temporary</label>
+            <label><input type="checkbox" name="types" value="Not stated">Not stated</label>
+          </fieldset>
+
+          <label class="field"><span>Top pay at least</span>
+            <select id="payMin" name="payMin"><option value="0">Any</option><option value="80000">$80,000</option><option value="100000">$100,000</option><option value="120000">$120,000</option><option value="140000">$140,000</option><option value="160000">$160,000</option><option value="180000">$180,000</option><option value="200000">$200,000</option><option value="250000">$250,000</option></select>
+          </label>
+          <label class="switch" id="pay-unlisted-row" hidden><input type="checkbox" id="payUnlisted" name="payUnlisted"><span>Keep jobs that list no pay</span></label>
+          <label class="switch"><input type="checkbox" id="seen" name="seen"><span>First seen: show only jobs with no posting date</span></label>
+
+          <div class="filter-end">
+            <button type="button" class="solid" id="filters-done">Show jobs</button>
+            <button type="button" class="plain" id="clear">Clear filters</button>
+          </div>
+        </div>
+      </form>
+
+      <section class="results" aria-label="Jobs">
+        <div class="views" id="views" role="group" aria-label="Kind of job"></div>
+        <p class="hint" id="view-note"></p>
+        <label class="switch"><input type="checkbox" id="hideTitle"><span>Hide titles that say “pharmacist”</span></label>
+        <ul class="jobs" id="jobs" tabindex="-1"></ul>
+        <div class="empty" id="empty" hidden></div>
+        <div class="older" id="older" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Every job comes from the employer’s own site. Read the full posting before you apply. This app is not connected to any employer.</p>
+  </footer>
+</body>
+</html>

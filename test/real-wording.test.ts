@@ -1,0 +1,272 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { classify, type Classification, type PostingText } from '../src/classify/index.ts';
+import { clip, EXCERPT_WORDS } from '../src/classify/excerpt.ts';
+import { readJobPage } from '../src/connectors/sitemap.ts';
+import type { ConnectorContext, PostingIdentity } from '../src/connectors/types.ts';
+import { readWorkdayDetail } from '../src/connectors/workday.ts';
+import { blocksToText, htmlToBlocks } from '../src/html.ts';
+import { loadRegistry, sourcesOf } from '../src/registry.ts';
+import { checkLink } from '../src/verify.ts';
+import { sitemap } from '../src/connectors/sitemap.ts';
+
+// Short phrases taken from postings read on December 27, 2026. Each one broke a rule, or easily could have.
+const read = (description: string, extra: Partial<PostingText> = {}): Promise<Classification> =>
+  classify({ employer: 'Test', title: 'Lead Director, Payer Relations', locations: ['Remote'], countries: ['United States of America'], workTypeLabel: null, employmentLabel: 'Full time', description, ...extra });
+
+describe('wording from real qualifications', () => {
+  test('section names count as headings even when they are not bold', async () => {
+    const text = blocksToText(htmlToBlocks('<p>Preferred Qualifications</p><ul><li>Advanced degree such as MBA, PharmD, JD</li></ul><p>Education</p><ul><li>Master’s degree preferred.</li></ul>'));
+    assert.match(text, /^# Preferred Qualifications$/m);
+    assert.equal((await read(text)).degree.status, 'Preferred');
+  });
+  test('"Completion of Doctor of Pharmacy" is a requirement, not a coworker', async () => {
+    assert.equal((await read('# Required Qualifications:\n- Completion of Doctor of Pharmacy (PharmD) degree')).degree.status, 'Required');
+  });
+  test('a pharmacist as one example of accepted experience does not make it a pharmacist job', async () => {
+    const result = await read('# BASIC QUALIFICATIONS\n- Bachelor’s Degree\n- 2 years of experience in relevant Healthcare/Scientific roles (e.g., RN, Pharmacist, PT, OT, etc.)');
+    assert.notEqual(result.decision, 'publish');
+  });
+  test('two states at hire, the other license later', async () => {
+    const { license } = await read('# Required Qualifications\n- Active and unrestricted TX and/or AZ pharmacist license.\n- Must obtain secondary license within 90 days of hire.');
+    assert.deepEqual([license.states, license.timing, license.anotherLater], [['AZ', 'TX'], 'at hire', true]);
+  });
+  test('a license due after a residency starts is not needed at hire', async () => {
+    const { license } = await read('# Minimum Requirements:\n- Pharmacy Licensure in any US State (within 90 days of residency start)');
+    assert.deepEqual([license.status, license.scope, license.timing], ['Required', 'any state', 'after hire']);
+  });
+});
+
+describe('wording from real remote and office statements', () => {
+  const pharmd = '# Requirements\n- PharmD required\n';
+  test('"remote candidates based in the U.S. will be considered" beats a one-state label', async () => {
+    const { remote } = await read(`${pharmd}Location: Fully remote candidates based in the U.S. will be considered.`, { locations: ['Work At Home-Rhode Island'], workTypeLabel: 'Remote' });
+    assert.deepEqual([remote.scope, remote.scopeBasis], ['nationwide', 'text']);
+  });
+  test('"must live in the U.S." does not promise every state', async () => {
+    assert.equal((await read(`${pharmd}This is a remote role. Candidates must live in the United States.`)).remote.scope, 'not stated');
+  });
+  test('a state that comes only from a label says so', async () => {
+    const { remote } = await read(pharmd, { locations: ['Work At Home-Texas'] });
+    assert.deepEqual([remote.scope, remote.scopeBasis, remote.states], ['listed states', 'label', ['TX']]);
+  });
+  test('telecommuting with a monthly office visit is not fully remote', async () => {
+    const text = `${pharmd}If you are located within commuting distance of Phoenix, AZ, you will have the flexibility to telecommute* with one office visit per month as you take on some tough challenges.`;
+    assert.equal((await read(text, { locations: ['Phoenix, Arizona'] })).decision, 'exclude');
+    assert.equal((await read(text, { locations: ['Phoenix, Arizona'], title: 'Clinical Manager - Remote' })).decision, 'review');
+  });
+  test('a share of time in the office is an office requirement', async () => {
+    assert.equal((await read(`${pharmd}You will be expected to work in-person at your assigned office location more than 50% of time per week.`, { locations: ['Bloomington, MN'] })).decision, 'exclude');
+  });
+  test('a job marked Remote whose text says hybrid goes to a person, one marked Hybrid is left out', async () => {
+    const text = `${pharmd}Location: Remote/Hybrid in Saint Louis, MO. A hybrid position means that you will be expected to work in-person.`;
+    assert.equal((await read(text, { workTypeLabel: 'Remote', title: 'Managed Care Resident - Remote/Hybrid' })).decision, 'review');
+    assert.equal((await read(text, { workTypeLabel: 'Hybrid', title: 'Managed Care Resident - Remote/Hybrid' })).decision, 'exclude');
+  });
+  test('"virtual will be considered" sends even a job marked Hybrid to a person, with those words as evidence', async () => {
+    const text = `${pharmd}This is a hybrid role in Saint Louis, MO. If the best candidate lives elsewhere, virtual will be considered.`;
+    const result = await read(text, { workTypeLabel: 'Hybrid' });
+    assert.equal(result.decision, 'review');
+    assert.match(result.evidence.remote[0]!.text, /virtual will be considered/);
+    assert.equal((await read(`${pharmd}This is a hybrid role in Saint Louis, MO. Relocation will be considered.`, { workTypeLabel: 'Hybrid' })).decision, 'exclude');
+  });
+  test('an #LI-Remote tag counts, #LI-Hybrid and #LI-Onsite count against, and the two together go to a person', async () => {
+    const where = { locations: ['United States'] };
+    assert.equal((await read(`${pharmd}#LI-AB1\n#LI-REMOTE`, where)).decision, 'publish');
+    assert.equal((await read(`${pharmd}#LI-Hybrid`, where)).decision, 'exclude');
+    assert.equal((await read(`${pharmd}# Equal Opportunity\nWe welcome everyone.\n#LI-Onsite`, where)).decision, 'exclude');
+    assert.equal((await read(`${pharmd}#LI-Remote #LI-Hybrid`, where)).decision, 'review');
+  });
+  test('hybrid that applies only to people near an office is a flag, not a refusal', async () => {
+    const encouraged = await read(`${pharmd}#LI-REMOTE\nWe support remote working, and we encourage new hires who are based within a short commute of one of our offices to work on a hybrid basis.`, { locations: ['United States'] });
+    assert.equal(encouraged.decision, 'publish');
+    assert.match(encouraged.remote.officeIfNearby!, /hybrid|office/);
+    assert.deepEqual([encouraged.remote.scope, encouraged.remote.residency], ['not stated', null]);
+    const unless = await read(`${pharmd}Work Location: This role is remote with some travel, unless the candidate is located near a company site where we work in a hybrid setting.`, { locations: ['US: USA Remote'], workTypeLabel: 'Remote' });
+    assert.deepEqual([unless.decision, unless.remote.scope], ['publish', 'nationwide']);
+    // Without any remote statement for everyone else, living near the office is the whole arrangement.
+    assert.equal((await read(`${pharmd}Candidates who live within 50 miles of our office will work a hybrid schedule.`, { locations: ['Columbus, Ohio'] })).decision, 'exclude');
+  });
+  test('a sales territory is left out even when its label says Remote', async () => {
+    const result = await read(`${pharmd}Drive sales in assigned territory to maximize approved business objectives.\nMust reside within a workable distance of all business locations in the assigned territory.`, { locations: ['United States - Texas - Remote'] });
+    assert.equal(result.decision, 'exclude');
+  });
+  test('a tobacco policy that names 21 states is not a rule about where you live', async () => {
+    const { remote } = await read(`${pharmd}Candidates in such states who use tobacco/nicotine will not be considered for employment. These states include: Alabama, Alaska, Arizona, Texas, Utah, Vermont, and Washington State.`, { locations: ['United States Work at Home'] });
+    assert.deepEqual([remote.scope, remote.excludedStates], ['nationwide', []]);
+  });
+  test('an office rule that depends on where you live becomes a flag', async () => {
+    const { decision, remote } = await read(`${pharmd}Candidates will be required to adhere to in-office policies but may have the flexibility to work remotely if their location falls outside of in-office location requirements.\nYou'll enjoy the flexibility to work remotely* from anywhere within the U.S.`, { locations: ['Dublin, Ohio'] });
+    assert.deepEqual([decision, remote.scope], ['publish', 'nationwide']);
+    assert.match(remote.officeIfNearby!, /in-office/);
+  });
+});
+
+describe('facts as employers print them', () => {
+  const pharmd = '# Requirements\n- PharmD required\n';
+  test('pay on a line of its own, and pay written as "22 - 37 USD / hourly"', async () => {
+    assert.equal((await read(`${pharmd}# Pay Range\nThe typical pay range for this role is:\n$105,000.00 - $176,000.00`)).pay?.max, 176000);
+    const hourly = (await read(`${pharmd}We anticipate offering an hourly rate of 22 - 37 USD / hourly, depending on relevant factors.`)).pay!;
+    assert.deepEqual([hourly.min, hourly.max, hourly.unit], [22, 37, 'hour']);
+  });
+  test('the pharmacists’ rate is used when nurses and pharmacists are paid differently', async () => {
+    const pay = (await read('# Licenses\n- RN or RPh license required\nPay: $34-$37 per hour for RNs\n$50-$52 per hour for RPHs\nThis is a fully remote position.')).pay!;
+    assert.deepEqual([pay.min, pay.max, pay.unit], [50, 52, 'hour']);
+  });
+  test('the range for this job beats a company-wide average, and is never blended with it', async () => {
+    const pay = (await read(`${pharmd}The typical offering range for this position is $150,000 to $165,000 annually.\n# Salary Range*\n$94,500 - 148,060`)).pay!;
+    assert.deepEqual([pay.min, pay.max], [150000, 165000]);
+  });
+  test('a range on its own line after a sentence about pay, and "$119,360- to $205,896"', async () => {
+    assert.equal((await read(`${pharmd}The anticipated wage for this position is\n$153,000 - $246,400`)).pay?.max, 246400);
+    assert.equal((await read(`${pharmd}The salary* range for this specific position is $119,360- to $205,896.`)).pay?.max, 205896);
+    assert.equal((await read(`${pharmd}We raised a new round.\n$50,000,000 - $60,000,000`)).pay, null);
+  });
+  test('a preferred time zone is not a required one, and all named zones are kept', async () => {
+    const one = (await read(`${pharmd}This is a fully remote position, with preference given to candidates located in the Central or Eastern time zones. During the first six months, the selected candidate must be available for work hours that overlap with the team’s 8:00 AM–4:30 PM Pacific schedule.`)).hours;
+    assert.deepEqual(one.map(({ zones, preferred, atFirst }) => [zones, preferred, atFirst]), [[['Pacific'], false, true], [['Central', 'Eastern'], true, false]]);
+    assert.equal((await read(`${pharmd}This is a fully remote position, with preference given to candidates located in the Central or Eastern time zones.`)).remote.residency, null);
+    assert.match((await read(`${pharmd}This is a remote position. Candidates must reside in the Eastern time zone.`)).remote.residency!, /Eastern/);
+    const zones = async (sentence: string) => (await read(`${pharmd}${sentence}`)).hours.map(({ zones: names, preferred }) => [names, preferred]);
+    assert.deepEqual(await zones('Work Style: Remote, with preference for candidates in an Eastern time zone'), [[['Eastern'], true]]);
+    assert.deepEqual(await zones('Performed US-remote with a strong preference for EST.'), [[['Eastern'], true]]);
+    assert.deepEqual(await zones('This role is a remote role, ideally within GMT or PST time zones'), [[['GMT', 'Pacific'], true]]);
+    assert.deepEqual(await zones('We are hiring for the 10:30 am - 7:00 pm CST shift.'), [[['Central'], false]]);
+    assert.deepEqual(await zones('Work Hours are in the Central Standard Time Zone and must be willing to work in that Time Zone.'), [[['Central'], false]]);
+    assert.deepEqual(await zones('The schedule is Monday–Friday, 9:00 AM–6:00 PM in your local time zone.'), [[[], false]]);
+    assert.deepEqual(await zones('You will work with the central pharmacy team.'), []);
+  });
+  test('travel wording shows how much, not only the word', async () => {
+    const travel = async (sentence: string) => (await read(`${pharmd}This is a remote position.\n${sentence}`)).travel!;
+    assert.match((await travel("Travel: While this is a remote position, occasional travel to Humana's offices for training or meetings may be required.")).text, /^occasional travel/);
+    assert.equal((await travel('Ability to travel domestically and internationally as business needs require, approximately 10%.')).maxPercent, 10);
+  });
+  test('"Travel: No" and "Travel: Yes, 25 % of the Time"', async () => {
+    assert.equal((await read(`${pharmd}Travel: No`)).travel?.maxPercent, 0);
+    assert.equal((await read(`${pharmd}Travel: Yes, 25 % of the Time`)).travel?.maxPercent, 25);
+  });
+  test('the end date Workday gives is the first closed day', () => {
+    const context = { today: '2026-12-27', timeZone: 'America/New_York' } as ConnectorContext;
+    const detail = readWorkdayDetail(context, 200, JSON.stringify({ jobPostingInfo: { title: 'x', jobReqId: '1', startDate: '2026-12-21', endDate: '2027-01-01' } }), 'https://x.example.org/');
+    assert.equal(detail.closesOn, '2026-12-31');
+  });
+});
+
+describe('short excerpts', () => {
+  const samples = [
+    'You will enjoy the flexibility to work remotely * from anywhere within the U.S. as you take on some tough challenges with a team that cares.',
+    'Bachelor’s degree from an American Council on Pharmaceutical Education (ACPE) accredited college or university in the United States (PharmD preferred)',
+  ];
+  test('never longer than the limit, always word for word, and they keep the words that matter', () => {
+    const [remote, degree] = [clip(samples[0]!, /work remotely/, /anywhere within the U\.S\./), clip(samples[1]!, /PharmD/, /preferred/)];
+    for (const [part, whole] of [[remote, samples[0]!], [degree, samples[1]!]] as const) {
+      assert.ok(whole.includes(part.text));
+      assert.ok(part.text.split(/\s+/).length <= EXCERPT_WORDS);
+    }
+    assert.match(remote.text, /work remotely \* from anywhere within the U\.S\./);
+    assert.match(degree.text, /PharmD preferred/);
+  });
+});
+
+describe('UnitedHealth Group pages', () => {
+  const source = sourcesOf(loadRegistry()).find((item) => item.id === 'uhg-careers')!;
+  const url = 'https://careers.unitedhealthgroup.com/job/irvine/outpatient-clinical-pharmacist-remote/34088/104317239376';
+  const page = (parts: { apply?: string; body?: string; heading?: string } = {}) =>
+    `<html><body><h1>${parts.heading ?? 'Outpatient Clinical Pharmacist - Remote'}</h1><p>Irvine, California</p><h2>Outpatient Clinical Pharmacist - Remote</h2><div>Requisition number: 2403632</div><div>Primary location: Irvine, California</div><div>Date posted: 12/07/2026</div><div>Travel: No</div><h3>Share this job</h3><ul><li><a>X (opens in new window)</a></li><li>Email</li></ul>${parts.body ?? '<p><strong>Required Qualifications:</strong></p><ul><li>Active, unrestricted California State Pharmacy License</li></ul>'}<div><a href="${parts.apply ?? 'https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=2403632'}">Apply</a></div><h2>Benefits</h2><p>Senior Pharmacy Technician</p></body></html>`;
+  const context = (text: string): ConnectorContext => ({
+    source, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30,
+    http: { requestCount: 0, request: async (requested) => ({ requestedUrl: requested, finalUrl: requested, status: 200, contentType: 'text/html', text }) },
+  });
+  const posting: PostingIdentity = { requisitionId: '2403632', title: 'Outpatient Clinical Pharmacist - Remote', url, listingKey: url };
+
+  test('reads the job from what the page shows when the search-engine data is missing', () => {
+    const detail = readJobPage(context(page()), page(), url, null);
+    assert.deepEqual([detail.requisitionId, detail.title, detail.posted.on, detail.locations], ['2403632', posting.title, '2026-12-07', ['Irvine, California']]);
+    assert.match(detail.descriptionHtml, /Travel: No.*California State Pharmacy License/s);
+    assert.doesNotMatch(detail.descriptionHtml, /Technician|opens in new window/);
+  });
+  test('a page without a job is unread, not closed', () => {
+    assert.throws(() => readJobPage(context('<h1>Careers</h1>'), '<h1>Careers</h1>', url, null), (error: Error) => error.name === 'HttpError');
+    assert.throws(() => readJobPage(context(''), '<p>This job is no longer available.</p>', url, null), (error: Error) => error.name === 'PostingGone');
+  });
+  test('open only when the page links to the application form for the same requisition', async () => {
+    assert.equal((await checkLink(context(page()), sitemap, posting)).state, 'open');
+    assert.equal((await checkLink(context(page({ apply: 'https://uhg.taleo.net/careersection/10000/jobapply.ftl?job=9999999' })), sitemap, posting)).state, 'retry');
+    assert.equal((await checkLink(context(page({ heading: 'Search jobs' })), sitemap, posting)).state, 'retry');
+  });
+});
+
+describe('where you can live', () => {
+  const pharmd = '# Requirements\n- PharmD required\n';
+  test('every state on a location label is read, also codes that look like words', async () => {
+    const { remote } = await read(pharmd, { locations: ['Remote-FL', 'Remote-MO', 'Remote-PA', 'USA-OR-Remote', 'Remote, IN', 'Work at Home - Ohio'] });
+    assert.deepEqual([remote.scope, remote.scopeBasis, remote.states], ['listed states', 'label', ['FL', 'IN', 'MO', 'OH', 'OR', 'PA']]);
+  });
+  test('a shouted OR is not Oregon', async () => {
+    assert.deepEqual((await read(`${pharmd}This is a remote position. You must reside in Arizona, Florida, Ohio, OR Texas.`)).remote.states, ['AZ', 'FL', 'OH', 'TX']);
+    assert.deepEqual((await read(`${pharmd}This is a remote position. You must reside in WA, OR, or CA.`)).remote.states, ['CA', 'OR', 'WA']);
+  });
+  test('a preferred state is not a required one', async () => {
+    const { remote } = await read(`${pharmd}Work Location: Remote, with preference for candidates residing in Florida.`, { locations: ['Remote Nationwide'] });
+    assert.deepEqual([remote.scope, remote.states], ['nationwide', []]);
+    assert.match(remote.residency!, /preference/);
+  });
+  test('"not within commuting distance will not be considered" means near a listed office, and the card says so', async () => {
+    const text = `${pharmd}Virtual: This role enables associates to work virtually full-time.\nPlease note that per our policy on hybrid/virtual work, candidates not within a reasonable commuting distance from the posting location(s) will not be considered for employment.`;
+    const { decision, remote } = await read(text, { locations: ['IN-INDIANAPOLIS, 220 VIRGINIA AVE', 'Georgia - Atlanta', 'PR-SAN JUAN, 654 MAIN AVE'] });
+    assert.deepEqual([decision, remote.scope, remote.states], ['publish', 'near an office', ['GA', 'IN', 'PR']]);
+    assert.match(remote.residency!, /commuting distance/);
+  });
+  test('"US-Nationwide-FIELD" covers the country, and "the U.S. or Puerto Rico" is not only Puerto Rico', async () => {
+    assert.equal((await read(`${pharmd}This is a remote position.`, { locations: ['US-Nationwide-FIELD'] })).remote.scope, 'nationwide');
+    assert.notDeepEqual((await read(`${pharmd}This is a remote position. Candidates must reside in the United States or Puerto Rico.`)).remote.states, ['PR']);
+  });
+});
+
+describe('mostly remote, visits and heavy travel', () => {
+  const pharmd = '# Requirements\n- PharmD required\n';
+  test('"primarily remote" with on-site meetings goes to a person', async () => {
+    const result = await read(`${pharmd}# Location\nThis role is primarily remote, with expectations to be on-site for training, quarterly meetings, and from time to time.`, { locations: ['Reading, PA', 'Remote, Pennsylvania'] });
+    assert.deepEqual([result.decision, result.reasons], ['review', ['The posting says the job is mostly remote, not fully remote']]);
+    assert.match(result.evidence.remote[0]!.text, /primarily remote/);
+  });
+  test('a fully remote job with required on-site training is shown with a flag', async () => {
+    const result = await read(`${pharmd}Virtual: This role enables associates to work virtually full-time, with the exception of required in-person training sessions.`, { locations: ['United States'] });
+    assert.equal(result.decision, 'publish');
+    assert.match(result.remote.onsiteAtTimes!, /in-person training/);
+    // Company policy about other jobs, interviews and duties are not visits.
+    for (const text of ['Unless specified as primarily virtual, associates are required to work at a company location once per week.', 'Final interviews are held in person after meetings with the team.', '# Responsibilities\n- Deliver onsite training to customers']) {
+      const other = await read(`${pharmd}This is a fully remote position.\n${text}`);
+      assert.deepEqual([other.decision, other.remote.onsiteAtTimes], ['publish', null], text);
+    }
+  });
+  test('heavy travel is a flag when the text says remote, and a question when only a label does', async () => {
+    const travel = '- Willingness to travel up to 50–75%';
+    const stated = await read(`${pharmd}${travel}\nLocation: This role is a remote role`, { locations: ['Remote, Colorado', 'Remote, NV', 'Remote, WY', 'Remote, WA', 'Remote, OR'] });
+    assert.deepEqual([stated.decision, stated.travel?.maxPercent, stated.remote.states.length], ['publish', 75, 5]);
+    assert.match(stated.evidence.remote[0]!.text, /This role is a remote role/);
+    assert.equal((await read(`${pharmd}${travel}`, { locations: ['Remote, Colorado'] })).decision, 'review');
+    assert.equal((await read(`${pharmd}- Travel up to 90%\nThis is a remote position.`)).decision, 'review');
+  });
+});
+
+describe('whose qualification is it', () => {
+  test('"advanced degree required, PharmD (preferred) or PhD" accepts a PharmD and prefers it', async () => {
+    const { degree } = await read('# What you bring\n- Advanced degree required, PharmD (preferred) or PhD. OR, MBA or MPH\nThis is a fully remote position.');
+    assert.deepEqual([degree.status, degree.alsoPreferred], ['Accepted', true]);
+    assert.equal((await read('# What you bring\n- Bachelor’s degree required, PharmD preferred\nThis is a fully remote position.')).degree.status, 'Preferred');
+  });
+  test('a PharmD accepted by one unit of the company goes to a person', async () => {
+    const result = await read('# Education/Experience\n- Bachelor’s degree in business required.\n- For Acme Specialty Pharmacy, substitution of a PharmD coupled with 9 years of experience is acceptable.\nThis is a fully remote position.');
+    assert.deepEqual([result.decision, result.reasons], ['review', ['A PharmD is named for one part of the company only']]);
+    const perDegree = await read('# Education\n- For PharmD, 2 years of experience; for PhD, 4 years of experience.\nThis is a fully remote position.');
+    assert.deepEqual([perDegree.decision, perDegree.degree.status], ['publish', 'Accepted']);
+    assert.equal((await read('# Education\n- Master’s degree required. Substitution of a PharmD is acceptable.\nThis is a fully remote position.')).degree.status, 'Accepted');
+  });
+  test('pharmacy as one of many college majors is not a PharmD qualification', async () => {
+    const remote = 'This is a fully remote position.';
+    assert.equal((await read(`# Qualifications\n- Bachelor’s degree in business, healthcare, pharmacy, finance, analytics, or a related field.\n${remote}`)).decision, 'exclude');
+    assert.equal((await read(`# Qualifications\n- Bachelor’s degree in Pharmacy required.\n${remote}`)).decision, 'review');
+    assert.equal((await read(`# Qualifications\n- Advanced degree in nursing, public health, pharmacy, or life sciences.\n${remote}`)).decision, 'review');
+  });
+});

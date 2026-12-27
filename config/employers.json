@@ -1,0 +1,3027 @@
+{
+  "about": "The employers this app scans. Edit here or on the private status page. One entry per parent company. Only employer career sites and the hiring systems they link to belong here, never job boards.",
+  "employers": [
+    {
+      "id": "cvs",
+      "name": "CVS Health",
+      "industry": "Pharmacy, insurer and PBM",
+      "brands": [
+        "CVS Pharmacy",
+        "CVS Caremark",
+        "Aetna",
+        "CVS Specialty",
+        "Oak Street Health",
+        "Signify Health"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "cvs-workday",
+          "connector": "workday",
+          "careersUrl": "https://jobs.cvshealth.com/us/en",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "cvshealth.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "cvshealth.wd1.myworkdayjobs.com",
+            "tenant": "cvshealth",
+            "site": "CVS_Health_Careers"
+          },
+          "notes": "robots.txt allows the career site and closes only /refreshFacet/. Checked 2026-12-27."
+        }
+      ]
+    },
+    {
+      "id": "cigna",
+      "name": "The Cigna Group",
+      "industry": "Insurer and PBM",
+      "brands": [
+        "Cigna Healthcare",
+        "Evernorth",
+        "Express Scripts",
+        "Accredo",
+        "eviCore"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "cigna-workday",
+          "connector": "workday",
+          "careersUrl": "https://jobs.thecignagroup.com/us/en",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "cigna.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "cigna.wd5.myworkdayjobs.com",
+            "tenant": "cigna",
+            "site": "cignacareers"
+          },
+          "notes": "robots.txt allows the career site and closes only /refreshFacet/. Checked 2026-12-27."
+        }
+      ]
+    },
+    {
+      "id": "uhg",
+      "name": "UnitedHealth Group",
+      "industry": "Insurer, PBM and health services",
+      "brands": [
+        "Optum",
+        "Optum Rx",
+        "UnitedHealthcare",
+        "Amedisys",
+        "Genoa Healthcare"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "uhg-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.unitedhealthgroup.com/",
+          "method": "The career site's sitemap, then each job page",
+          "hosts": [
+            "careers.unitedhealthgroup.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.unitedhealthgroup.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+/34088/\\d+",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "applyPattern": "https://uhg\\.taleo\\.net/careersection/[\\w-]+/jobapply\\.ftl\\?[^\"'<> ]*job={requisition}\\b",
+            "visible": {
+              "requisition": "Requisition number:\\s*(\\d+)",
+              "posted": "Date posted:\\s*([\\d/]+)",
+              "location": "Primary location:\\s*(.+)",
+              "start": "^Share this job$",
+              "skip": "opens in new window|^Email$",
+              "end": "^Apply\\b|^Internal apply|^Save Job",
+              "facts": [
+                "Travel:\\s.+"
+              ]
+            }
+          },
+          "minDelayMs": 1000,
+          "notes": "robots.txt closes /search-jobs/, so the site's search is never used. Job numbers in the address rise over time, so the newest are read first and a scan stops once pages are older than 30 days. Applications open on the employer's Taleo site, which is linked but never visited. Checked 2026-12-27."
+        }
+      ]
+    },
+    {
+      "id": "prime",
+      "name": "Prime Therapeutics",
+      "industry": "PBM",
+      "brands": [
+        "Magellan Rx"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "prime-workday",
+          "connector": "workday",
+          "careersUrl": "https://www.primetherapeutics.com/careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "primetherapeutics.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "primetherapeutics.wd1.myworkdayjobs.com",
+            "tenant": "primetherapeutics",
+            "site": "PrimeTherapeuticsCareers",
+            "weakRemoteLabels": [
+              "Home"
+            ]
+          },
+          "notes": "The location label \"Home\" also appears on hybrid jobs, so it is not enough on its own. Checked 2026-12-27."
+        }
+      ]
+    },
+    {
+      "id": "pfizer",
+      "name": "Pfizer",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "pfizer-workday",
+          "connector": "workday",
+          "careersUrl": "https://www.pfizer.com/about/careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "pfizer.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "pfizer.wd1.myworkdayjobs.com",
+            "tenant": "pfizer",
+            "site": "PfizerCareers"
+          },
+          "notes": "robots.txt allows the career site and closes /InternalJobs/ and /refreshFacet/. Checked 2026-12-27."
+        }
+      ]
+    },
+    {
+      "id": "elevance",
+      "name": "Elevance Health",
+      "industry": "Health insurer",
+      "brands": [
+        "Anthem",
+        "Carelon"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "elevance-workday",
+          "connector": "workday",
+          "careersUrl": "https://careers.elevancehealth.com/en/",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "elevancehealth.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "elevancehealth.wd1.myworkdayjobs.com",
+            "tenant": "elevancehealth",
+            "site": "ANT"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "humana",
+      "name": "Humana",
+      "industry": "Health insurer",
+      "brands": [
+        "CenterWell"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "humana-workday",
+          "connector": "workday",
+          "careersUrl": "https://careers.humana.com",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "humana.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "humana.wd5.myworkdayjobs.com",
+            "tenant": "humana",
+            "site": "Humana_External_Career_Site"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "centerwell-workday",
+          "connector": "workday",
+          "careersUrl": "https://centerwellcareers.com",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "humana.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "humana.wd5.myworkdayjobs.com",
+            "tenant": "humana",
+            "site": "CenterWell_External_Career_Site"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "CenterWell"
+        }
+      ]
+    },
+    {
+      "id": "centene",
+      "name": "Centene",
+      "industry": "Health insurer",
+      "brands": [
+        "Wellcare",
+        "Fidelis Care",
+        "AcariaHealth"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "centene-workday",
+          "connector": "workday",
+          "careersUrl": "https://centene.wd5.myworkdayjobs.com/Centene_External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "centene.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "centene.wd5.myworkdayjobs.com",
+            "tenant": "centene",
+            "site": "Centene_External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "hcsc",
+      "name": "Health Care Service Corporation",
+      "industry": "Health insurer",
+      "brands": [
+        "HCSC",
+        "Blue Cross and Blue Shield of Illinois, Montana, New Mexico, Oklahoma and Texas"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "hcsc-workday",
+          "connector": "workday",
+          "careersUrl": "https://careers.hcsc.com/OurCareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "hcsc.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "hcsc.wd1.myworkdayjobs.com",
+            "tenant": "hcsc",
+            "site": "HCSC_External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "hcsc-dearborn",
+          "connector": "workday",
+          "careersUrl": "https://hcsc.wd1.myworkdayjobs.com/HCSC_External_Dearborn",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "hcsc.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "hcsc.wd1.myworkdayjobs.com",
+            "tenant": "hcsc",
+            "site": "HCSC_External_Dearborn"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Dearborn Group"
+        },
+        {
+          "id": "hcsc-luminare",
+          "connector": "workday",
+          "careersUrl": "https://hcsc.wd1.myworkdayjobs.com/HCSC_LuminareHealth",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "hcsc.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "hcsc.wd1.myworkdayjobs.com",
+            "tenant": "hcsc",
+            "site": "HCSC_LuminareHealth"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Luminare Health"
+        },
+        {
+          "id": "hcsc-careallies",
+          "connector": "workday",
+          "careersUrl": "https://hcsc.wd1.myworkdayjobs.com/HCSC_CareAllies",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "hcsc.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "hcsc.wd1.myworkdayjobs.com",
+            "tenant": "hcsc",
+            "site": "HCSC_CareAllies"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "CareAllies"
+        }
+      ]
+    },
+    {
+      "id": "point32health",
+      "name": "Point32Health",
+      "industry": "Health insurer",
+      "brands": [
+        "Harvard Pilgrim Health Care",
+        "Tufts Health Plan"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "point32health-workday",
+          "connector": "workday",
+          "careersUrl": "https://point32health.wd5.myworkdayjobs.com/THP",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "point32health.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "point32health.wd5.myworkdayjobs.com",
+            "tenant": "point32health",
+            "site": "THP"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "bcbs-sc",
+      "name": "BlueCross BlueShield of South Carolina",
+      "industry": "Health insurer",
+      "brands": [
+        "Palmetto GBA",
+        "CGS Administrators",
+        "PGBA"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "bcbs-sc-workday",
+          "connector": "workday",
+          "careersUrl": "https://ourhrconnect.wd501.myworkdayjobs.com/SCBlues",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ourhrconnect.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ourhrconnect.wd501.myworkdayjobs.com",
+            "tenant": "ourhrconnect",
+            "site": "SCBlues"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "bcbs-sc-palmetto",
+          "connector": "workday",
+          "careersUrl": "https://ourhrconnect.wd501.myworkdayjobs.com/PalmettoGBA",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ourhrconnect.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ourhrconnect.wd501.myworkdayjobs.com",
+            "tenant": "ourhrconnect",
+            "site": "PalmettoGBA"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Palmetto GBA"
+        },
+        {
+          "id": "bcbs-sc-cgs",
+          "connector": "workday",
+          "careersUrl": "https://ourhrconnect.wd501.myworkdayjobs.com/CGSAdmin",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ourhrconnect.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ourhrconnect.wd501.myworkdayjobs.com",
+            "tenant": "ourhrconnect",
+            "site": "CGSAdmin"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "CGS Administrators"
+        },
+        {
+          "id": "bcbs-sc-pgba",
+          "connector": "workday",
+          "careersUrl": "https://ourhrconnect.wd501.myworkdayjobs.com/PGBA",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ourhrconnect.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ourhrconnect.wd501.myworkdayjobs.com",
+            "tenant": "ourhrconnect",
+            "site": "PGBA"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "PGBA"
+        },
+        {
+          "id": "bcbs-sc-cds",
+          "connector": "workday",
+          "careersUrl": "https://ourhrconnect.wd501.myworkdayjobs.com/CDS",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ourhrconnect.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ourhrconnect.wd501.myworkdayjobs.com",
+            "tenant": "ourhrconnect",
+            "site": "CDS"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "horizon-nj",
+      "name": "Horizon Blue Cross Blue Shield of New Jersey",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "horizon-nj-workday",
+          "connector": "workday",
+          "careersUrl": "https://bcbsnj.wd5.myworkdayjobs.com/hc",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "bcbsnj.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "bcbsnj.wd5.myworkdayjobs.com",
+            "tenant": "bcbsnj",
+            "site": "hc"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "bcbs-tn",
+      "name": "BlueCross BlueShield of Tennessee",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "bcbs-tn-workday",
+          "connector": "workday",
+          "careersUrl": "https://bcbst.wd1.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "bcbst.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "bcbst.wd1.myworkdayjobs.com",
+            "tenant": "bcbst",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "arkansas-blue",
+      "name": "Arkansas Blue Cross and Blue Shield",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "arkansas-blue-workday",
+          "connector": "workday",
+          "careersUrl": "https://arkbluecross.wd1.myworkdayjobs.com/ABCBS_External_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "arkbluecross.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "arkbluecross.wd1.myworkdayjobs.com",
+            "tenant": "arkbluecross",
+            "site": "ABCBS_External_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "highmark",
+      "name": "Highmark Health",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "highmark-workday",
+          "connector": "workday",
+          "careersUrl": "https://highmarkhealth.wd1.myworkdayjobs.com/highmark",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "highmarkhealth.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "highmarkhealth.wd1.myworkdayjobs.com",
+            "tenant": "highmarkhealth",
+            "site": "highmark"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "caresource",
+      "name": "CareSource",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "caresource-workday",
+          "connector": "workday",
+          "careersUrl": "https://caresource.wd1.myworkdayjobs.com/CareSource",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "caresource.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "caresource.wd1.myworkdayjobs.com",
+            "tenant": "caresource",
+            "site": "CareSource"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "devoted",
+      "name": "Devoted Health",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "devoted-workday",
+          "connector": "workday",
+          "careersUrl": "https://devoted.wd1.myworkdayjobs.com/Devoted",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "devoted.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "devoted.wd1.myworkdayjobs.com",
+            "tenant": "devoted",
+            "site": "Devoted"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "clover",
+      "name": "Clover Health",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "clover-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/cloverhealth",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "cloverhealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "oscar",
+      "name": "Oscar Health",
+      "industry": "Health insurer",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "oscar-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/oscar",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "oscar"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "judi",
+      "name": "Judi Health",
+      "industry": "Pharmacy benefit manager",
+      "brands": [
+        "Capital Rx"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "judi-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/judihealth",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "judihealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "rightway",
+      "name": "Rightway",
+      "industry": "Pharmacy benefit manager",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "rightway-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/rightwayhealthcare",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "rightwayhealthcare"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "smithrx",
+      "name": "SmithRx",
+      "industry": "Pharmacy benefit manager",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "smithrx-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/smithrx",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "smithrx"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "rxsense",
+      "name": "RxSense",
+      "industry": "Pharmacy benefit manager",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "rxsense-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/rxsense",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "rxsense"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "cardinal",
+      "name": "Cardinal Health",
+      "industry": "Drug distributor",
+      "brands": [
+        "Navista"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "cardinal-workday",
+          "connector": "workday",
+          "careersUrl": "https://cardinalhealth.wd1.myworkdayjobs.com/EXT",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "cardinalhealth.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "cardinalhealth.wd1.myworkdayjobs.com",
+            "tenant": "cardinalhealth",
+            "site": "EXT"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "cardinal-navista",
+          "connector": "workday",
+          "careersUrl": "https://cardinalhealth.wd1.myworkdayjobs.com/Navista",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "cardinalhealth.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "cardinalhealth.wd1.myworkdayjobs.com",
+            "tenant": "cardinalhealth",
+            "site": "Navista"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Navista"
+        }
+      ]
+    },
+    {
+      "id": "mckesson",
+      "name": "McKesson",
+      "industry": "Drug distributor",
+      "brands": [
+        "CoverMyMeds",
+        "Ontada",
+        "RxCrossroads"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "mckesson-workday",
+          "connector": "workday",
+          "careersUrl": "https://mckesson.wd3.myworkdayjobs.com/External_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "mckesson.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "mckesson.wd3.myworkdayjobs.com",
+            "tenant": "mckesson",
+            "site": "External_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "mckesson-covermymeds",
+          "connector": "workday",
+          "careersUrl": "https://mckesson.wd3.myworkdayjobs.com/CoverMyMeds_External_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "mckesson.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "mckesson.wd3.myworkdayjobs.com",
+            "tenant": "mckesson",
+            "site": "CoverMyMeds_External_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "CoverMyMeds"
+        },
+        {
+          "id": "mckesson-ontada",
+          "connector": "workday",
+          "careersUrl": "https://mckesson.wd3.myworkdayjobs.com/Ontada_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "mckesson.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "mckesson.wd3.myworkdayjobs.com",
+            "tenant": "mckesson",
+            "site": "Ontada_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Ontada"
+        },
+        {
+          "id": "mckesson-scri",
+          "connector": "workday",
+          "careersUrl": "https://mckesson.wd3.myworkdayjobs.com/SCRI_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "mckesson.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "mckesson.wd3.myworkdayjobs.com",
+            "tenant": "mckesson",
+            "site": "SCRI_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Sarah Cannon Research Institute"
+        },
+        {
+          "id": "mckesson-rxss",
+          "connector": "workday",
+          "careersUrl": "https://mckesson.wd3.myworkdayjobs.com/rxsscareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "mckesson.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "mckesson.wd3.myworkdayjobs.com",
+            "tenant": "mckesson",
+            "site": "rxsscareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "cencora",
+      "name": "Cencora",
+      "industry": "Drug distributor",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "cencora-workday",
+          "connector": "workday",
+          "careersUrl": "https://myhrabc.wd5.myworkdayjobs.com/Global",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "myhrabc.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "myhrabc.wd5.myworkdayjobs.com",
+            "tenant": "myhrabc",
+            "site": "Global"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "cencora-distribution",
+          "connector": "workday",
+          "careersUrl": "https://myhrabc.wd5.myworkdayjobs.com/Distribution",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "myhrabc.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "myhrabc.wd5.myworkdayjobs.com",
+            "tenant": "myhrabc",
+            "site": "Distribution"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "anewhealth",
+      "name": "AnewHealth",
+      "industry": "Pharmacy services",
+      "brands": [
+        "ExactCare"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "anewhealth-workday",
+          "connector": "workday",
+          "careersUrl": "https://exactcare.wd1.myworkdayjobs.com/AnewHealth_Career_Site",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "exactcare.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "exactcare.wd1.myworkdayjobs.com",
+            "tenant": "exactcare",
+            "site": "AnewHealth_Career_Site"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "fuze",
+      "name": "Fuze Health",
+      "industry": "Pharmacy services",
+      "brands": [
+        "Alto Pharmacy"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "fuze-workday",
+          "connector": "workday",
+          "careersUrl": "https://fuze.wd1.myworkdayjobs.com/FuzeHealthCareerSite",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "fuze.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "fuze.wd1.myworkdayjobs.com",
+            "tenant": "fuze",
+            "site": "FuzeHealthCareerSite"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "fuze-alto",
+          "connector": "workday",
+          "careersUrl": "https://fuze.wd1.myworkdayjobs.com/Alto_External_Career_Site",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "fuze.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "fuze.wd1.myworkdayjobs.com",
+            "tenant": "fuze",
+            "site": "Alto_External_Career_Site"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Alto Pharmacy"
+        }
+      ]
+    },
+    {
+      "id": "shields",
+      "name": "Shields Health Solutions",
+      "industry": "Pharmacy services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "shields-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/shieldshealthsolutions",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "shieldshealthsolutions"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "blink",
+      "name": "Blink Health",
+      "industry": "Pharmacy services",
+      "brands": [
+        "BlinkRx"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "blink-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/blinkhealth",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "blinkhealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "goldenscript",
+      "name": "GoldenScript",
+      "industry": "Pharmacy services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "goldenscript-ashby",
+          "connector": "ashby",
+          "careersUrl": "https://jobs.ashbyhq.com/goldenscript",
+          "method": "Ashby public job feed for the employer's own board",
+          "hosts": [
+            "api.ashbyhq.com",
+            "jobs.ashbyhq.com"
+          ],
+          "options": {
+            "board": "goldenscript"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "uniphar",
+      "name": "Uniphar",
+      "industry": "Pharmacy services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "uniphar-workday",
+          "connector": "workday",
+          "careersUrl": "https://uniphar.wd3.myworkdayjobs.com/uniphar_external_careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "uniphar.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "uniphar.wd3.myworkdayjobs.com",
+            "tenant": "uniphar",
+            "site": "uniphar_external_careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "everise",
+      "name": "Everise",
+      "industry": "Pharmacy services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "everise-workday",
+          "connector": "workday",
+          "careersUrl": "https://weareeverise.wd1.myworkdayjobs.com/EveriseCareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "weareeverise.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "weareeverise.wd1.myworkdayjobs.com",
+            "tenant": "weareeverise",
+            "site": "EveriseCareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "amgen",
+      "name": "Amgen",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "amgen-workday",
+          "connector": "workday",
+          "careersUrl": "https://amgen.wd1.myworkdayjobs.com/Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "amgen.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "amgen.wd1.myworkdayjobs.com",
+            "tenant": "amgen",
+            "site": "Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "argenx",
+      "name": "argenx",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "argenx-workday",
+          "connector": "workday",
+          "careersUrl": "https://argenx.wd3.myworkdayjobs.com/External_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "argenx.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "argenx.wd3.myworkdayjobs.com",
+            "tenant": "argenx",
+            "site": "External_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "astrazeneca",
+      "name": "AstraZeneca",
+      "industry": "Drug maker",
+      "brands": [
+        "Alexion"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "astrazeneca-workday",
+          "connector": "workday",
+          "careersUrl": "https://astrazeneca.wd3.myworkdayjobs.com/Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "astrazeneca.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "astrazeneca.wd3.myworkdayjobs.com",
+            "tenant": "astrazeneca",
+            "site": "Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "astrazeneca-alexion",
+          "connector": "workday",
+          "careersUrl": "https://astrazeneca.wd3.myworkdayjobs.com/Alexion",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "astrazeneca.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "astrazeneca.wd3.myworkdayjobs.com",
+            "tenant": "astrazeneca",
+            "site": "Alexion"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Alexion"
+        }
+      ]
+    },
+    {
+      "id": "beone",
+      "name": "BeOne Medicines",
+      "industry": "Drug maker",
+      "brands": [
+        "BeiGene"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "beone-workday",
+          "connector": "workday",
+          "careersUrl": "https://beigene.wd5.myworkdayjobs.com/BeiGene",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "beigene.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "beigene.wd5.myworkdayjobs.com",
+            "tenant": "beigene",
+            "site": "BeiGene"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "biogen",
+      "name": "Biogen",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "biogen-workday",
+          "connector": "workday",
+          "careersUrl": "https://biibhr.wd3.myworkdayjobs.com/external",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "biibhr.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "biibhr.wd3.myworkdayjobs.com",
+            "tenant": "biibhr",
+            "site": "external"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "bms",
+      "name": "Bristol Myers Squibb",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "bms-workday",
+          "connector": "workday",
+          "careersUrl": "https://bristolmyerssquibb.wd5.myworkdayjobs.com/BMS",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "bristolmyerssquibb.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "bristolmyerssquibb.wd5.myworkdayjobs.com",
+            "tenant": "bristolmyerssquibb",
+            "site": "BMS"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "bridgebio",
+      "name": "BridgeBio Pharma",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "bridgebio-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/bridgebio",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "bridgebio"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "celea",
+      "name": "Celea Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "celea-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/celeatherapeutics",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "celeatherapeutics"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "csl",
+      "name": "CSL",
+      "industry": "Drug maker",
+      "brands": [
+        "CSL Behring",
+        "CSL Seqirus"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "csl-workday",
+          "connector": "workday",
+          "careersUrl": "https://csl.wd1.myworkdayjobs.com/CSL_External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "csl.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "csl.wd1.myworkdayjobs.com",
+            "tenant": "csl",
+            "site": "CSL_External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "dianthus",
+      "name": "Dianthus Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "dianthus-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/dianthustherapeutics",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "dianthustherapeutics"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "lilly",
+      "name": "Eli Lilly",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "lilly-workday",
+          "connector": "workday",
+          "careersUrl": "https://careers.lilly.com/why-lilly",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "lilly.wd115.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "lilly.wd115.myworkdayjobs.com",
+            "tenant": "lilly",
+            "site": "LLY"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "gilead",
+      "name": "Gilead Sciences",
+      "industry": "Drug maker",
+      "brands": [
+        "Kite"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "gilead-workday",
+          "connector": "workday",
+          "careersUrl": "https://gilead.wd1.myworkdayjobs.com/gileadcareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "gilead.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "gilead.wd1.myworkdayjobs.com",
+            "tenant": "gilead",
+            "site": "gileadcareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "gilead-kite",
+          "connector": "workday",
+          "careersUrl": "https://gilead.wd1.myworkdayjobs.com/kitepharmacareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "gilead.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "gilead.wd1.myworkdayjobs.com",
+            "tenant": "gilead",
+            "site": "kitepharmacareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Kite"
+        }
+      ]
+    },
+    {
+      "id": "gsk",
+      "name": "GSK",
+      "industry": "Drug maker",
+      "brands": [
+        "ViiV Healthcare"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "gsk-workday",
+          "connector": "workday",
+          "careersUrl": "https://gsk.wd5.myworkdayjobs.com/GSKCareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "gsk.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "gsk.wd5.myworkdayjobs.com",
+            "tenant": "gsk",
+            "site": "GSKCareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "gsk-viiv",
+          "connector": "workday",
+          "careersUrl": "https://gsk.wd5.myworkdayjobs.com/ViiV_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "gsk.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "gsk.wd5.myworkdayjobs.com",
+            "tenant": "gsk",
+            "site": "ViiV_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "ViiV Healthcare"
+        }
+      ]
+    },
+    {
+      "id": "intellia",
+      "name": "Intellia Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "intellia-workday",
+          "connector": "workday",
+          "careersUrl": "https://intelliatx.wd1.myworkdayjobs.com/intelliatxcareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "intelliatx.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "intelliatx.wd1.myworkdayjobs.com",
+            "tenant": "intelliatx",
+            "site": "intelliatxcareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "ipsen",
+      "name": "Ipsen",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "ipsen-workday",
+          "connector": "workday",
+          "careersUrl": "https://ipsen.wd103.myworkdayjobs.com/Ipsen_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ipsen.wd103.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ipsen.wd103.myworkdayjobs.com",
+            "tenant": "ipsen",
+            "site": "Ipsen_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "jnj",
+      "name": "Johnson & Johnson",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "jnj-workday",
+          "connector": "workday",
+          "careersUrl": "https://jj.wd5.myworkdayjobs.com/JJ",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "jj.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "jj.wd5.myworkdayjobs.com",
+            "tenant": "jj",
+            "site": "JJ"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "merck",
+      "name": "Merck",
+      "industry": "Drug maker",
+      "brands": [
+        "MSD"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "merck-workday",
+          "connector": "workday",
+          "careersUrl": "https://msd.wd5.myworkdayjobs.com/SearchJobs",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "msd.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "msd.wd5.myworkdayjobs.com",
+            "tenant": "msd",
+            "site": "SearchJobs"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "moderna",
+      "name": "Moderna",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "moderna-workday",
+          "connector": "workday",
+          "careersUrl": "https://modernatx.wd1.myworkdayjobs.com/M_tx",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "modernatx.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "modernatx.wd1.myworkdayjobs.com",
+            "tenant": "modernatx",
+            "site": "M_tx"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "neurocrine",
+      "name": "Neurocrine Biosciences",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "neurocrine-workday",
+          "connector": "workday",
+          "careersUrl": "https://neurocrine.wd5.myworkdayjobs.com/Neurocrinecareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "neurocrine.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "neurocrine.wd5.myworkdayjobs.com",
+            "tenant": "neurocrine",
+            "site": "Neurocrinecareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "novartis",
+      "name": "Novartis",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "novartis-workday",
+          "connector": "workday",
+          "careersUrl": "https://novartis.wd3.myworkdayjobs.com/Novartis_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "novartis.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "novartis.wd3.myworkdayjobs.com",
+            "tenant": "novartis",
+            "site": "Novartis_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "ptc",
+      "name": "PTC Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "ptc-workday",
+          "connector": "workday",
+          "careersUrl": "https://ptcbio.wd5.myworkdayjobs.com/PTC_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "ptcbio.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "ptcbio.wd5.myworkdayjobs.com",
+            "tenant": "ptcbio",
+            "site": "PTC_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "united-therapeutics",
+      "name": "United Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "united-therapeutics-workday",
+          "connector": "workday",
+          "careersUrl": "https://vhr-unither.wd5.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "vhr-unither.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "vhr-unither.wd5.myworkdayjobs.com",
+            "tenant": "vhr_unither",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "regeneron",
+      "name": "Regeneron",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "regeneron-workday",
+          "connector": "workday",
+          "careersUrl": "https://regeneron.wd1.myworkdayjobs.com/Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "regeneron.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "regeneron.wd1.myworkdayjobs.com",
+            "tenant": "regeneron",
+            "site": "Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "remix",
+      "name": "Remix Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "remix-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/remixtherapeutics",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "remixtherapeutics"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "roche",
+      "name": "Roche",
+      "industry": "Drug maker",
+      "brands": [
+        "Genentech",
+        "Flatiron Health"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "roche-genentech",
+          "connector": "workday",
+          "careersUrl": "https://roche.wd3.myworkdayjobs.com/ROG-A2O-GENE",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "roche.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "roche.wd3.myworkdayjobs.com",
+            "tenant": "roche",
+            "site": "ROG-A2O-GENE"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Genentech"
+        },
+        {
+          "id": "roche-workday",
+          "connector": "workday",
+          "careersUrl": "https://roche.wd3.myworkdayjobs.com/roche-ext",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "roche.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "roche.wd3.myworkdayjobs.com",
+            "tenant": "roche",
+            "site": "roche-ext"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "roche-flatiron",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/flatironhealth",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "flatironhealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers.",
+          "brand": "Flatiron Health"
+        }
+      ]
+    },
+    {
+      "id": "roivant",
+      "name": "Roivant Sciences",
+      "industry": "Drug maker",
+      "brands": [
+        "Immunovant",
+        "Pulmovant"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "roivant-immunovant",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/imvtcorporation",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "imvtcorporation"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers.",
+          "brand": "Immunovant"
+        },
+        {
+          "id": "roivant-pulmovant",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/pulmovant",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "pulmovant"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers.",
+          "brand": "Pulmovant"
+        }
+      ]
+    },
+    {
+      "id": "sanofi",
+      "name": "Sanofi",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sanofi-workday",
+          "connector": "workday",
+          "careersUrl": "https://sanofi.wd3.myworkdayjobs.com/SanofiCareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "sanofi.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "sanofi.wd3.myworkdayjobs.com",
+            "tenant": "sanofi",
+            "site": "SanofiCareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "skyhawk",
+      "name": "Skyhawk Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "skyhawk-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/skyhawktherapeutics",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "skyhawktherapeutics"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "sumitomo",
+      "name": "Sumitomo Pharma America",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sumitomo-workday",
+          "connector": "workday",
+          "careersUrl": "https://sumitomopharma.wd5.myworkdayjobs.com/SMPA",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "sumitomopharma.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "sumitomopharma.wd5.myworkdayjobs.com",
+            "tenant": "sumitomopharma",
+            "site": "SMPA"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "travere",
+      "name": "Travere Therapeutics",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "travere-workday",
+          "connector": "workday",
+          "careersUrl": "https://travere.wd1.myworkdayjobs.com/TravereCareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "travere.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "travere.wd1.myworkdayjobs.com",
+            "tenant": "travere",
+            "site": "TravereCareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "vertex",
+      "name": "Vertex Pharmaceuticals",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "vertex-workday",
+          "connector": "workday",
+          "careersUrl": "https://vrtx.wd501.myworkdayjobs.com/Vertex_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "vrtx.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "vrtx.wd501.myworkdayjobs.com",
+            "tenant": "vrtx",
+            "site": "Vertex_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "vertex-fellows",
+          "connector": "workday",
+          "careersUrl": "https://vrtx.wd501.myworkdayjobs.com/vertex_fellows",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "vrtx.wd501.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "vrtx.wd501.myworkdayjobs.com",
+            "tenant": "vrtx",
+            "site": "vertex_fellows"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "viatris",
+      "name": "Viatris",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "viatris-workday",
+          "connector": "workday",
+          "careersUrl": "https://viatris.wd5.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "viatris.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "viatris.wd5.myworkdayjobs.com",
+            "tenant": "viatris",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "fortrea",
+      "name": "Fortrea",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "fortrea-workday",
+          "connector": "workday",
+          "careersUrl": "https://fortrea.wd1.myworkdayjobs.com/Fortrea",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "fortrea.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "fortrea.wd1.myworkdayjobs.com",
+            "tenant": "fortrea",
+            "site": "Fortrea"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "icon",
+      "name": "ICON",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "icon-workday",
+          "connector": "workday",
+          "careersUrl": "https://icon.wd3.myworkdayjobs.com/broadbean_external",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "icon.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "icon.wd3.myworkdayjobs.com",
+            "tenant": "icon",
+            "site": "broadbean_external"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "iqvia",
+      "name": "IQVIA",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "iqvia-workday",
+          "connector": "workday",
+          "careersUrl": "https://iqvia.wd1.myworkdayjobs.com/IQVIA",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "iqvia.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "iqvia.wd1.myworkdayjobs.com",
+            "tenant": "iqvia",
+            "site": "IQVIA"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "labcorp",
+      "name": "Labcorp",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "labcorp-workday",
+          "connector": "workday",
+          "careersUrl": "https://labcorp.wd1.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "labcorp.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "labcorp.wd1.myworkdayjobs.com",
+            "tenant": "labcorp",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "parexel",
+      "name": "Parexel",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "parexel-workday",
+          "connector": "workday",
+          "careersUrl": "https://parexel.wd1.myworkdayjobs.com/Parexel_External_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "parexel.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "parexel.wd1.myworkdayjobs.com",
+            "tenant": "parexel",
+            "site": "Parexel_External_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "propharma",
+      "name": "ProPharma",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "propharma-workday",
+          "connector": "workday",
+          "careersUrl": "https://www.propharmagroup.com/careers/",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "propharmagroup.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "propharmagroup.wd1.myworkdayjobs.com",
+            "tenant": "propharmagroup",
+            "site": "ppgcareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "syneos",
+      "name": "Syneos Health",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "syneos-workday",
+          "connector": "workday",
+          "careersUrl": "https://syneoshealth.wd12.myworkdayjobs.com/Syneos_Health_External_Site",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "syneoshealth.wd12.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "syneoshealth.wd12.myworkdayjobs.com",
+            "tenant": "syneoshealth",
+            "site": "Syneos_Health_External_Site"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "veristat",
+      "name": "Veristat",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "veristat-workday",
+          "connector": "workday",
+          "careersUrl": "https://veristat.wd503.myworkdayjobs.com/Veristatcareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "veristat.wd503.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "veristat.wd503.myworkdayjobs.com",
+            "tenant": "veristat",
+            "site": "Veristatcareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "worldwide",
+      "name": "Worldwide Clinical Trials",
+      "industry": "Research services",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "worldwide-workday",
+          "connector": "workday",
+          "careersUrl": "https://worldwide.wd1.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "worldwide.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "worldwide.wd1.myworkdayjobs.com",
+            "tenant": "worldwide",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "amplity",
+      "name": "Amplity Health",
+      "industry": "Medical communications",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "amplity-workday",
+          "connector": "workday",
+          "careersUrl": "https://amplity.wd1.myworkdayjobs.com/AmplityHealth",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "amplity.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "amplity.wd1.myworkdayjobs.com",
+            "tenant": "amplity",
+            "site": "AmplityHealth"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "inizio",
+      "name": "Inizio",
+      "industry": "Medical communications",
+      "brands": [
+        "Inizio Medical",
+        "Inizio Engage",
+        "Evoke"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "inizio-medical",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/iniziomedical",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "iniziomedical"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers.",
+          "brand": "Inizio Medical"
+        },
+        {
+          "id": "inizio-engage",
+          "connector": "workday",
+          "careersUrl": "https://inizio.wd3.myworkdayjobs.com/CSO",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "inizio.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "inizio.wd3.myworkdayjobs.com",
+            "tenant": "inizio",
+            "site": "CSO"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "inizio-workday",
+          "connector": "workday",
+          "careersUrl": "https://inizio.wd3.myworkdayjobs.com/Inizio_Health",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "inizio.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "inizio.wd3.myworkdayjobs.com",
+            "tenant": "inizio",
+            "site": "Inizio_Health"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "inizio-medcomms",
+          "connector": "workday",
+          "careersUrl": "https://inizio.wd3.myworkdayjobs.com/Ashfield_MedComms",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "inizio.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "inizio.wd3.myworkdayjobs.com",
+            "tenant": "inizio",
+            "site": "Ashfield_MedComms"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "inizio-evoke",
+          "connector": "workday",
+          "careersUrl": "https://inizio.wd3.myworkdayjobs.com/Evoke",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "inizio.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "inizio.wd3.myworkdayjobs.com",
+            "tenant": "inizio",
+            "site": "Evoke"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Evoke"
+        }
+      ]
+    },
+    {
+      "id": "mjh",
+      "name": "MJH Life Sciences",
+      "industry": "Medical communications",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "mjh-workday",
+          "connector": "workday",
+          "careersUrl": "https://mjhlifesciences.wd1.myworkdayjobs.com/Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "mjhlifesciences.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "mjhlifesciences.wd1.myworkdayjobs.com",
+            "tenant": "mjhlifesciences",
+            "site": "Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "precision",
+      "name": "Precision Medicine Group",
+      "industry": "Medical communications",
+      "brands": [
+        "Precision AQ"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "precision-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/precisionmedicinegroup",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "precisionmedicinegroup"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "abbott",
+      "name": "Abbott",
+      "industry": "Medical device maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "abbott-workday",
+          "connector": "workday",
+          "careersUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "abbott.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "abbott.wd5.myworkdayjobs.com",
+            "tenant": "abbott",
+            "site": "abbottcareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "baxter",
+      "name": "Baxter",
+      "industry": "Medical device maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "baxter-workday",
+          "connector": "workday",
+          "careersUrl": "https://baxter.wd1.myworkdayjobs.com/baxter",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "baxter.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "baxter.wd1.myworkdayjobs.com",
+            "tenant": "baxter",
+            "site": "baxter"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "bd",
+      "name": "BD",
+      "industry": "Medical device maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "bd-workday",
+          "connector": "workday",
+          "careersUrl": "https://bdx.wd1.myworkdayjobs.com/EXTERNAL_CAREER_SITE_USA",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "bdx.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "bdx.wd1.myworkdayjobs.com",
+            "tenant": "bdx",
+            "site": "EXTERNAL_CAREER_SITE_USA"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "danaher",
+      "name": "Danaher",
+      "industry": "Medical device maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "danaher-workday",
+          "connector": "workday",
+          "careersUrl": "https://danaher.wd1.myworkdayjobs.com/DanaherJobs",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "danaher.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "danaher.wd1.myworkdayjobs.com",
+            "tenant": "danaher",
+            "site": "DanaherJobs"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "insulet",
+      "name": "Insulet",
+      "industry": "Medical device maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "insulet-workday",
+          "connector": "workday",
+          "careersUrl": "https://insulet.wd5.myworkdayjobs.com/insuletcareers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "insulet.wd5.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "insulet.wd5.myworkdayjobs.com",
+            "tenant": "insulet",
+            "site": "insuletcareers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "guidehealth",
+      "name": "Guidehealth",
+      "industry": "Health technology",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "guidehealth-smartrecruiters",
+          "connector": "smartrecruiters",
+          "careersUrl": "https://jobs.smartrecruiters.com/Guidehealth",
+          "method": "SmartRecruiters public job feed for the employer's own page",
+          "hosts": [
+            "api.smartrecruiters.com",
+            "jobs.smartrecruiters.com"
+          ],
+          "options": {
+            "company": "Guidehealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "interra",
+      "name": "Interra Health",
+      "industry": "Health technology",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "interra-ashby",
+          "connector": "ashby",
+          "careersUrl": "https://jobs.ashbyhq.com/interrahealth",
+          "method": "Ashby public job feed for the employer's own board",
+          "hosts": [
+            "api.ashbyhq.com",
+            "jobs.ashbyhq.com"
+          ],
+          "options": {
+            "board": "interrahealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "hello-heart",
+      "name": "Hello Heart",
+      "industry": "Health technology",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "hello-heart-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/helloheart",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "helloheart"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "imagine-pediatrics",
+      "name": "Imagine Pediatrics",
+      "industry": "Medical group",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "imagine-pediatrics-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/imaginepediatrics",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "imaginepediatrics"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "vytalize",
+      "name": "Vytalize Health",
+      "industry": "Medical group",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "vytalize-ashby",
+          "connector": "ashby",
+          "careersUrl": "https://jobs.ashbyhq.com/vytalize%20health",
+          "method": "Ashby public job feed for the employer's own board",
+          "hosts": [
+            "api.ashbyhq.com",
+            "jobs.ashbyhq.com"
+          ],
+          "options": {
+            "board": "vytalize health"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "komodo",
+      "name": "Komodo Health",
+      "industry": "Health technology",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "komodo-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/komodohealth",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "komodohealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "omada",
+      "name": "Omada Health",
+      "industry": "Health technology",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "omada-greenhouse",
+          "connector": "greenhouse",
+          "careersUrl": "https://job-boards.greenhouse.io/omadahealth",
+          "method": "Greenhouse public job feed for the employer's own board",
+          "hosts": [
+            "boards-api.greenhouse.io",
+            "job-boards.greenhouse.io",
+            "boards.greenhouse.io"
+          ],
+          "options": {
+            "board": "omadahealth"
+          },
+          "notes": "Checked December 27, 2026: the employer's public job feed answers."
+        }
+      ]
+    },
+    {
+      "id": "wolters-kluwer",
+      "name": "Wolters Kluwer",
+      "industry": "Health technology",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "wolters-kluwer-workday",
+          "connector": "workday",
+          "careersUrl": "https://wk.wd3.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "wk.wd3.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "wk.wd3.myworkdayjobs.com",
+            "tenant": "wk",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "guidehouse",
+      "name": "Guidehouse",
+      "industry": "Consulting",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "guidehouse-workday",
+          "connector": "workday",
+          "careersUrl": "https://guidehouse.wd1.myworkdayjobs.com/External",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "guidehouse.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "guidehouse.wd1.myworkdayjobs.com",
+            "tenant": "guidehouse",
+            "site": "External"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "premier",
+      "name": "Premier Inc.",
+      "industry": "Hospital purchasing and advice",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "premier-workday",
+          "connector": "workday",
+          "careersUrl": "https://premierinc.wd1.myworkdayjobs.com/External_Professional",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "premierinc.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "premierinc.wd1.myworkdayjobs.com",
+            "tenant": "premierinc",
+            "site": "External_Professional"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "premier-college",
+          "connector": "workday",
+          "careersUrl": "https://premierinc.wd1.myworkdayjobs.com/External_College",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "premierinc.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "premierinc.wd1.myworkdayjobs.com",
+            "tenant": "premierinc",
+            "site": "External_College"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "vizient",
+      "name": "Vizient",
+      "industry": "Hospital purchasing and advice",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "vizient-workday",
+          "connector": "workday",
+          "careersUrl": "https://vizient.wd1.myworkdayjobs.com/Vizient_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "vizient.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "vizient.wd1.myworkdayjobs.com",
+            "tenant": "vizient",
+            "site": "Vizient_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "baptist",
+      "name": "Baptist Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "baptist-workday",
+          "connector": "workday",
+          "careersUrl": "https://bhs.wd1.myworkdayjobs.com/careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "bhs.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "bhs.wd1.myworkdayjobs.com",
+            "tenant": "bhs",
+            "site": "careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "eisenhower",
+      "name": "Eisenhower Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "eisenhower-workday",
+          "connector": "workday",
+          "careersUrl": "https://eisenhower.wd1.myworkdayjobs.com/Eisenhower_Careers",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "eisenhower.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "eisenhower.wd1.myworkdayjobs.com",
+            "tenant": "eisenhower",
+            "site": "Eisenhower_Careers"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "moffitt",
+      "name": "Moffitt Cancer Center",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "moffitt-workday",
+          "connector": "workday",
+          "careersUrl": "https://moffitt.wd108.myworkdayjobs.com/Moffitt",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "moffitt.wd108.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "moffitt.wd108.myworkdayjobs.com",
+            "tenant": "moffitt",
+            "site": "Moffitt"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "nmhs",
+      "name": "North Mississippi Health Services",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "nmhs-workday",
+          "connector": "workday",
+          "careersUrl": "https://nmhs.wd108.myworkdayjobs.com/NMHS",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "nmhs.wd108.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "nmhs.wd108.myworkdayjobs.com",
+            "tenant": "nmhs",
+            "site": "NMHS"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "sentara",
+      "name": "Sentara Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sentara-workday",
+          "connector": "workday",
+          "careersUrl": "https://sentara.wd1.myworkdayjobs.com/SCS",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "sentara.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "sentara.wd1.myworkdayjobs.com",
+            "tenant": "sentara",
+            "site": "SCS"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "sentara-pcs",
+          "connector": "workday",
+          "careersUrl": "https://sentara.wd1.myworkdayjobs.com/PCS",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "sentara.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "sentara.wd1.myworkdayjobs.com",
+            "tenant": "sentara",
+            "site": "PCS"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "trinity",
+      "name": "Trinity Health",
+      "industry": "Health system",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "trinity-workday",
+          "connector": "workday",
+          "careersUrl": "https://trinityhealth.wd1.myworkdayjobs.com/Jobs",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "trinityhealth.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "trinityhealth.wd1.myworkdayjobs.com",
+            "tenant": "trinityhealth",
+            "site": "Jobs"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    },
+    {
+      "id": "wvu",
+      "name": "WVU Medicine",
+      "industry": "Health system",
+      "brands": [
+        "Peak Health"
+      ],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "wvu-peak",
+          "connector": "workday",
+          "careersUrl": "https://wvumedicine.wd1.myworkdayjobs.com/PEAK",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "wvumedicine.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "wvumedicine.wd1.myworkdayjobs.com",
+            "tenant": "wvumedicine",
+            "site": "PEAK"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it.",
+          "brand": "Peak Health"
+        },
+        {
+          "id": "wvu-hospitals",
+          "connector": "workday",
+          "careersUrl": "https://wvumedicine.wd1.myworkdayjobs.com/WVUH",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "wvumedicine.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "wvumedicine.wd1.myworkdayjobs.com",
+            "tenant": "wvumedicine",
+            "site": "WVUH"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "wvu-associates",
+          "connector": "workday",
+          "careersUrl": "https://wvumedicine.wd1.myworkdayjobs.com/UHA",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "wvumedicine.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "wvumedicine.wd1.myworkdayjobs.com",
+            "tenant": "wvumedicine",
+            "site": "UHA"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "wvu-corporate",
+          "connector": "workday",
+          "careersUrl": "https://wvumedicine.wd1.myworkdayjobs.com/WVHC",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "wvumedicine.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "wvumedicine.wd1.myworkdayjobs.com",
+            "tenant": "wvumedicine",
+            "site": "WVHC"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        },
+        {
+          "id": "wvu-ash",
+          "connector": "workday",
+          "careersUrl": "https://wvumedicine.wd1.myworkdayjobs.com/ASH",
+          "method": "Workday public job API used by the employer's own career site",
+          "hosts": [
+            "wvumedicine.wd1.myworkdayjobs.com"
+          ],
+          "options": {
+            "host": "wvumedicine.wd1.myworkdayjobs.com",
+            "tenant": "wvumedicine",
+            "site": "ASH"
+          },
+          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+        }
+      ]
+    }
+  ]
+}

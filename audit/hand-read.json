@@ -1,0 +1,18 @@
+{
+  "about": "13 real postings read in full by Claude on December 27, 2026, with the outcome the app should reach. Written before the app judged them. The rules were later corrected using these same postings, so a pass here shows the known mistakes are fixed. It does not predict accuracy on new postings.",
+  "postings": [
+    { "employer": "cigna", "requisitionId": "26011852", "expect": "publish", "degree": "Required", "titleSaysPharmacist": false },
+    { "employer": "uhg", "requisitionId": "2404376", "expect": "publish", "degree": "Required", "titleSaysPharmacist": false },
+    { "employer": "cvs", "requisitionId": "R1033773", "expect": "publish", "degree": "Preferred", "titleSaysPharmacist": false },
+    { "employer": "cvs", "requisitionId": "R1129911", "expect": "publish", "degree": "Accepted", "titleSaysPharmacist": true },
+    { "employer": "prime", "requisitionId": "R-17502", "expect": "publish", "degree": "Accepted", "titleSaysPharmacist": false },
+    { "employer": "uhg", "requisitionId": "2389812", "expect": "publish", "degree": "Preferred", "titleSaysPharmacist": false },
+    { "employer": "uhg", "requisitionId": "2403632", "expect": "publish", "degree": "Required", "titleSaysPharmacist": true },
+    { "employer": "cigna", "requisitionId": "26015016", "expect": "review", "why": "The work type field says Remote, the text says hybrid, and it adds that virtual will be considered" },
+    { "employer": "prime", "requisitionId": "R-17025", "expect": "exclude", "why": "Remote, but asks for a bachelor's degree only" },
+    { "employer": "prime", "requisitionId": "R-17695", "expect": "exclude", "why": "Remote, but asks for a bachelor's degree only" },
+    { "employer": "pfizer", "requisitionId": "4969756", "expect": "exclude", "why": "Location label says Remote, but it is a sales territory. A pharmacist is one example of accepted experience" },
+    { "employer": "pfizer", "requisitionId": "4968730", "expect": "exclude", "why": "Sales territory. Pharmacists are customers" },
+    { "employer": "pfizer", "requisitionId": "4969149", "expect": "exclude", "why": "On-site manufacturing job" }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "recorded_at_utc": "2026-12-27T11:54:47Z",
+  "employers": [
+    {
+      "id": "prime",
+      "name": "Prime Therapeutics",
+      "industry": "Pharmacy benefit manager"
+    },
+    {
+      "id": "pfizer",
+      "name": "Pfizer",
+      "industry": "Drug maker"
+    }
+  ],
+  "audit_date": "2026-12-23",
+  "time_zone": "America/New_York",
+  "date_basis": "The posting date each employer publishes (Workday startDate). The employers publish a calendar date with no clock time.",
+  "widening_rule": "If no eligible jobs exist on the audit date, widen backwards and forwards up to the seven days 2026-12-20 through 2026-12-26.",
+  "seen_before_choosing": "Only the first page of Prime's public job list (titles and 'Posted N days ago' labels) and one Pfizer job page. No qualification text for any job on the audit date and no app output existed yet."
+}

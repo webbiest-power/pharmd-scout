@@ -1,0 +1,83 @@
+{
+  "matchesExpected": 4,
+  "matchesShown": 3,
+  "matchesFullyRight": 2,
+  "othersExpected": 4,
+  "othersRight": 3,
+  "wronglyShown": 1,
+  "rows": [
+    {
+      "employer": "cencora",
+      "requisitionId": "R2620955",
+      "expect": "publish",
+      "degree": "Accepted",
+      "why": "Says it is a remote role. Travel of 50 to 75% is a flag, not an office or a territory",
+      "got": "review",
+      "gotDegree": "Accepted",
+      "pass": false
+    },
+    {
+      "employer": "cencora",
+      "requisitionId": "R2619655",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "cencora",
+      "requisitionId": "R2620576",
+      "expect": "review",
+      "why": "Primarily remote, but on site for training, quarterly meetings and as needed",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": false
+    },
+    {
+      "employer": "cencora",
+      "requisitionId": "R2619189",
+      "expect": "publish",
+      "degree": "Preferred",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "cencora",
+      "requisitionId": "R2620318",
+      "expect": "publish",
+      "degree": "Accepted",
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": false
+    },
+    {
+      "employer": "vizient",
+      "requisitionId": "35990R",
+      "expect": "review",
+      "why": "Says remote from any U.S. location, and also calls itself field-based",
+      "got": "review",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "vizient",
+      "requisitionId": "36261R",
+      "expect": "exclude",
+      "why": "Pharmacy consulting, but no PharmD or license is named",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "syneos",
+      "requisitionId": "25115242",
+      "expect": "exclude",
+      "why": "Remote, but no PharmD or license is named",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    }
+  ]
+}

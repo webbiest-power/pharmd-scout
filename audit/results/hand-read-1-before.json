@@ -1,0 +1,134 @@
+{
+  "matchesExpected": 7,
+  "matchesShown": 4,
+  "matchesFullyRight": 4,
+  "othersExpected": 6,
+  "othersRight": 5,
+  "wronglyShown": 0,
+  "rows": [
+    {
+      "employer": "cigna",
+      "requisitionId": "26011852",
+      "expect": "publish",
+      "degree": "Required",
+      "titleSaysPharmacist": false,
+      "got": "publish",
+      "gotDegree": "Required",
+      "pass": true
+    },
+    {
+      "employer": "uhg",
+      "requisitionId": "2404376",
+      "expect": "publish",
+      "degree": "Required",
+      "titleSaysPharmacist": false,
+      "got": "not read",
+      "gotDegree": null,
+      "pass": false
+    },
+    {
+      "employer": "cvs",
+      "requisitionId": "R1033773",
+      "expect": "publish",
+      "degree": "Preferred",
+      "titleSaysPharmacist": false,
+      "got": "publish",
+      "gotDegree": "Preferred",
+      "pass": true
+    },
+    {
+      "employer": "cvs",
+      "requisitionId": "R1129911",
+      "expect": "publish",
+      "degree": "Accepted",
+      "titleSaysPharmacist": true,
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17502",
+      "expect": "publish",
+      "degree": "Accepted",
+      "titleSaysPharmacist": false,
+      "got": "publish",
+      "gotDegree": "Accepted",
+      "pass": true
+    },
+    {
+      "employer": "uhg",
+      "requisitionId": "2389812",
+      "expect": "publish",
+      "degree": "Preferred",
+      "titleSaysPharmacist": false,
+      "got": "not read",
+      "gotDegree": null,
+      "pass": false
+    },
+    {
+      "employer": "uhg",
+      "requisitionId": "2403632",
+      "expect": "publish",
+      "degree": "Required",
+      "titleSaysPharmacist": true,
+      "got": "not read",
+      "gotDegree": null,
+      "pass": false
+    },
+    {
+      "employer": "cigna",
+      "requisitionId": "26015016",
+      "expect": "review",
+      "why": "The work type field says Remote, the text says hybrid, and it adds that virtual will be considered",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": false
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17025",
+      "expect": "exclude",
+      "why": "Remote, but asks for a bachelor's degree only",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "prime",
+      "requisitionId": "R-17695",
+      "expect": "exclude",
+      "why": "Remote, but asks for a bachelor's degree only",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969756",
+      "expect": "exclude",
+      "why": "Location label says Remote, but it is a sales territory. A pharmacist is one example of accepted experience",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4968730",
+      "expect": "exclude",
+      "why": "Sales territory. Pharmacists are customers",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    },
+    {
+      "employer": "pfizer",
+      "requisitionId": "4969149",
+      "expect": "exclude",
+      "why": "On-site manufacturing job",
+      "got": "exclude",
+      "gotDegree": "Unspecified",
+      "pass": true
+    }
+  ]
+}

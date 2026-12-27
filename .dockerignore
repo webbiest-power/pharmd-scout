@@ -1,0 +1,9 @@
+.env
+.git
+audit
+data
+dist
+docs
+node_modules
+scripts
+test

@@ -1,0 +1,404 @@
+{
+  "cards": 37,
+  "notInFeed": [
+    "cencora|R2620576"
+  ],
+  "right": 24,
+  "wrong": [
+    {
+      "employer": "elevance",
+      "requisitionId": "JR216060",
+      "scope": "near an office",
+      "states": [
+        "PR"
+      ],
+      "pay": null,
+      "got": {
+        "scope": "not stated",
+        "states": [],
+        "pay": null
+      },
+      "whereRight": false,
+      "payRight": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1672752",
+      "scope": "listed states",
+      "states": [
+        "FL",
+        "IL",
+        "MN",
+        "MO",
+        "PA",
+        "TX"
+      ],
+      "pay": {
+        "min": 107700,
+        "max": 199300,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "listed states",
+        "states": [
+          "FL",
+          "IL",
+          "MN",
+          "TX"
+        ],
+        "pay": {
+          "min": 107700,
+          "max": 199300,
+          "unit": "year"
+        }
+      },
+      "whereRight": false,
+      "payRight": true
+    },
+    {
+      "employer": "cencora",
+      "requisitionId": "R2620955",
+      "scope": "listed states",
+      "states": [
+        "AZ",
+        "CA",
+        "CO",
+        "NM",
+        "NV",
+        "OR",
+        "WA",
+        "WY"
+      ],
+      "pay": {
+        "min": 150000,
+        "max": 165000,
+        "unit": "year"
+      },
+      "got": null,
+      "whereRight": false,
+      "payRight": false
+    },
+    {
+      "employer": "uniphar",
+      "requisitionId": "JR-0000009290",
+      "scope": "nationwide",
+      "states": [],
+      "pay": {
+        "min": 50,
+        "max": 52,
+        "unit": "hour"
+      },
+      "got": {
+        "scope": "nationwide",
+        "states": [],
+        "pay": {
+          "min": 34,
+          "max": 52,
+          "unit": "hour"
+        }
+      },
+      "whereRight": true,
+      "payRight": false
+    },
+    {
+      "employer": "elevance",
+      "requisitionId": "JR213616",
+      "scope": "near an office",
+      "states": [
+        "GA",
+        "IN",
+        "NC",
+        "WA"
+      ],
+      "pay": {
+        "min": 119360,
+        "max": 205896,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "not stated",
+        "states": [],
+        "pay": null
+      },
+      "whereRight": false,
+      "payRight": false
+    },
+    {
+      "employer": "cardinal",
+      "requisitionId": "20192900",
+      "scope": "nationwide",
+      "states": [],
+      "pay": {
+        "min": 48.7,
+        "max": 69.6,
+        "unit": "hour"
+      },
+      "got": {
+        "scope": "not stated",
+        "states": [],
+        "pay": {
+          "min": 48.7,
+          "max": 69.6,
+          "unit": "hour"
+        }
+      },
+      "whereRight": false,
+      "payRight": true
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-117591",
+      "scope": "nationwide",
+      "states": [],
+      "pay": {
+        "min": 153000,
+        "max": 246400,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "nationwide",
+        "states": [],
+        "pay": null
+      },
+      "whereRight": true,
+      "payRight": false
+    },
+    {
+      "employer": "humana",
+      "requisitionId": "R-438888",
+      "scope": "listed states",
+      "states": [
+        "AZ",
+        "FL",
+        "OH",
+        "TX"
+      ],
+      "pay": {
+        "min": 115200,
+        "max": 158400,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "listed states",
+        "states": [
+          "AZ",
+          "FL",
+          "OH",
+          "OR",
+          "TX"
+        ],
+        "pay": {
+          "min": 115200,
+          "max": 158400,
+          "unit": "year"
+        }
+      },
+      "whereRight": false,
+      "payRight": true
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-112252",
+      "scope": "nationwide",
+      "states": [],
+      "pay": {
+        "min": 175500,
+        "max": 283800,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "nationwide",
+        "states": [],
+        "pay": null
+      },
+      "whereRight": true,
+      "payRight": false
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1678393",
+      "scope": "listed states",
+      "states": [
+        "AL",
+        "AR",
+        "AZ",
+        "CO",
+        "CT",
+        "DC",
+        "DE",
+        "FL",
+        "GA",
+        "IA",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MA",
+        "MD",
+        "ME",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NH",
+        "NJ",
+        "NM",
+        "OH",
+        "OK",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VA",
+        "VT",
+        "WI",
+        "WV",
+        "WY"
+      ],
+      "pay": {
+        "min": 134600,
+        "max": 249000,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "listed states",
+        "states": [
+          "AR",
+          "AZ",
+          "DC",
+          "FL",
+          "GA",
+          "IA",
+          "IL",
+          "KS",
+          "KY",
+          "MI",
+          "MN",
+          "NC",
+          "NH",
+          "NJ",
+          "NM",
+          "OH",
+          "RI",
+          "SC",
+          "SD",
+          "TN",
+          "TX",
+          "UT",
+          "VT",
+          "WI",
+          "WV",
+          "WY"
+        ],
+        "pay": {
+          "min": 134600,
+          "max": 249000,
+          "unit": "year"
+        }
+      },
+      "whereRight": false,
+      "payRight": true
+    },
+    {
+      "employer": "centene",
+      "requisitionId": "1678370",
+      "scope": "listed states",
+      "states": [
+        "AL",
+        "AR",
+        "AZ",
+        "IA",
+        "ID",
+        "IL",
+        "KS",
+        "LA",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "ND",
+        "NE",
+        "NM",
+        "OK",
+        "SD",
+        "TX",
+        "UT",
+        "WI",
+        "WY"
+      ],
+      "pay": {
+        "min": 107700,
+        "max": 199300,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "listed states",
+        "states": [
+          "AR",
+          "AZ",
+          "IA",
+          "IL",
+          "KS",
+          "MN",
+          "NM",
+          "SD",
+          "TX",
+          "UT",
+          "WI",
+          "WY"
+        ],
+        "pay": {
+          "min": 107700,
+          "max": 199300,
+          "unit": "year"
+        }
+      },
+      "whereRight": false,
+      "payRight": true
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-115693",
+      "scope": "nationwide",
+      "states": [],
+      "pay": {
+        "min": 177000,
+        "max": 308000,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "nationwide",
+        "states": [],
+        "pay": null
+      },
+      "whereRight": true,
+      "payRight": false
+    },
+    {
+      "employer": "lilly",
+      "requisitionId": "R-116214",
+      "scope": "nationwide",
+      "states": [],
+      "pay": {
+        "min": 171000,
+        "max": 330000,
+        "unit": "year"
+      },
+      "got": {
+        "scope": "nationwide",
+        "states": [],
+        "pay": null
+      },
+      "whereRight": true,
+      "payRight": false
+    }
+  ]
+}

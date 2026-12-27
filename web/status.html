@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Source status, PharmD Scout</title>
+  <meta name="theme-color" content="#f2a33a">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/status.js"></script>
+</head>
+<body>
+  <header class="vial">
+    <div class="wrap bar">
+      <a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="34" height="34">PharmD Scout</a>
+      <a class="bar-link" href="/">Back to jobs</a>
+    </div>
+  </header>
+  <main class="wrap" id="status">
+    <section class="summary">
+      <h1>Source status</h1>
+      <p id="status-note" role="status">Loading</p>
+    </section>
+
+    <form class="sheet" id="sign-in" hidden>
+      <label class="field"><span>Owner password</span><input type="password" id="password" autocomplete="current-password" required></label>
+      <button class="solid">Sign in</button>
+    </form>
+
+    <div id="owner" hidden>
+      <div class="status-actions"><button type="button" class="solid" id="scan-all">Scan all employers now</button></div>
+      <div id="sources" aria-label="Employers"></div>
+      <h2 class="section-title">Needs your decision</h2>
+      <p class="hint">The wording in these jobs can be read more than one way, so they stay out of the feed until you decide.</p>
+      <p class="notice" id="review-note" role="status" hidden></p>
+      <ul class="jobs" id="review"></ul>
+      <h2 class="section-title">Links that did not pass</h2>
+      <ul class="jobs" id="links"></ul>
+      <details class="sheet" id="registry-box">
+        <summary>Edit the employer list</summary>
+        <label><span class="hint">One entry per parent company. Job boards are refused when you save.</span><textarea id="registry" rows="16" spellcheck="false"></textarea></label>
+        <button type="button" class="solid" id="registry-save">Save employer list</button>
+        <p class="fine" id="registry-note" role="status"></p>
+      </details>
+    </div>
+  </main>
+</body>
+</html>
