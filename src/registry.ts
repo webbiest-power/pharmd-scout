@@ -122,14 +122,19 @@ export function syncRegistry(db: DB, registry: Registry): void {
     );
   }
   const sources = sourcesOf(registry);
+  // When the registry says to read other facts from a page, pages that were already read are opened again.
+  const factsRead = (options: Record<string, any> | undefined) => JSON.stringify([options?.onPage, options?.visible, options?.placeMeansRemote]);
   for (const source of sources) {
+    const before = one(db, 'SELECT config FROM sources WHERE id = ?', source.id);
+    const changed = before !== undefined && factsRead(JSON.parse(before.config).options) !== factsRead(source.options);
+    if (changed) run(db, "UPDATE postings SET last_fetched_at = '2000-01-01T00:00:00.000Z' WHERE source_id = ?", source.id);
     const settings = JSON.stringify({ hosts: source.hosts, options: source.options, minDelayMs: source.minDelayMs, brand: source.brand });
     run(
       db,
       `INSERT INTO sources(id, employer_id, connector, careers_url, method, config, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET last_status = CASE WHEN connector = excluded.connector THEN last_status END, employer_id = excluded.employer_id, connector = excluded.connector, careers_url = excluded.careers_url,
+       ON CONFLICT(id) DO UPDATE SET last_status = CASE WHEN connector = excluded.connector AND ? = 0 THEN last_status END, employer_id = excluded.employer_id, connector = excluded.connector, careers_url = excluded.careers_url,
          method = excluded.method, config = excluded.config, enabled = excluded.enabled`,
-      source.id, source.employerId, source.connector, source.careersUrl, source.method, settings, source.enabled ? 1 : 0,
+      source.id, source.employerId, source.connector, source.careersUrl, source.method, settings, source.enabled ? 1 : 0, changed ? 1 : 0,
     );
   }
   const known = new Set(sources.map((source) => source.id));

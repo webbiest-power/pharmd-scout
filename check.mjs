@@ -1,27 +1,28 @@
-// How do these sites write "remote" on a page? The first results of their own search for the word, and Mayo's lab pages.
+// Every job these employers' own search finds for "PharmD", judged by the app's rules, for reading by eye.
+import { classify } from './src/classify/index.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { htmlToBlocks, pageText } from './src/html.ts';
+import { blocksToText, htmlToBlocks } from './src/html.ts';
 import { readJobPage } from './src/connectors/sitemap.ts';
 import { loadRegistry, sourcesOf } from './src/registry.ts';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns(); const all = sourcesOf(loadRegistry());
-const orgs = { 'astrazeneca-careers': ['', 7684], 'sanofi-careers': ['/en', 2649], 'amgen-careers': ['/en', 87], 'baxter-careers': ['/en', 152], 'mckesson-careers': ['/en', 733] };
+const orgs = { 'amgen-careers': ['/en', 87], 'sanofi-careers': ['/en', 2649], 'astrazeneca-careers': ['', 7684], 'mckesson-careers': ['/en', 733], 'baxter-careers': ['/en', 152], 'parexel-careers': ['/en', 877] };
 await Promise.all(Object.entries(orgs).map(async ([id, [before, org]]) => {
-  const source = all.find((s) => s.id === id); const origin = `https://${source.hosts[0]}`; const out = [];
-  const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
+  const source = all.find((s) => s.id === id); const origin = `https://${source.hosts[0]}`; const out = []; const count = {};
+  const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 3, timeoutMs: 60000, minDelayMs: 1100, turns });
   const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 };
   try {
-    const links = [];
-    for (const word of ['remote United States', 'medical information remote']) { const list = await http.request(`${origin}${before}/search-jobs/${encodeURIComponent(word)}/${org}/1`, { maxBytes: 40_000_000 }); out.push(`  search ${word}: ${/data-total-results="(\d+)"/.exec(list.text)?.[1]}`); links.push(...[...new Set([...list.text.matchAll(/href="([^"]*\/job\/[^"]+)"/g)].map((m) => new URL(m[1], origin).href))].slice(0, 6)); }
-    for (const url of new Set(links)) {
-      const page = await http.request(url); let raw; try { raw = readJobPage(context, page.text, url, null); } catch (e) { raw = { title: e.message, workTypeLabel: null, locations: [] }; }
-      const near = pageText(page.text).split('\n').map((l) => l.trim()).filter((l) => /\bremote\b|work location type|location type|home[- ]based|\bhybrid\b/i.test(l)).slice(0, 5).map((l) => { const at = l.search(/\bremote\b|work location type|location type|home[- ]based|\bhybrid\b/i); return l.slice(Math.max(0, at - 60), at + 90); });
-      out.push(`  ${raw.title.slice(0, 70)} | ${raw.requisitionId} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 3).join('; ')} | ${near.join(' ~ ')}`);
+    const links = new Set(); let last = 1;
+    for (let p = 1; p <= last && p <= 16; p += 1) { const list = await http.request(`${origin}${before}/search-jobs/PharmD/${org}/1?p=${p}`, { maxBytes: 40_000_000 }); last = Number(/data-total-pages="(\d+)"/.exec(list.text)?.[1] ?? 1); for (const m of list.text.matchAll(/href="([^"]*\/job\/[^"]+)"/g)) links.add(new URL(m[1], origin).href); }
+    for (const url of links) {
+      const page = await http.request(url).catch(() => null); if (!page) continue; let raw; try { raw = readJobPage(context, page.text, url, null); } catch { count.unread = (count.unread ?? 0) + 1; continue; }
+      if (raw.posted.on && raw.posted.on < '2026-11-27') { count.old = (count.old ?? 0) + 1; continue; }
+      const description = blocksToText(htmlToBlocks(raw.descriptionHtml));
+      const r = await classify({ employer: id, title: raw.title, description, locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel }, { semantic: null, ai: null });
+      count[r.decision] = (count[r.decision] ?? 0) + 1;
+      const abroad = raw.countries.length > 0 && !raw.countries.some((c) => /united states|^us$/i.test(c)); if (abroad) { count.abroad = (count.abroad ?? 0) + 1; continue; }
+      const line = description.split('\n').find((l) => /pharm\.?\s?-?d\b|doctor of pharmacy|rph\b|pharmacist/i.test(l)) ?? '';
+      out.push(`  ${r.decision.toUpperCase()} | ${raw.posted.on} | ${raw.title.slice(0, 80)} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 2).join('; ').slice(0, 70)} | degree ${r.degree.status} | ${r.remote.status}: ${r.remote.reason.slice(0, 80)} | ${(r.reasons ?? []).join('; ').slice(0, 100)} | ${line.slice(0, 170)} | ${url.split('/job/')[1]}`);
     }
   } catch (e) { out.push(`  ${e.message}`); }
-  console.log(`${id}\n${out.join('\n')}`);
+  console.log(`${id} ${JSON.stringify(count)}\n${out.join('\n')}`);
 }));
-{
-  const source = all.find((s) => s.id === 'mayo-careers'); const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
-  const page = await http.request('https://jobs.mayoclinic.org/job/jacksonville/medical-technologist-ii-mt-microbiology/33647/105017363920');
-  const lines = htmlToBlocks(page.text); const at = lines.findIndex((l) => /Job ID/i.test(l.text)); console.log('MAYO ' + lines.slice(Math.max(0, at - 3), at + 26).map((l) => `[${l.kind}] ${l.text.slice(0, 90)}`).join(' || '));
-}

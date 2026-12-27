@@ -41,7 +41,10 @@ interface PrintedFacts {
   requisition?: string;
   workType?: string;
   employment?: string;
+  /** Used when the page data names no place. */
   location?: string;
+  /** The employer's own list of places, separated by semicolons. It replaces the page data, where a map turned "Remote" into a town. */
+  places?: string;
   /** Whole lines that belong with the job text, such as "Salary $66900 - $86460 / year". */
   facts?: string[];
 }
@@ -313,13 +316,17 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     return { label: label || (textOrNull(place?.name) ?? ''), country };
   });
   const record = systemRecord(html);
-  const labels = places.map((place) => record?.remotePlaces.find(({ town }) => place.label.startsWith(town))?.label ?? place.label);
+  // There is a town called Remote in Oregon, so one site's map puts every remote job there.
+  const notATown = asList<string>(context.source.options.placeMeansRemote);
+  const labels = places.map((place) => (notATown.includes(place.label) ? 'Remote' : record?.remotePlaces.find(({ town }) => place.label.startsWith(town))?.label ?? place.label));
   const eligible = asList(data.applicantLocationRequirements).map((area: any) => textOrNull(area?.name)).filter((name): name is string => Boolean(name)).map(countryName);
   const remote = asList(data.jobLocationType).some((type) => /telecommute/i.test(String(type)));
   const visible = context.source.options.visible as VisibleRules | undefined;
   const onPage = context.source.options.onPage as PrintedFacts | undefined;
   const words = visible || onPage ? pageText(html) : '';
   const printed = (pattern: string | undefined): string | null => (pattern ? textOrNull(new RegExp(pattern, 'im').exec(words)?.[1]) : null);
+  const ownPlaces = printed(onPage?.places);
+  if (ownPlaces) labels.splice(0, labels.length, ...ownPlaces.split(/\s*;\s*/).map(tidy));
   if (labels.filter(Boolean).length === 0) labels.push(printed(onPage?.location) ?? placeInAddress(context, url));
   const identifier = typeof data.identifier === 'object' && data.identifier ? data.identifier.value ?? data.identifier['@value'] : data.identifier;
   // Some sites escape the description twice.

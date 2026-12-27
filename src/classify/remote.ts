@@ -76,7 +76,13 @@ const OFFICE_SHARE = /\b(?:in[- ]person|on-?site|in[- ]office|in\s+(?:the|our|yo
 /** A set share of time or number of days in an office, however it is worded. */
 const setsOfficeDays = (text: string): boolean => OFFICE_DAYS.test(text) || OFFICE_VISITS.test(text) || (OFFICE_SHARE.test(text) && !/\btravel/i.test(text));
 const ONSITE = /\b(?:this|the)\s+(?:is\s+an?\s+)?(?:role|position|job|opportunity)?\s*(?:is\s+|will\s+be\s+|requires\s+|is\s+an\s+)?(?:fully\s+|100\s?%\s+)?(?:on-?site|in[- ]office|in[- ]person)\b(?!\s+(?:visits?|meetings?|training|interviews?))|\bwork\s+location(?:\s+assignment)?\s*:\s*(?:on[- ]?(?:site|premises?)|office|flexible)\b|\bmust\s+(?:be\s+able\s+to\s+)?(?:commute|report)\s+(?:daily\s+)?(?:to|in(?:to)?)\b|\bnot\s+(?:a\s+)?remote\b|\bno\s+remote\b/i;
-const ONSITE_LABEL = /\b(?:on-?site|in[- ]office|in[- ]person|on[- ]premises?)\b/i;
+const ONSITE_LABEL = /\b(?:on[- ]?site|in[- ]office|in[- ]person|on[- ]premises?)\b/i;
+/** One drug maker calls its hybrid jobs "Flex Commuter". */
+const HYBRID_LABEL = /\bhybrid\b|\bflex(?:ible)?\s+commuter\b/i;
+/** A work type such as "Field Worker" or "Field Based". */
+const FIELD_LABEL = /\bfield\b/i;
+/** "Flexible work models, including remote and hybrid work arrangements, where possible" is a benefit of the company, not a fact about the job. */
+const COMPANY_PERK = /\bflexible\s+work(?:ing)?\s+(?:models?|arrangements?|options?)\b[^.;]*\b(?:where|when|if)\s+possible\b/i;
 const NEAR_OFFICE = /\b(?:if|for\s+(?:all\s+)?(?:hires|employees|candidates|those|team\s+members)|(?:hires|employees|candidates|applicants|those)\s+(?:who|within|living|residing|located|in))\b[^.]{0,140}\b(?:office|on-?site|in[- ]person)\b/i;
 /** "People who live near one of our offices are encouraged to work hybrid" and "remote, unless you live near our site, where we work hybrid". */
 const NEAR_SITE_HYBRID = /\b(?:if|unless|hires?|employees|candidates?|applicants?|those|people)\b[^.]{0,120}\b(?:near|close\s+to|within|commut\w+)\b[^.]{0,120}\b(?:offices?|sites?|campus|locations?)\b[^.]{0,120}\bhybrid\b/i;
@@ -114,6 +120,7 @@ const labelsOf = (locations: string[], workType: string | null): Excerpt[] => [
 ];
 
 export function readRemote(title: string, locations: string[], workType: string | null, segments: Segment[], options: { weakRemoteLabels?: string[] } = {}): RemoteReading {
+  segments = segments.filter((segment) => !COMPANY_PERK.test(segment.text));
   const readable = segments.filter((segment) => segment.section !== 'boilerplate');
   const labels = labelsOf(locations, workType);
   const describe = (segment: Segment): Excerpt => ({ text: segment.text, from: 'description' });
@@ -143,7 +150,7 @@ export function readRemote(title: string, locations: string[], workType: string 
 
   const hybrid: Excerpt[] = [
     ...(/\bhybrid\b/i.test(title) ? [{ text: title, from: 'title' as const }] : []),
-    ...labels.filter((label) => /\bhybrid\b/i.test(label.text)),
+    ...labels.filter((label) => HYBRID_LABEL.test(label.text)),
     ...readable.filter((segment) => mandatory(segment) && (HYBRID.test(segment.text) || setsOfficeDays(segment.text) || segment.text === nearby)).map(describe),
     ...segments.filter((segment) => HYBRID_TAG.test(segment.text)).map(describe),
   ];
@@ -154,6 +161,7 @@ export function readRemote(title: string, locations: string[], workType: string 
     ...segments.filter((segment) => ONSITE_TAG.test(segment.text)).map(describe),
   ];
   const field: Excerpt[] = [
+    ...labels.filter((label) => label.from === 'work type field' && FIELD_LABEL.test(label.text) && !REMOTE_WORD.test(label.text)),
     ...(FIELD_TITLE.test(title) && !/\bfield\s+(?:enablement|operations|excellence|training|support|communications|analytics|effectiveness)\b/i.test(title) ? [{ text: title, from: 'title' as const }] : []),
     ...readable.filter((segment) => FIELD_TEXT.test(segment.text) && !NOT_FIELD.test(segment.text)).map(describe),
   ];
@@ -188,7 +196,7 @@ export function readRemote(title: string, locations: string[], workType: string 
       : { ...base, status: 'unsure', evidence: dedupe([...evidence, ...against]).slice(0, 4), reason: 'The posting says remote in one place and office or hybrid in another' };
   }
   if (field.length > 0) {
-    const settled = field[0]!.from === 'title' || field.length > 1;
+    const settled = field[0]!.from !== 'description' || field.length > 1;
     return { ...base, status: settled ? 'not remote' : 'unsure', evidence: dedupe([...field, ...evidence]).slice(0, 4), reason: settled ? 'The posting describes a field-based or territory role' : 'The posting may describe a field-based role' };
   }
   if (strong.length === 0) {

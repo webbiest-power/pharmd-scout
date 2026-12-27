@@ -573,7 +573,7 @@
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
             "onPage": {
-              "location": "^(Remote - .+)$",
+              "places": "^(Remote - .+)$",
               "workType": "^((?:Remote|Hybrid|Onsite) - .+)$"
             }
           },
@@ -1246,6 +1246,9 @@
             "jobUrlPattern": "/en/job/[^/]+",
             "idPattern": "jid-(\\d+)",
             "dated": true,
+            "placeMeansRemote": [
+              "Remote, OR"
+            ],
             "namesEveryState": true,
             "onPage": {
               "requisition": "Job ID:\\s*(R\\d+)",
@@ -1309,7 +1312,8 @@
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
             "onPage": {
-              "workType": "^(United States - Remote)(?: Apply Now)?$"
+              "places": "\\bLOCATION:\\s*(.+?)\\s+WORK LOCATION TYPE:",
+              "workType": "\\bWORK LOCATION TYPE:\\s*(.+?)\\s+DATE POSTED"
             }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -2284,7 +2288,10 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "onPage": {
+              "places": "^(Remote, USA)\\b"
+            }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3451,8 +3458,8 @@
               "workType": "^Remote:\\s*(Yes|No)$"
             },
             "visible": {
-              "requisition": "Job ID:\\s*(\\d+)",
-              "posted": "Date posted:\\s*([\\d/]+)",
+              "requisition": "Job ID:?\\s*(\\d+)",
+              "posted": "Date posted:?\\s*([\\d/]+)",
               "location": "^([A-Z][A-Za-z .]+, (?:Arizona|Florida|Georgia|Iowa|Minnesota|Wisconsin))$",
               "employment": "^((?:Full|Part) Time|Supplemental)$",
               "start": "^Responsibilities$",
@@ -3517,7 +3524,7 @@
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
             "onPage": {
-              "workType": "^Location Type:\\s*(.+)$"
+              "workType": "\\bLocation Type:\\s*(Remote\\b[^\\n]{0,20}|Hybrid)"
             }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
