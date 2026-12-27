@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { config, ROOT } from '../src/config.ts';
 import { openDb } from '../src/db.ts';
-import { onePage, pageData, web } from './one-page.ts';
+import { onePage, pageData, READ_ONLY, reportData, reportPage, tabsOf, web } from './one-page.ts';
 
 /**
  * Builds a small website from the jobs in the database: the list, the filters and the source page, without a server.
@@ -11,11 +11,12 @@ import { onePage, pageData, web } from './one-page.ts';
  *
  *   npm run site                 writes the folder "site"
  *   npm run site -- --out dir    writes another folder
+ *   npm run site -- --data file  uses a saved copy of the page's data instead of the database
  */
-const { values } = parseArgs({ options: { out: { type: 'string' } } });
+const { values } = parseArgs({ options: { out: { type: 'string' }, data: { type: 'string' } } });
 const out = values.out ?? join(ROOT, 'site');
 const now = new Date();
-const data = pageData(openDb(), now);
+const data: ReturnType<typeof pageData> = values.data ? JSON.parse(readFileSync(values.data, 'utf8')) : pageData(openDb(), now);
 
 // On GitHub, the page can point to the button that starts a new search.
 const repository = process.env.GITHUB_REPOSITORY ? `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${process.env.GITHUB_REPOSITORY}` : null;
@@ -32,13 +33,9 @@ const page = onePage({
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">`,
   icon: 'icons/icon.svg',
   font: 'fonts/text.woff2',
-  tabs: [{ id: 'app', label: 'Jobs' }, { id: 'status', label: 'Sources' }],
-  reword: [
-    ['Needs your decision', 'Unclear jobs'],
-    ['so they stay out of the feed until you decide.', 'so they stay out of the list. Read the posting to decide for yourself.'],
-    ['<h2 class="section-title">Links that did not pass</h2>\n      <ul class="jobs" id="links"></ul>', '<ul id="links" hidden></ul>'],
-  ],
-  data: { ...data, site: true, timeZone: config.timeZone, builtAt: now.toISOString(), repository },
+  tabs: tabsOf(),
+  reword: READ_ONLY,
+  data: { ...data, report: reportData(), site: true, timeZone: config.timeZone, builtAt: now.toISOString(), repository },
   before: `{
   // The page can be opened long after it was made. So the date is the reader's, and jobs that have ended since drop out.
   const site = globalThis.SCOUT_PREVIEW;
@@ -46,7 +43,8 @@ const page = onePage({
   site.jobs = site.jobs.filter((job) => !(job.closesOn && job.closesOn < site.today) && !(job.postedOn && filter.ageInDays(job.postedOn, site.today) > 30));
   site.meta.monthTotal = site.jobs.filter((job) => job.postedOn).length;
 }`,
-  after: `{
+  after: `${reportPage()}
+{
   const { h } = view;
   const { builtAt, repository } = globalThis.SCOUT_PREVIEW;
   const search = repository ? h('a', { href: \`\${repository}/actions/workflows/find-jobs.yml\`, target: '_blank', rel: 'noopener noreferrer' }, 'Start a search on GitHub') : null;

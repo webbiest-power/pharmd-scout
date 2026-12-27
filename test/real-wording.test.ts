@@ -222,6 +222,11 @@ describe('facts as employers print them', () => {
 });
 
 describe('short excerpts', () => {
+  test('a number is not left hanging at the end', () => {
+    const years = /\b\d{1,2}[-\d+]*\s+years\b/;
+    assert.equal(clip('7-10+ years in biotech/pharmaceutical industry; 5-7+ years in regulatory labeling with several global filings behind you', years).text, '7-10+ years in biotech/pharmaceutical industry');
+    assert.match(clip('You can expect to be on the road for customer visits, with overnight travel of up to 25% of the time in most months of the year', /travel/, /\d+\s?%/).text, /25%/);
+  });
   const samples = [
     'You will enjoy the flexibility to work remotely * from anywhere within the U.S. as you take on some tough challenges with a team that cares.',
     'Bachelor’s degree from an American Council on Pharmaceutical Education (ACPE) accredited college or university in the United States (PharmD preferred)',

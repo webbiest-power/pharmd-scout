@@ -150,9 +150,11 @@ const oneUnitOnly = (clause: string, mention: Mention): boolean => {
 /** "For PharmD, 2 years of experience; for PhD, 4 years" sets the experience for each degree it accepts. */
 const perDegree = (clause: string, mention: Mention): boolean => /^\s*(?:and\s+)?for\s+(?:(?:candidates|applicants|those)\s+with\s+)?(?:an?\s+)?$/i.test(clause.slice(0, mention.start));
 
-/** "Experience working with teammates such as RNs, PharmDs, etc." counts heads. "Open to PharmDs" speaks to the applicant. */
-const crowd = (clause: string, mention: Mention): boolean =>
-  /ds$/i.test(clause.slice(mention.start, mention.end)) && !/\b(?:open\s+to|seek\w*|hiring|recruit\w*|welcom\w+|encourag\w+|consider\w*|eligible|qualified)\b/i.test(clause);
+/** "Working with professionals at different levels as teammates (e.g., RNs, PharmDs)" counts heads. "A doctorate such as PharmDs or PhDs" names degrees. */
+const crowd = (clause: string, mention: Mention): boolean => {
+  const before = clause.slice(0, mention.start);
+  return /ds$/i.test(clause.slice(mention.start, mention.end)) && /\b(?:team\s?mates?|colleagues?|professionals|peers|staff|teams?|disciplines|stakeholders|partners|clinicians|providers|experts)\b/i.test(before) && !/\b(?:degrees?|doctora\w+|education|graduates?)\b/i.test(before);
+};
 
 const ownUse = (clause: string, mention: Mention): 'qualification' | 'people' | 'student' => {
   if (perDegree(clause, mention)) return 'qualification';

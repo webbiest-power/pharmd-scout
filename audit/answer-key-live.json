@@ -1,8 +1,8 @@
 {
  "date": "2026-12-21",
  "timeZone": "America/New_York",
- "method": "Both employers’ lists of job pages were read from GitHub’s computers on December 27. Every page changed on or after December 20 was opened: 53 of 450 at The Cigna Group and 171 of 920 at Cencora. A page cannot be older than its posting, so this covers every listed job posted on December 21. Those 40 jobs were read by Claude, whatever their title or location. The app’s filters, results and classifier were not used.",
- "notBlind": "Two of the 40 were known beforehand to fit: 26011852 and R2619655.",
+ "method": "The employers’ own job search was asked for its complete list from GitHub’s computers on December 27: 450 of 450 jobs at The Cigna Group and 989 of 989 at Cencora. Every job with the posting date December 21 is here, 41 in all, whatever its title or location. Claude read each one. The app’s filters, results and classifier were not used. The list these sites publish for search engines was read first and lacked one of the 41, a warehouse job.",
+ "notBlind": "Two of the 41 were known beforehand to fit: 26011852 and R2619655.",
  "jobs": [
   {
    "employer": "cigna",
@@ -484,6 +484,18 @@
    "reason": "Outside the U.S.",
    "evidence": [
     "India"
+   ]
+  },
+  {
+   "employer": "cencora",
+   "requisitionId": "R2621809",
+   "title": "Warehouse Assistant",
+   "url": "https://careers.cencora.com/us/en/job/R2621809/Warehouse-Assistant",
+   "postedOn": "2026-12-21",
+   "eligible": false,
+   "reason": "Warehouse job. No PharmD, pharmacy degree or pharmacist license named",
+   "evidence": [
+    "Maintain a clean work area to keep pharmaceutical products and merchandise clean"
    ]
   }
  ]
