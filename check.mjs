@@ -1,31 +1,33 @@
-// Every job two employers posted from December 20 to 26, from the complete list behind each site's own search page. Read by eye.
+// Both checks on the newest saved search: the answer keys, and each employer's own page for the jobs of the last seven days.
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { openDb, all, one } from './src/db.ts';
+import { classifyPosting } from './src/scan.ts';
+import { compareWithKey } from './src/audit.ts';
+import { publishedJobs } from './src/feed.ts';
+import { pageData } from './scripts/one-page.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, htmlToBlocks } from './src/html.ts';
-const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const known = new Set([...JSON.parse(readFileSync('audit/answer-key-live.json', 'utf8')).jobs.map((job) => job.requisitionId)]);
-const WIDE = /degree|pharm|licen[sc]|doctor|\bM\.?D\b|ph\.?\s?d|clinical (?:back|exp)|remote|virtual|\bhome\b|hybrid|on-?site|in-person|\boffice\b(?! (?:suite|365))|travel|territor|field/i;
-for (const [name, host] of [['cigna', 'jobs.thecignagroup.com'], ['cencora', 'careers.cencora.com']]) {
-  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 3, timeoutMs: 60000, minDelayMs: 1200, turns: hostTurns() });
-  const jobs = new Map(); let total = 1;
-  for (let from = 0; from < total; from += 500) {
-    const answer = await http.request(`https://${host}/widgets`, { method: 'POST', accept: 'application/json', maxBytes: 60_000_000, json: { lang: 'en_us', country: 'us', deviceType: 'desktop', siteType: 'external', pageName: 'search-results', pageId: 'page20', ddoKey: 'refineSearch', jobs: true, counts: true, all_fields: ['category'], selected_fields: {}, keywords: '', from, size: 500, sort: { order: 'desc', field: 'dateCreated' }, sortBy: '', subsearch: '', global: true, clearAll: false, jdsource: 'facets', isSliderEnable: false, locationData: {} } });
-    const found = JSON.parse(answer.text).refineSearch; total = found.totalHits;
-    for (const job of found.data.jobs) jobs.set(job.jobSeqNo, job);
-  }
-  const week = [...jobs.values()].filter((job) => { const d = String(job.postedDate).slice(0, 10); return d >= '2026-12-20' && d <= '2026-12-26'; });
-  console.log(`LIST ${name}: ${jobs.size} of ${total}; posted Dec 20 to 26: ${week.length}; already in the key: ${week.filter((job) => known.has(String(job.jobId ?? job.reqId))).length}`);
-  for (const job of week.sort((a, b) => String(a.country).localeCompare(String(b.country)) || String(a.title).localeCompare(String(b.title)))) {
-    const id = String(job.jobId ?? job.reqId); const day = String(job.postedDate).slice(5, 10); if (known.has(id) && id !== 'R2621809') continue;
-    const places = [...new Set([job.cityStateCountry, ...(job.multi_location ?? [])])].filter(Boolean).slice(0, 3).join('; ').replace(/, United States of America/g, '');
-    const type = ['remote', 'remoteType', 'workplace', 'workplaceType', 'workLocationType', 'locationType'].map((f) => job[f]).filter(Boolean).join('/');
-    if (job.country && !/united states/i.test(job.country)) { console.log(`ABROAD ${id} | ${day} | ${job.title} | ${job.country}`); continue; }
-    const url = `https://${host}/us/en/job/${id}/${String(job.title).replace(/[^\p{L}\p{N}—]+/gu, '-').replace(/^-+|-+$/g, '')}`;
-    const page = await http.request(url).catch((e) => ({ text: '', status: e.message }));
-    const data = [...page.text.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch { return null; } }).find((d) => d?.['@type'] === 'JobPosting');
-    let html = data?.description ?? ''; if (/&lt;(?:p|div|li|ul)\b/i.test(html)) html = html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
-    const lines = blocksToText(htmlToBlocks(html)).split('\n').map((l) => l.trim()).filter(Boolean);
-    console.log(`\nJOB ${id} | ${day} | ${job.title} | ${places} | ${type || '-'} | ${lines.length} lines | ${url}${data ? '' : ` | NO DATA ${page.status}`}`);
-    for (const line of lines.filter((l) => WIDE.test(l) && !/equal (?:employment )?opportunity|reasonable accommodation|affirmative action|if you will be working at home occasionally|what cencora offers|we provide compensation/i.test(l)).slice(0, 14)) console.log(`   ${line.slice(0, 230)}`);
-  }
+import { blocksToText, findJobPosting, htmlToBlocks, pageText } from './src/html.ts';
+import { readJobPage, systemRecord } from './src/connectors/sitemap.ts';
+import { loadRegistry, sourcesOf } from './src/registry.ts';
+import { RULES_VERSION } from './src/classify/index.ts';
+const db = openDb(); const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
+console.log(`SCAN ${JSON.stringify(one(db, 'SELECT * FROM scans ORDER BY id DESC LIMIT 1'))}`);
+let judged = 0; for (const { id } of all(db, "SELECT p.id FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE c.version <> ? AND (p.posted_on IS NULL OR p.posted_on >= '2026-11-27') AND (p.description LIKE '%pharm%' OR p.title LIKE '%pharm%')", RULES_VERSION)) { await classifyPosting(db, id, { semantic: null, ai: null, now: () => new Date() }); judged += 1; }
+console.log(`JUDGED AGAIN ${judged} with ${RULES_VERSION}`);
+for (const name of ['answer-key-live.json', 'answer-key-week.json']) console.log(`KEY ${name} ${JSON.stringify(compareWithKey(db, JSON.parse(readFileSync(`audit/${name}`, 'utf8'))))}`);
+const data = pageData(db, new Date()); const packed = gzipSync(JSON.stringify(data)).toString('base64');
+console.log(`JOBS ${data.jobs.length} UNCLEAR ${data.status.review.length}`);
+for (let at = 0; at < packed.length; at += 2000) console.log(`DATA ${packed.slice(at, at + 2000)}`);
+const sources = sourcesOf(loadRegistry());
+for (const j of publishedJobs(db).filter((x) => x.postedOn >= '2026-12-20')) {
+  const host = new URL(j.url).host; const source = sources.find((s) => s.hosts.includes(host)) ?? { id: '-', options: {}, hosts: [host] };
+  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
+  try {
+    const page = await http.request(j.url); const record = systemRecord(page.text); const posting = findJobPosting(page.text);
+    let text = ''; try { text = blocksToText(htmlToBlocks(readJobPage({ source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 }, page.text, j.url, null).descriptionHtml)); } catch { text = pageText(page.text); }
+    console.log(`\nPAGE ${j.requisitionId} | ${j.employer} | card: ${j.title} | ${j.postedOn} | degree ${j.degree.status} | license ${j.license.status} ${j.license.scope} ${(j.license.states ?? []).join('/')} ${j.license.timing} | ${j.remote.scope} ${(j.remote.states ?? []).join('/')} | pay ${j.pay?.text} | travel ${j.travel?.maxPercent}`);
+    console.log(`  now: ${page.status} ${page.finalUrl} | posted ${posting?.datePosted} / ${record?.posted} | open ${record?.open} | label ${record?.workType} | ${(posting?.title ?? '')}`);
+    for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) if (/pharm\.?\s?-?ds?\b|pharmacist|doctor|degree|licens|remote|hybrid|on-?site|in-?person|virtual|\bhome\b|\boffice\b|travel|time zone|\$\d|reside/i.test(line)) console.log(`   ${line.slice(0, 330)}`);
+  } catch (e) { console.log(`\nPAGE ${j.requisitionId} | ${j.title} | ${e.message}`); }
 }
