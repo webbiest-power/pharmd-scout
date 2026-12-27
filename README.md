@@ -19,13 +19,13 @@ GitHub does not charge for this in a public repository. It has been running at h
    - With Claude: connect GitHub to Claude, allow this repository, and ask Claude to put the code in it.
    - On a computer: choose "uploading an existing file" and drag in everything from the unzipped folder, including the folder `.github`. A Mac hides that folder until you press Command, Shift and period.
 4. The first search starts by itself. If it does not, open Actions, choose "Find jobs" and press "Run workflow".
-5. Your page is `https://YOUR-NAME.github.io/pharmd-scout/`. Expect a first list after about 25 minutes. Reading every employer's full list the first time takes until the next day, and the page is updated along the way. Open it on your phone and add it to the home screen.
+5. Your page is `https://YOUR-NAME.github.io/pharmd-scout/`. Expect a first list after about 25 minutes. Reading every recent job the first time takes about 8 hours of searching, spread over two or three runs, and the page is updated along the way. Open it on your phone and add it to the home screen.
 
 Good to know:
 
 - Anyone with the address can open the page. It asks search engines not to list it. The only thing it shows about you is your GitHub name in the address.
 - Unclear jobs are listed under Sources, but you cannot show or drop them there.
-- To change the employer list, edit `config/employers.json` on GitHub. A search starts when you save.
+- To change the employer list, edit `config/employers.json` on GitHub. A search starts when you save. If one is already running, yours starts after it.
 - GitHub pauses the schedule after 60 days without a change to the repository. The page tells you when its list is old and links to the button that starts a search.
 - 48 employers post only on Workday's shared site, which asks GitHub's computers to prove they are human. The app does not try to get around that, so on GitHub those employers are not read. One more, Guidehealth, closes its list to scanners. The Sources page names them all.
 - GitHub's free pages may not be used to run a business, and GitHub can limit heavy use. If you ever charge for this app, move it to a paid host.
@@ -42,8 +42,8 @@ npm start
 
 Open http://localhost:8080. The first scan starts by itself.
 
-1. First it opens the likeliest jobs at each employer: what the employer's own search finds for words such as PharmD and pharmacist, or the pages with such words in their address. Expect these matches within about 20 minutes.
-2. Then it reads every employer's whole list, so jobs those searches miss are found too. The first time this takes most of a day, because the app opens about one page a second on each site, and one a second in total on sites run by the same company.
+1. First it opens the likeliest jobs at each employer: jobs that say they are remote, what the employer's own search finds for words such as PharmD, or pages with such words in their address. Expect these matches within about 30 minutes.
+2. Then it opens every other job from the last 30 days, so jobs those searches miss are found too. The first time this takes about 8 hours, because the app opens about one page a second on each site, and one a second in total on sites run by the same company.
 
 Later scans are much shorter, because unchanged jobs are not opened again. You can stop a scan at any time. The next one continues where it stopped.
 
@@ -117,7 +117,9 @@ Posting dates come from the employer and never move later, even if the employer 
 
 Open Source status, then Edit the employer list. Or edit `config/employers.json`. Each entry is one parent company with one or more career sites. Each site has the careers page, the hosts the app may contact and how to read it. Add `brand` when a site belongs to one part of the company, such as CenterWell at Humana. Job boards are refused.
 
-Ready to use: Workday, Greenhouse, Lever, Ashby, SmartRecruiters, Oracle, iCIMS, and career sites that publish a list of their job pages for search engines. In use: Workday (75 sites), employers' own careers sites (61), Greenhouse (22), Ashby (3) and SmartRecruiters (1). Every site on the list was checked on December 27, 2026: Workday sites by their robots.txt, the others by reading real jobs from GitHub's computers. For a careers site, `options` says where its list is, what a job address looks like and, if needed, which facts only the visible page shows. Check an employer's robots.txt and site terms before adding another. The app obeys robots.txt, waits between requests and stops if a site refuses.
+Ready to use: Workday, Phenom, Greenhouse, Lever, Ashby, SmartRecruiters, Oracle, iCIMS, and careers sites that publish a list of their job pages for search engines. In use: Workday (73 sites), Phenom (27), other careers sites (34), Greenhouse (22), Ashby (3) and SmartRecruiters (1). Every site on the list was checked on December 27, 2026: Workday sites by their robots.txt, the others by reading real jobs from GitHub's computers.
+
+For a Phenom site, `options` needs only its address. For other careers sites it says where the list is, what a job address looks like and, if needed, which facts only the visible page shows. `pages` adds the site's own list pages where the published list stops at a round number, and `words` adds its keyword search. Check an employer's robots.txt and site terms before adding another. The app obeys robots.txt, waits between requests and stops if a site refuses.
 
 ## API
 
@@ -141,6 +143,8 @@ One SQLite file. The full schema, with comments, is `db/schema.sql`.
 - Employers give a date, not a time, so "24 hours" means today or yesterday.
 - A scan opens at most 4,000 descriptions per employer. The rest wait for the next scan and the employer is marked partly scanned.
 - If an employer changes its site, that source fails and says so on the status page.
+- Each scan compares how many jobs a site says it has with how many it showed, where the site gives a total. A list that stops at a round number, such as 500, counts as partly read.
+- Walgreens publishes only 500 of its roughly 20,000 jobs. The app adds what the site's own search finds for pharmacy words, so Walgreens always counts as partly read.
 - Some employers cannot be read. On GitHub, Centene, Johnson & Johnson, Novartis and Pfizer refuse on their own sites too. Bristol Myers Squibb, Bayer, Teva and Genmab close their job lists to scanners. Walmart's job pages leave out the facts the app needs.
 - Labcorp and Novo Nordisk do not give a posting date, so their jobs show only under "First seen".
 - No list of employers is complete. A remote job at a company that is not on the list will not show up.

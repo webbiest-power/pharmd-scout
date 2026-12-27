@@ -5,6 +5,7 @@ import { placeKind } from './classify/places.ts';
 import { loadSemanticMatcher, type SemanticMatcher } from './classify/semantic.ts';
 import { config, userAgent } from './config.ts';
 import { connectors } from './connectors/index.ts';
+import { HOME } from './connectors/sitemap.ts';
 import { PostingGone, type Connector, type ConnectorContext, type ListedJob, type RawPosting, type SourceConfig } from './connectors/types.ts';
 import { addDays, isPlausiblePosted, keepOriginalDate, localDate, UNDATED, type Posted } from './dates.ts';
 import { all, getMeta, insert, one, parseJson, run, setMeta, transaction, update, type DB, type Row } from './db.ts';
@@ -340,7 +341,9 @@ async function readListed(db: DB, scanId: number, current: SourceRun, jobs: List
       const rereadAfter = decision === 'exclude' ? config.rereadDays : 1;
       const fresh = Date.parse(seenAt) - Date.parse(posting.last_fetched_at) < rereadAfter * 86_400_000;
       // Some lists give no titles. If a better list does, the title on the page tells whether anything changed.
-      const unchanged = known!.signature === signature || (!known!.title && tidy(job.title) === posting.title);
+      const sameTitle = !known!.title && tidy(job.title) === posting.title;
+      const missedRemote = HOME.test(job.locationText) && !HOME.test(`${posting.locations} ${posting.work_type_label} ${posting.title}`);
+      const unchanged = known!.signature === signature || (sameTitle && !missedRemote);
       if (fresh && unchanged && !posting.closed_at) {
         run(db, 'UPDATE postings SET last_seen_at = ? WHERE id = ?', seenAt, posting.id);
         run(db, 'UPDATE posting_variants SET last_seen_at = ? WHERE posting_id = ? AND url = ?', seenAt, posting.id, job.url);

@@ -3,7 +3,7 @@ import { addDays, parseEmployerDate } from '../dates.ts';
 import { tidy } from '../html.ts';
 import { expectOk, HttpError, parseJsonBody } from '../http.ts';
 import { HOME, readingOrder, sitemap, SAYS_REMOTE, WORK_TYPE_FIELDS } from './sitemap.ts';
-import type { Connector, ConnectorContext, ListedJob, ListOutcome } from './types.ts';
+import type { Connector, ConnectorContext, ListedJob, ListOutcome, RawPosting } from './types.ts';
 import { asList, textOrNull } from './types.ts';
 
 /**
@@ -171,5 +171,10 @@ export const phenom: Connector = {
       .map(({ listed }) => listed);
   },
 
-  detail: (context, job) => sitemap.detail(context, job),
+  async detail(context, job): Promise<RawPosting> {
+    const raw = await sitemap.detail(context, job);
+    // One site's page data turns "Remote United States of America" into a group of islands. The list has the employer's own label.
+    const remote = job.locationText.split('; ').filter((place) => HOME.test(place));
+    return raw.locations.some((place) => HOME.test(place)) ? raw : { ...raw, locations: [...remote, ...raw.locations] };
+  },
 };

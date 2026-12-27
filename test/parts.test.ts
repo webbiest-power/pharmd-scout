@@ -222,6 +222,16 @@ describe('other hiring systems', () => {
     assert.equal(detail.descriptionHtml, '<p>PharmD required</p>');
   });
 
+  test('the employer’s own place labels replace towns that a map made up', () => {
+    const page = (header: string, place: object) => `<h1>Regulatory Lead</h1><p>${header}</p><script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Regulatory Lead', datePosted: '2026-12-14', identifier: 'R-1', description: '<p>PharmD preferred.</p>', jobLocation: [{ address: place }] })}</script>`;
+    const washington = { addressLocality: 'Washington', addressRegion: 'District of Columbia', addressCountry: 'United States' };
+    const read = (options: object, header: string, place: object = washington) => { const job = readJobPage(context(options, {}), page(header, place), 'https://careers.example.org/job/1', null); return [job.locations, job.workTypeLabel]; };
+    const line = { onPage: { places: '\\bLOCATION:\\s*(.+?)\\s+WORK LOCATION TYPE:', workType: '\\bWORK LOCATION TYPE:\\s*(.+?)\\s+DATE POSTED' } };
+    assert.deepEqual(read(line, 'JOB ID: R-1 LOCATION: United States - Remote ; US - Texas - Houston WORK LOCATION TYPE: Remote DATE POSTED: Dec. 14, 2026'), [['United States - Remote', 'US - Texas - Houston'], 'Remote']);
+    assert.deepEqual(read(line, 'No facts here'), [['Washington, District of Columbia, United States'], null]);
+    assert.deepEqual(read({ placeMeansRemote: ['Remote, OR'] }, '', { addressLocality: 'Remote', addressRegion: 'OR' }), [['Remote'], null]);
+  });
+
   const phenom = (job: object, data: object = {}) => {
     const posting = { '@type': 'JobPosting', title: 'Medical Writer', datePosted: '2026-12-10', identifier: { value: 'R-1' }, description: '<p>PharmD preferred.</p>', jobLocation: [{ address: { addressLocality: 'Indianapolis', addressRegion: 'Indiana', addressCountry: 'United States of America' } }], ...data };
     const record = { jobDetail: { status: 200, data: { job: { title: 'Medical Writer', cityState: 'Indianapolis, Indiana', locationName: 'US: USA Remote', postedDate: '2026-11-30T00:00:00.000+0000', isRemote: true, applyUrl: 'https://jobs.example/apply', postingStatus: 'OPEN', note: 'a "}" in the text', ...job } } } };
