@@ -38,27 +38,29 @@ function sourceLabel(source) {
   const unread = Number(source.details_failed) + Number(source.details_deferred);
   const took = source.started_at && source.finished_at ? Math.max(0, Date.parse(source.finished_at) - Date.parse(source.started_at)) : null;
   const read = Number(source.details_fetched) + Number(source.details_reused);
+  // A row of zeros next to "could not be read" looks like an answer. It is not one.
+  const blank = (source.last_status === 'failed' || source.last_status === 'blocked') && !Number(source.listed);
   return h('li', { class: 'job' },
     h('div', { class: 'job-top' }, h('span', { class: 'employer' }, employerLabel(source)), h('span', { class: `state ${kind}` }, word)),
     h('div', { class: 'job-body' },
       h('p', {}, outcome(source)),
       source.last_error ? h('p', { class: 'notice' }, source.last_error) : null,
       h('dl', { class: 'facts' },
-        row('Listed', source.reported_total === null || source.reported_total === undefined ? 'Total not given' : jobs(source.reported_total)),
-        row('Read', `${number(read)} in full${unread > 0 ? `, ${number(unread)} still to read` : ''}`),
-        row('Review', number(source.in_review) === '0' ? 'None waiting' : `${jobs(source.in_review)} waiting for you`),
+        blank ? null : row('Listed', source.reported_total === null || source.reported_total === undefined ? 'Total not given' : jobs(source.reported_total)),
+        blank ? null : row('Read', `${number(read)} in full${unread > 0 ? `, ${number(unread)} still to read` : ''}`),
+        blank ? null : row(preview ? 'Unclear' : 'Review', number(source.in_review) === '0' ? (preview ? 'None' : 'None waiting') : `${jobs(source.in_review)}${preview ? '' : ' waiting for you'}`),
         row(source.trigger === 'capture' ? 'Copied' : 'Last try', source.last_attempt_at ? timeLabel(source.last_attempt_at) : 'Never'),
       ),
       h('details', {},
         h('summary', {}, 'Scan details'),
         h('dl', { class: 'facts long' },
-          row('Seen in list', jobs(source.listed)),
-          row('Skipped', `${number(source.skipped_old)} too old, ${number(source.skipped_non_us)} outside the U.S.`),
-          row('Unchanged', `${jobs(source.details_reused)} not opened again`),
-          row('New', jobs(source.new_postings)),
-          row('Closed', jobs(source.closed_postings)),
+          blank ? null : row('Seen in list', jobs(source.listed)),
+          blank ? null : row('Skipped', `${number(source.skipped_old)} too old, ${number(source.skipped_non_us)} outside the U.S.`),
+          blank ? null : row('Unchanged', `${jobs(source.details_reused)} not opened again`),
+          blank ? null : row('New', jobs(source.new_postings)),
+          blank ? null : row('Closed', jobs(source.closed_postings)),
           source.last_success_at ? row('Last success', timeLabel(source.last_success_at)) : null,
-          took !== null && !preview ? row('Took', took < 90_000 ? `${Math.round(took / 1000)} seconds` : `${Math.round(took / 60_000)} minutes`) : null,
+          took !== null && source.trigger !== 'capture' ? row('Took', took < 90_000 ? `${Math.round(took / 1000)} seconds` : `${Math.round(took / 60_000)} minutes`) : null,
           row('How', source.method),
           source.coverage_note ? row('Notes', source.coverage_note) : null,
         ),
@@ -85,7 +87,7 @@ const FEW = 5;
 /** A choice made by hand survives the page updating itself. */
 const opened = {};
 
-/** Employers without a scan have nothing to report yet, so they are only named, by kind of employer. */
+/** Employers without a scan, or with a closed door, have nothing to report, so they are only named, by kind of employer. */
 function namesByIndustry(sources) {
   const kinds = new Map();
   for (const source of sources) {
@@ -97,20 +99,32 @@ function namesByIndustry(sources) {
     h('div', {}, h('dt', {}, kind), h('dd', {}, h('ul', {}, [...employers.values()].map((source) => h('li', {}, h('a', { href: source.careers_url, target: '_blank', rel: 'noopener noreferrer' }, source.employer))))))));
 }
 
+/** An employer with several career sites has one place on this page. If one site could be read and another not, it is partly read. */
+function placeOf(sources) {
+  const place = new Map();
+  for (const source of sources) place.set(source.employer, [...(place.get(source.employer) ?? []), stateOf(source)]);
+  for (const [employer, states] of place) {
+    const [failed, others] = [states.filter((state) => state === 'failed' || state === 'blocked'), states.filter((state) => state !== 'failed' && state !== 'blocked')];
+    const most = ['partial', 'started', 'complete', 'never'].find((state) => others.includes(state));
+    place.set(employer, others.length === 0 ? failed[0] : failed.length > 0 && most === 'complete' ? 'partial' : most);
+  }
+  return place;
+}
+
 function sourceGroups(sources) {
-  const seen = new Set();
+  const place = placeOf(sources);
   return GROUPS.map(([name, states]) => {
-    const mine = sources.filter((source) => states.includes(stateOf(source)));
-    // An employer with several career sites is counted once, in the group that needs the most attention.
-    const employers = new Set(mine.map((source) => source.employer).filter((employer) => !seen.has(employer)));
-    for (const employer of employers) seen.add(employer);
+    const mine = sources.filter((source) => states.includes(place.get(source.employer)));
     if (mine.length === 0) return null;
+    const closed = mine.filter((source) => source.last_status === 'blocked');
     const waiting = states.includes('never') || states.includes('started');
-    const shown = waiting ? mine.filter((source) => employers.has(source.employer)) : mine;
-    if (shown.length === 0) return null;
-    const box = h('details', { class: 'group', open: opened[name] ?? (PROBLEMS.includes(name) && shown.length <= FEW) },
-      h('summary', {}, `${name} (${employers.size})`),
-      waiting ? namesByIndustry(shown) : h('ul', { class: 'jobs' }, shown.map(sourceLabel)));
+    const byName = waiting ? mine : name === 'Could not be read' && closed.length > FEW ? closed : [];
+    const cards = mine.filter((source) => !byName.includes(source));
+    const box = h('details', { class: 'group', open: opened[name] ?? (PROBLEMS.includes(name) && mine.length <= FEW) },
+      h('summary', {}, `${name} (${new Set(mine.map((source) => source.employer)).size})`),
+      byName.length > 0 && !waiting ? h('p', { class: 'hint' }, 'These sites ask visitors to prove they are human, or close their job list to programs. The app leaves them alone. They may still have jobs for you, so open a name to look there yourself.') : null,
+      byName.length > 0 ? namesByIndustry(byName) : null,
+      cards.length > 0 ? h('ul', { class: 'jobs' }, cards.map(sourceLabel)) : null);
     box.firstChild.addEventListener('click', () => { opened[name] = !box.open; });
     return box;
   }).filter(Boolean);

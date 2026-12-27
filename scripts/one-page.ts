@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config, ROOT } from '../src/config.ts';
 import { all, type DB } from '../src/db.ts';
@@ -23,6 +23,28 @@ export function pageData(db: DB, now: Date) {
     status: { sources: sourceStatus(db), review: reviewQueue(db), linkProblems: [], scan: lastScan(db), aiReview: Boolean(config.anthropicKey) },
   };
 }
+
+const audit = (name: string) => JSON.parse(readFileSync(join(ROOT, 'audit', name), 'utf8'));
+
+/** The checks behind the report page. Without them, the page has no report. */
+export function reportData() {
+  if (!['trust-live.json', 'recall-live.json', 'answer-key-live.json', 'tests.json'].every((name) => existsSync(join(ROOT, 'audit', name)))) return null;
+  const sets = [1, 2, 3].map((set) => audit(`results/hand-read-${set}-before.json`));
+  const sum = (field: string): number => sets.reduce((total, set) => total + set[field], 0);
+  return {
+    trust: audit('trust-live.json'), recall: audit('recall-live.json'), key: audit('answer-key-live.json'), tests: audit('tests.json'),
+    firstTry: { read: sum('matchesExpected') + sum('othersExpected'), matchesExpected: sum('matchesExpected'), matchesShown: sum('matchesShown') },
+  };
+}
+export const reportPage = (): string => (reportData() ? readFileSync(join(ROOT, 'scripts', 'report-page.js'), 'utf8') : '');
+export const tabsOf = () => [{ id: 'app', label: 'Jobs' }, { id: 'status', label: 'Sources' }, ...(reportData() ? [{ id: 'report', label: 'Report' }] : [])];
+
+/** Nobody can sign in on a page without a server, so unclear jobs are only listed there. */
+export const READ_ONLY: [string, string][] = [
+  ['Needs your decision', 'Unclear jobs'],
+  ['so they stay out of the feed until you decide.', 'so they stay out of the list. Read the posting to decide for yourself.'],
+  ['<h2 class="section-title">Links that did not pass</h2>\n      <ul class="jobs" id="links"></ul>', '<ul id="links" hidden></ul>'],
+];
 
 /** Turns each module into a function that returns its exports, so the files can share one script tag. */
 const asFunction = (name: string): string => {

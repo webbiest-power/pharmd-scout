@@ -109,6 +109,9 @@ export function stickersFor(job, today) {
   return stickers;
 }
 
+/** A job that is open in every state can carry 50 labels. The first few show how the employer writes them. */
+const placesLabel = (places) => (places.length > SHORT_LIST ? `${places.slice(0, 4).join('; ')} and ${places.length - 4} more` : places.join('; '));
+
 const row = (name, value, missing = 'Not stated') => h('div', {}, h('dt', {}, name), h('dd', { class: value ? null : 'unknown' }, value ?? missing));
 
 const SOURCE = { title: 'From the job title', 'location label': 'From the location label', 'work type field': 'From the work type field', description: '' };
@@ -146,7 +149,7 @@ function proof(job, today) {
       job.license.states.length > SHORT_LIST ? row('License states', stateNames(job.license.states)) : null,
       row('Office rules', job.remote.officeIfNearby, 'None found'),
       row('On-site visits', job.remote.onsiteAtTimes, 'None found'),
-      row('Location label', job.locations.join('; ') || null),
+      row('Location label', placesLabel(job.locations) || null),
       row('Last day to apply', job.closesOn ? dayLabel(job.closesOn) : null),
       row('Employer’s date', job.postedOn ? `${dayLabel(job.postedOn)}, ${ago(job.postedOn, today)}${job.refreshedOn ? `. Refreshed by the employer ${dayLabel(job.refreshedOn)}` : ''}` : null),
       row('First seen here', `${timeLabel(job.firstSeenAt)}${job.initialImport ? ', in the first import' : ''}`),

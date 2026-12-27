@@ -33,11 +33,14 @@ export function clip(text: string, ...focus: (RegExp | null | undefined)[]): Cli
     if (wideTo - wideFrom < EXCERPT_WORDS) [first, last] = [wideFrom, wideTo];
   }
 
+  const proven = last;
   const room = () => EXCERPT_WORDS - (last - first + 1);
   // Reach back to the start of the clause, then forward to its end, then fill what is left.
   while (room() > 0 && first > 0 && !CLAUSE_END.test(words[first - 1]!.word)) first -= 1;
   while (room() > 0 && last < words.length - 1 && !CLAUSE_END.test(words[last]!.word)) last += 1;
   while (room() > 0 && last - first + 1 < 6 && last < words.length - 1) last += 1;
+  // A number without the words that go with it, as in "7 years in biotech; 5-7+", says nothing.
+  while (last > proven && last < words.length - 1 && !/\p{L}{2}/u.test(words[last]!.word)) last -= 1;
   while (last > first && last < words.length - 1 && WEAK_END.test(words[last]!.word)) last -= 1;
   while (first < last && first > 0 && WEAK_START.test(words[first]!.word)) first += 1;
 

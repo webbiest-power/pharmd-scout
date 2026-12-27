@@ -104,7 +104,7 @@ input[type="checkbox"] { flex: none; width: 1.35rem; height: 1.35rem; margin: 0;
 
 .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .views button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; text-align: left; background: transparent; border: 1px solid #6f838c; line-height: 1.2; }
-.views button b { font-weight: 750; font-variant-numeric: tabular-nums; }
+.views button b { flex: none; white-space: nowrap; font-weight: 750; font-variant-numeric: tabular-nums; }
 .views button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 #view-note { margin-top: .5rem; }
 
