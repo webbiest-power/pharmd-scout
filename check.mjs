@@ -1,25 +1,12 @@
-// The new reader on every Phenom site, and the three lists that stop at 500.
-import { connectors } from './src/connectors/index.ts';
+// How do the pages after the first one look on the two sites whose published list stops at 500?
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { loadRegistry, sourcesOf } from './src/registry.ts';
-import { placeKind } from './src/classify/places.ts';
-const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const turns = hostTurns(); const all = sourcesOf(loadRegistry());
-const LOOK_FOR = ['PharmD remote', 'Doctor of Pharmacy remote', 'pharmacist remote', 'PharmD', 'Pharm.D.', 'RPh', 'pharmacist'];
-const look = async (source) => {
-  const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 3, timeoutMs: 90000, minDelayMs: 1000, system: source.options.system, turns });
-  const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 }; const connector = connectors[source.connector];
-  try {
-    const list = await connector.list(context); const calls = http.requestCount;
-    const recent = list.jobs.filter((j) => (j.posted.on ?? '2026-12-27') >= '2026-11-27'); const here = recent.filter((j) => placeKind(j.locationText) !== 'foreign');
-    const first = await connector.search(context, LOOK_FOR);
-    console.log(`${source.id}: site says ${list.reportedTotal}, listed ${list.jobs.length}, complete ${list.complete}, ${calls} requests; last 30 days ${recent.length}, to open ${here.length}; first look ${first.length} (${http.requestCount - calls} requests). ${list.note}`);
-    const tries = source.options.addressHas ? [first[0], here.at(-1)] : [first[0]];
-    for (const job of tries.filter(Boolean)) { const raw = await connector.detail(context, job).catch((e) => ({ title: `ERROR ${e.message}` })); console.log(`   ${job.url} | list: ${job.title.slice(0, 60)}, ${job.posted.on}, ${job.locationText.slice(0, 70)} | page: ${raw.requisitionId}, ${raw.title.slice(0, 60)}, ${raw.posted?.on}, ${raw.workTypeLabel}, ${(raw.locations ?? []).slice(0, 3).join('; ')}`); }
-    if (source.connector === 'sitemap') console.log('   ' + first.slice(0, 25).map((j) => j.url.split('/job/')[1]).join(' '));
-  } catch (e) { console.log(`${source.id}: ${e.message}`); }
-};
-await Promise.all([
-  (async () => { for (const s of all.filter((x) => x.connector === 'phenom')) await look(s); })(),
-  ...['walgreens-careers', 'astrazeneca-careers', 'mayo-careers'].map((id) => look(all.find((s) => s.id === id))),
-]);
+const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
+for (const host of ['careers.astrazeneca.com', 'jobs.mayoclinic.org']) {
+  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1000, turns });
+  console.log(host, 'ROBOTS', (await http.request(`https://${host}/robots.txt`)).text.replace(/\r?\n/g, ' / ').slice(0, 900));
+  for (const path of ['/search-jobs', '/search-jobs&p=2', '/search-jobs?p=2', '/search-jobs/&p=2']) {
+    const page = await http.request(`https://${host}${path}`, { maxBytes: 40_000_000 }).catch((e) => ({ status: e.message, text: '', finalUrl: '' }));
+    const tag = /<section[^>]*id="search-results"[^>]*>/i.exec(page.text)?.[0] ?? ''; const links = [...new Set([...page.text.matchAll(/href="([^"]*\/job\/[^"]+)"/g)].map((m) => m[1]))];
+    console.log(`${path}: ${page.status} ${page.finalUrl} ${tag.slice(0, 700)} | ${links.length} links, first ${links[0]} | next ${[...page.text.matchAll(/<a[^>]*class="[^"]*next[^"]*"[^>]*>/g)].map((m) => m[0]).join(' ').slice(0, 300)}`);
+  }
+}
