@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { all, one, run } from '../src/db.ts';
 import { lastScan, sourceStatus } from '../src/feed.ts';
 import { hostTurns, PoliteClient } from '../src/http.ts';
+import { syncRegistry } from '../src/registry.ts';
 import { scan } from '../src/scan.ts';
 import { applyFilters } from '../web/filter.js';
 import { at, feedAt, FakeWorkday, HOST, PHARMD_REQUIRED, runScan, testDb, type FakeJob } from './helpers.ts';
@@ -388,6 +389,190 @@ describe('career sites read from a sitemap', () => {
   });
 });
 
+describe('a list that is cut short', () => {
+  const host = 'careers.example.org';
+  const link = (id: number) => `/job/ohio/manager/77/${id}`;
+  const page = (id: number) => `<h1>Manager</h1><script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: `Manager ${id}`, datePosted: '2026-12-24', identifier: `Q-${id}`, description: id === 9001 ? PHARMD_REQUIRED : '<p>Runs a store.</p>', jobLocationType: 'TELECOMMUTE', jobLocation: { address: { addressRegion: 'Ohio', addressCountry: 'US' } } })}</script><a>Apply</a>`;
+  const run500 = async (options: Record<string, string>) => {
+    const db = testDb({ employers: [{ id: 'pageco', name: 'Page Company', sources: [{ id: 'pageco-pages', connector: 'sitemap', careersUrl: `https://${host}/`, method: 'test', hosts: [host], options: { sitemaps: [`https://${host}/sitemap.xml`], jobUrlPattern: '/job/[^/]+/[^/]+/\\d+/\\d+', idPattern: '/(\\d+)$', newestFirst: true, ...options } }] }] });
+    const asked: string[] = [];
+    const makeClient = () => new PoliteClient({
+      allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {},
+      fetchImpl: (async (input: URL) => {
+        const url = new URL(String(input));
+        const path = decodeURIComponent(url.pathname + url.search);
+        if (path === '/robots.txt') return new Response('');
+        if (path === '/sitemap.xml') return new Response(`<urlset>${Array.from({ length: 500 }, (_, i) => `<url><loc>https://${host}${link(1000 + i)}</loc></url>`).join('')}</urlset>`);
+        if (path.startsWith('/search')) {
+          asked.push(path);
+          const at = Number(/p=(\d+)$/.exec(path)![1]);
+          const ids = /RPh/.test(path) || !/search\/./.test(path) ? [[1000, 1001], [9001, 1002]][at - 1]! : [1003];
+          return new Response(`<section data-total-pages="${ids.length === 1 ? 1 : 2}">${ids.map((id) => `<a class="x" href="${link(id)}">Manager</a>`).join('')}</section>`);
+        }
+        return new Response(page(Number(path.split('/').at(-1))));
+      }) as unknown as typeof fetch,
+    });
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient, maxDetails: 600 });
+    return { db, asked, status: latest(db) };
+  };
+
+  test('is reported as partly read when it stops at a round number', async () => {
+    const { db, status } = await run500({});
+    assert.equal(status.status, 'partial');
+    assert.match(status.coverage_note, /stops at 500 jobs/);
+    assert.equal(feedAt(db).length, 0);
+  });
+  test('is completed from the pages of the site itself', async () => {
+    const { db, status } = await run500({ pages: '/search?p={page}' });
+    assert.equal(status.status, 'complete');
+    assert.equal(status.listed, 501);
+    assert.deepEqual(feedAt(db).map((item) => item.requisitionId), ['Q-9001']);
+  });
+  test('is filled up with what the site’s own search finds for pharmacy words, and still counts as partly read', async () => {
+    const { db, status, asked } = await run500({ words: '/search/{word}?p={page}' });
+    assert.ok(asked.includes('/search/PharmD remote?p=1'));
+    assert.equal(status.status, 'partial');
+    assert.deepEqual(feedAt(db).map((item) => item.requisitionId), ['Q-9001']);
+  });
+});
+
+describe('careers sites built on Phenom', () => {
+  const host = 'careers.example.org';
+  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string }
+  /** Behaves like the real ones: jobs that share a posting day trade places between pages, and nothing past the limit is shown. */
+  class FakePhenom {
+    jobs: Entry[];
+    reach: number;
+    asked: { words: string; from: number; field: string; category?: string }[] = [];
+    opened: string[] = [];
+    hidden = 0;
+    constructor(jobs: Entry[], reach = 10_000) {
+      this.jobs = jobs;
+      this.reach = reach;
+    }
+    fetch = async (input: URL, init: RequestInit = {}): Promise<Response> => {
+      const { pathname } = new URL(String(input));
+      if (pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: */px-widgets');
+      const sequence = (job: Entry) => `EXUS${job.id}EXTERNALENUS`;
+      const places = (job: Entry) => job.places ?? ['Columbus, Ohio, United States'];
+      if (pathname === '/widgets') {
+        const body = JSON.parse(String(init.body));
+        const field = body.sort.field;
+        const words = String(body.keywords).replace(/"/g, '').toLowerCase();
+        this.asked.push({ words, from: body.from, field, category: body.selected_fields.category?.[0] });
+        let found = this.jobs.filter((job) => `${job.title} ${job.description ?? ''}`.toLowerCase().includes(words) && (!body.selected_fields.category || body.selected_fields.category.includes(job.category)));
+        const total = found.length;
+        const turn = this.asked.length;
+        const order = (job: Entry, index: number) => (field === 'dateCreated' ? String(2e6 - index) : `${job.posted} ${(index * 7 + turn * 13) % 23}`);
+        found = found.map((job, index) => [order(job, index), job] as const).sort((a, b) => b[0].localeCompare(a[0])).map(([, job]) => job).slice(this.hidden);
+        const counts: Record<string, number> = {};
+        for (const job of this.jobs) if (job.category) counts[job.category] = (counts[job.category] ?? 0) + 1;
+        const within = body.from < this.reach;
+        return Response.json({ refineSearch: { status: 200, totalHits: within ? total : 0, data: {
+          jobs: within ? found.slice(body.from, body.from + body.size).map((job) => ({ jobId: job.id, reqId: job.id, jobSeqNo: sequence(job), title: job.title, postedDate: `${job.posted}T00:00:00.000+0000`, multi_location: places(job), country: job.country ?? 'United States', remote: job.label })) : [],
+          aggregations: [{ field: 'category', value: counts }],
+        } } });
+      }
+      const id = /\/us\/en\/job\/([^/]+)\//.exec(pathname)?.[1];
+      const job = this.jobs.find((entry) => entry.id === id || sequence(entry) === id);
+      if (!job) return new Response('', { status: 404 });
+      this.opened.push(job.id);
+      const posting = { '@type': 'JobPosting', title: job.title, datePosted: '2026-12-26', identifier: { value: job.id }, description: job.description ?? '<p>Runs a store.</p>', jobLocation: places(job).map((place) => ({ address: { addressLocality: place.split(', ')[0], addressRegion: place.split(', ')[1], addressCountry: 'US' } })) };
+      const record = { jobDetail: { data: { job: { title: job.title, postedDate: `${job.posted}T00:00:00.000+0000`, remote: job.label, reqId: job.id } } } };
+      return new Response(`<h1>${job.title}</h1><script type="application/ld+json">${JSON.stringify(posting)}</script><script>phApp.ddo = ${JSON.stringify(record)};</script><a>Apply Now</a>`);
+    };
+    client = () => new PoliteClient({ allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {}, fetchImpl: this.fetch as unknown as typeof fetch });
+  }
+  const registryFor = (options: Record<string, unknown> = {}, connector = 'phenom') => ({ employers: [{ id: 'phenco', name: 'Phenom Company', sources: [{ id: 'phenco-careers', connector, careersUrl: `https://${host}/`, method: 'test', hosts: [host], options: { site: `https://${host}/us/en`, pageSize: 10, ...options } }] }] });
+  const store = (n: number, more: Partial<Entry> = {}): Entry => ({ id: `R${100 + n}`, title: `Store Manager ${n}`, posted: '2026-12-21', category: 'Stores', label: 'On-Site', ...more });
+  const pharmacy = (n: number, more: Partial<Entry> = {}): Entry => ({ id: `R${900 + n}`, title: 'Director, Payer Relations', posted: '2026-12-21', category: 'Clinical', places: ['Work At Home, Ohio, United States'], label: 'Remote', description: PHARMD_REQUIRED, ...more });
+
+  test('every job is seen although many share a posting day, and old jobs and jobs abroad are not opened', async () => {
+    const site = new FakePhenom([
+      ...Array.from({ length: 33 }, (_, n) => store(n)), pharmacy(1),
+      pharmacy(2, { posted: '2026-10-01' }), pharmacy(3, { places: ['Madrid, Spain'], country: 'Spain', label: undefined }),
+    ]);
+    const db = testDb(registryFor());
+    await runScan(db, null as any, undefined, { makeClient: site.client });
+    assert.equal(latest(db).status, 'complete');
+    assert.deepEqual([latest(db).reported_total, latest(db).listed], [36, 36]);
+    assert.deepEqual([latest(db).skipped_old, latest(db).skipped_non_us], [1, 1]);
+    assert.equal(new Set(site.opened).size, 34);
+    assert.deepEqual(feedAt(db).map((item) => [item.requisitionId, item.postedOn, item.url]), [['R901', '2026-12-21', `https://${host}/us/en/job/R901/Director-Payer-Relations`]]);
+    // The remote job that names a PharmD was opened first.
+    assert.equal(site.opened[0], 'R901');
+  });
+  test('the first look reads jobs that say they are remote and unlabeled jobs that name a credential, not on-site ones', async () => {
+    const site = new FakePhenom([
+      store(1, { description: '<p>PharmD preferred.</p>' }), store(2, { label: undefined }), store(3, { label: 'Remote' }),
+      store(4, { label: undefined, description: '<p>PharmD preferred.</p>' }), pharmacy(1),
+    ]);
+    const db = testDb(registryFor());
+    const seen: string[][] = [];
+    await runScan(db, null as any, undefined, { makeClient: site.client, log: (line) => { if (/First look done/.test(line)) seen.push([...new Set(site.opened)]); } });
+    assert.deepEqual(seen, [['R901', 'R104', 'R103']]);
+    assert.equal(new Set(site.opened).size, 5);
+    // Asked for by the credential alone. "Pharmacist" would bring up every store.
+    assert.ok(site.asked.some(({ words }) => words === 'doctor of pharmacy'));
+    assert.ok(!site.asked.some(({ words }) => words.startsWith('pharmacist')));
+  });
+  test('a list longer than the site shows at once is read by category', async () => {
+    const jobs = [pharmacy(1, { category: null }), ...Array.from({ length: 28 }, (_, n) => store(n)), ...Array.from({ length: 25 }, (_, n) => store(100 + n, { category: 'Clinical' }))];
+    const site = new FakePhenom(jobs, 30);
+    const db = testDb(registryFor({ reach: 30 }));
+    await runScan(db, null as any, undefined, { makeClient: site.client });
+    assert.equal(latest(db).status, 'complete');
+    assert.equal(latest(db).listed, 54);
+    assert.match(latest(db).coverage_note, /read in 2 parts/);
+    assert.equal(feedAt(db).length, 1);
+  });
+  test('a site that shows fewer jobs than it claims is reported as partly read', async () => {
+    const site = new FakePhenom(Array.from({ length: 40 }, (_, n) => store(n)));
+    site.hidden = 7;
+    const db = testDb(registryFor());
+    await runScan(db, null as any, undefined, { makeClient: site.client });
+    assert.equal(latest(db).status, 'partial');
+    assert.match(latest(db).coverage_note, /has 40 jobs and showed 33/);
+  });
+  test('some sites use their own long number in the address', async () => {
+    const site = new FakePhenom([pharmacy(1)]);
+    const db = testDb(registryFor({ addressHas: 'sequence' }));
+    await runScan(db, null as any, undefined, { makeClient: site.client });
+    assert.deepEqual(feedAt(db).map((item) => [item.requisitionId, item.url]), [['R901', `https://${host}/us/en/job/EXUSR901EXTERNALENUS/Director-Payer-Relations`]]);
+  });
+  test('a site that is read in a new way is read again, without opening unchanged pages again', async () => {
+    const jobs = [store(1), store(2), pharmacy(1)];
+    const site = new FakePhenom(jobs);
+    const link = (job: Entry) => `https://${host}/us/en/job/${job.id}/${job.title.replace(/[^A-Za-z0-9]+/g, '-')}`;
+    const viaList = { sitemaps: [`https://${host}/sitemap.xml`], jobUrlPattern: '/job/[^/]+/', idPattern: '/job/([^/]+)/' };
+    const listed = () => new PoliteClient({
+      allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {},
+      fetchImpl: (async (input: URL, init: RequestInit) => (String(input).endsWith('/sitemap.xml') ? new Response(`<urlset>${jobs.map((job) => `<url><loc>${link(job)}</loc></url>`).join('')}</urlset>`) : site.fetch(input, init))) as unknown as typeof fetch,
+    });
+    const db = testDb(registryFor(viaList, 'sitemap'));
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient: listed });
+    assert.equal(latest(db).status, 'complete');
+    syncRegistry(db, registryFor());
+    assert.deepEqual(lastScan(db, new Date('2026-12-27T15:30:00Z')).waiting, ['Phenom Company']);
+    site.opened.length = 0;
+    jobs.push(pharmacy(2));
+    await runScan(db, null as any, '2026-12-27T16:00:00Z', { makeClient: site.client });
+    // The two matches are opened to check their links, the new one also to read it. The stores are not opened.
+    assert.deepEqual([...new Set(site.opened)].sort(), ['R901', 'R902']);
+    assert.equal(feedAt(db, '2026-12-27T16:00:00Z').length, 2);
+  });
+  test('the shortest list goes first where many employers share one lane', async () => {
+    const sizes: Record<string, number> = { big: 30, small: 3, middle: 12 };
+    const db = testDb({ employers: Object.keys(sizes).map((id) => ({ id: `${id}-co`, name: id, sources: [{ id: `${id}-careers`, connector: 'phenom', careersUrl: `https://${host}/`, method: 'test', hosts: [host], options: { site: `https://${host}/us/en`, pageSize: 50, system: 'phenom' } }] })) });
+    const finished: string[] = [];
+    await runScan(db, null as any, undefined, {
+      makeClient: (source) => new FakePhenom(Array.from({ length: sizes[source.id.split('-')[0]!]! }, (_, n) => store(n))).client(),
+      log: (line) => { const done = /^(\w+)-careers: complete/.exec(line); if (done) finished.push(done[1]!); },
+    });
+    assert.deepEqual(finished, ['small', 'middle', 'big']);
+  });
+});
+
 describe('a site that stops answering halfway', () => {
   test('known matches are checked first, so they stay in the list', async () => {
     const host = 'careers.example.org';
@@ -441,7 +626,7 @@ describe('what the front page is told', () => {
     const db = testDb();
     assert.deepEqual([lastScan(db).cutOffAt, lastScan(db).waiting], [null, ['Test Company']]);
     run(db, "INSERT INTO scans(started_at, finished_at, status, trigger) VALUES ('2026-12-27T15:00:00Z', '2026-12-27T15:20:00Z', 'interrupted', 'cli')");
-    run(db, "INSERT INTO meta(key, value) VALUES ('first_look:' || (SELECT id FROM sources LIMIT 1), '2026-12-27T15:10:00Z')");
+    run(db, "INSERT INTO meta(key, value) VALUES ('first_look:workday:' || (SELECT id FROM sources LIMIT 1), '2026-12-27T15:10:00Z')");
     const state = lastScan(db, new Date('2026-12-27T15:30:00Z'));
     assert.deepEqual([state.cutOffAt, state.finishedAt, state.partial, state.waiting], ['2026-12-27T15:20:00Z', null, ['Test Company'], []]);
     // Once a later scan finishes, the page goes back to its usual line.

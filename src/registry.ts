@@ -111,7 +111,7 @@ export function sourcesOf(registry: Registry): (SourceConfig & { enabled: boolea
   );
 }
 
-/** Copies the registry file into the database so scans and jobs can refer to it. */
+/** Copies the registry file into the database so scans and jobs can refer to it. A site that is read in a new way counts as not read yet. */
 export function syncRegistry(db: DB, registry: Registry): void {
   for (const employer of registry.employers) {
     run(
@@ -127,7 +127,7 @@ export function syncRegistry(db: DB, registry: Registry): void {
     run(
       db,
       `INSERT INTO sources(id, employer_id, connector, careers_url, method, config, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET employer_id = excluded.employer_id, connector = excluded.connector, careers_url = excluded.careers_url,
+       ON CONFLICT(id) DO UPDATE SET last_status = CASE WHEN connector = excluded.connector THEN last_status END, employer_id = excluded.employer_id, connector = excluded.connector, careers_url = excluded.careers_url,
          method = excluded.method, config = excluded.config, enabled = excluded.enabled`,
       source.id, source.employerId, source.connector, source.careersUrl, source.method, settings, source.enabled ? 1 : 0,
     );

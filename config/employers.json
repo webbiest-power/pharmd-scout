@@ -17,19 +17,14 @@
       "sources": [
         {
           "id": "cvs-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.cvshealth.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.cvshealth.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.cvshealth.com/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.cvshealth.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -52,19 +47,14 @@
       "sources": [
         {
           "id": "cigna-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.thecignagroup.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.thecignagroup.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.thecignagroup.com/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.thecignagroup.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -217,19 +207,14 @@
       "sources": [
         {
           "id": "humana-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.humana.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.humana.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.humana.com/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.humana.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -634,19 +619,14 @@
       "sources": [
         {
           "id": "magellan-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.magellanhealth.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.magellanhealth.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.magellanhealth.com/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.magellanhealth.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -663,19 +643,14 @@
       "sources": [
         {
           "id": "bcbs-ma-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.bluecrossma.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.bluecrossma.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.bluecrossma.org/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.bluecrossma.org/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1012,19 +987,14 @@
       "sources": [
         {
           "id": "cencora-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.cencora.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.cencora.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.cencora.com/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.cencora.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1243,7 +1213,8 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "words": "/en/search-jobs/{word}/1242/1?p={page}"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1390,7 +1361,8 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "pages": "/search-jobs?p={page}"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1582,19 +1554,14 @@
       "sources": [
         {
           "id": "lilly-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.lilly.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.lilly.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.lilly.com/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.lilly.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1655,19 +1622,14 @@
       "sources": [
         {
           "id": "gsk-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.gsk.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.gsk.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.gsk.com/sitemap.xml"
-            ],
-            "jobUrlPattern": "/gb/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.gsk.com/gb/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1807,19 +1769,14 @@
       "sources": [
         {
           "id": "eisai-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.eisai.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.eisai.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.eisai.com/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.eisai.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1839,19 +1796,14 @@
       "sources": [
         {
           "id": "emd-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.emdgroup.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.emdgroup.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.emdgroup.com/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.emdgroup.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1897,19 +1849,14 @@
       "sources": [
         {
           "id": "organon-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.organon.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.organon.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.organon.com/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.organon.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -1926,19 +1873,14 @@
       "sources": [
         {
           "id": "ucb-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.ucb.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.ucb.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.ucb.com/global/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/global/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.ucb.com/global/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -2029,19 +1971,14 @@
       "sources": [
         {
           "id": "merck-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.merck.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.merck.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.merck.com/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.merck.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -2229,41 +2166,32 @@
       "sources": [
         {
           "id": "roche-genentech",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.gene.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.gene.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.gene.com/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.gene.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
-          "brand": "Genentech",
-          "minDelayMs": 1000
+          "minDelayMs": 1000,
+          "brand": "Genentech"
         },
         {
           "id": "roche-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.roche.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.roche.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.roche.com/global/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/global/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
-            "system": "phenom"
+            "site": "https://careers.roche.com/global/en",
+            "system": "phenom",
+            "addressHas": "sequence"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2503,19 +2431,14 @@
       "sources": [
         {
           "id": "fortrea-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.fortrea.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.fortrea.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.fortrea.com/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.fortrea.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -2707,19 +2630,14 @@
       "sources": [
         {
           "id": "thermo-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.thermofisher.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.thermofisher.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.thermofisher.com/global/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/global/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.thermofisher.com/global/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -2948,19 +2866,14 @@
       "sources": [
         {
           "id": "abbott-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://www.jobs.abbott/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "www.jobs.abbott"
           ],
           "options": {
-            "sitemaps": [
-              "https://www.jobs.abbott/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://www.jobs.abbott/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -3035,20 +2948,16 @@
       "sources": [
         {
           "id": "danaher-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.danaher.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.danaher.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.danaher.com/global/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/global/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
-            "system": "phenom"
+            "site": "https://jobs.danaher.com/global/en",
+            "system": "phenom",
+            "addressHas": "sequence"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3364,20 +3273,16 @@
       "sources": [
         {
           "id": "ascension-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.ascension.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.ascension.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.ascension.org/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
-            "system": "phenom"
+            "site": "https://jobs.ascension.org/us/en",
+            "system": "phenom",
+            "addressHas": "sequence"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3533,7 +3438,8 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "pages": "/search-jobs?p={page}"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3638,20 +3544,16 @@
       "sources": [
         {
           "id": "corewell-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.corewellhealth.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.corewellhealth.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.corewellhealth.org/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
-            "system": "phenom"
+            "site": "https://careers.corewellhealth.org/us/en",
+            "system": "phenom",
+            "addressHas": "sequence"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3667,20 +3569,16 @@
       "sources": [
         {
           "id": "duke-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.dukehealth.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.dukehealth.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.dukehealth.org/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
-            "system": "phenom"
+            "site": "https://careers.dukehealth.org/us/en",
+            "system": "phenom",
+            "addressHas": "sequence"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3696,19 +3594,14 @@
       "sources": [
         {
           "id": "nyp-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.nyp.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.nyp.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.nyp.org/us/en/sitemap.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.nyp.org/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -3727,19 +3620,14 @@
       "sources": [
         {
           "id": "ssm-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.ssmhealth.com/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.ssmhealth.com"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.ssmhealth.com/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.ssmhealth.com/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -3756,19 +3644,14 @@
       "sources": [
         {
           "id": "sutter-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.sutterhealth.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.sutterhealth.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.sutterhealth.org/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://jobs.sutterhealth.org/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -3785,19 +3668,14 @@
       "sources": [
         {
           "id": "baptist-fl-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://careers.baptisthealth.net/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "careers.baptisthealth.net"
           ],
           "options": {
-            "sitemaps": [
-              "https://careers.baptisthealth.net/us/en/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/us/en/job/[^/]+/",
-            "idPattern": "/job/([^/]+)/",
-            "dated": true,
+            "site": "https://careers.baptisthealth.net/us/en",
             "system": "phenom"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -3949,41 +3827,16 @@
       "sources": [
         {
           "id": "trinity-careers",
-          "connector": "sitemap",
+          "connector": "phenom",
           "careersUrl": "https://jobs.trinity-health.org/",
-          "method": "The job list the careers site publishes for search engines, then each job page",
+          "method": "The careers site's own job search, then each job page",
           "hosts": [
             "jobs.trinity-health.org"
           ],
           "options": {
-            "sitemaps": [
-              "https://jobs.trinity-health.org/samc/sitemap.xml",
-              "https://jobs.trinity-health.org/mercyatlanta/sitemap.xml",
-              "https://jobs.trinity-health.org/newengland/sitemap.xml",
-              "https://jobs.trinity-health.org/stmarys/sitemap.xml",
-              "https://jobs.trinity-health.org/holycrosshealth/sitemap.xml",
-              "https://jobs.trinity-health.org/holycrossfl/sitemap.xml",
-              "https://jobs.trinity-health.org/stjosephshealth/sitemap.xml",
-              "https://jobs.trinity-health.org/stfrancis/sitemap.xml",
-              "https://jobs.trinity-health.org/saintalphonsus/sitemap.xml",
-              "https://jobs.trinity-health.org/loyolamedicine/sitemap.xml",
-              "https://jobs.trinity-health.org/mountcarmel/sitemap.xml",
-              "https://jobs.trinity-health.org/midatlantic/sitemap.xml",
-              "https://jobs.trinity-health.org/pace/sitemap.xml",
-              "https://jobs.trinity-health.org/pittsburghmercy/sitemap.xml",
-              "https://jobs.trinity-health.org/athome/sitemap.xml",
-              "https://jobs.trinity-health.org/thsc/sitemap.xml",
-              "https://jobs.trinity-health.org/sjhs/sitemap.xml",
-              "https://jobs.trinity-health.org/firstchoice/sitemap.xml",
-              "https://jobs.trinity-health.org/stpetershealthpartners/sitemap_index.xml",
-              "https://jobs.trinity-health.org/mercyone/sitemap_index.xml",
-              "https://jobs.trinity-health.org/trinityhealthmichigan/sitemap_index.xml",
-              "https://jobs.trinity-health.org/sitemap_index.xml"
-            ],
-            "jobUrlPattern": "/job/[^/]+/[^/]+",
-            "idPattern": "/job/(?:TRHEUS)?(\\d+)",
-            "dated": true,
-            "system": "phenom"
+            "site": "https://jobs.trinity-health.org",
+            "system": "phenom",
+            "addressHas": "sequence"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000

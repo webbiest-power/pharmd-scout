@@ -91,7 +91,7 @@ export function lastScan(db: DB, now = new Date()): LastScan {
   const newest = one(db, "SELECT status, finished_at FROM scans WHERE status <> 'running' ORDER BY id DESC LIMIT 1");
   // Each employer is counted once, however many career sites it has.
   const employers = new Map<string, (string | null)[]>();
-  for (const row of all(db, "SELECT e.name, s.last_status, (SELECT 1 FROM meta WHERE key = 'first_look:' || s.id) AS looked FROM sources s JOIN employers e ON e.id = s.employer_id WHERE s.enabled = 1 ORDER BY e.name COLLATE NOCASE")) {
+  for (const row of all(db, "SELECT e.name, s.last_status, (SELECT 1 FROM meta WHERE key = 'first_look:' || s.connector || ':' || s.id) AS looked FROM sources s JOIN employers e ON e.id = s.employer_id WHERE s.enabled = 1 ORDER BY e.name COLLATE NOCASE")) {
     // A site whose likeliest pages were opened counts as partly read, even before its full list has been.
     employers.set(row.name, [...(employers.get(row.name) ?? []), row.last_status ?? (row.looked ? 'partial' : null)]);
   }
@@ -108,7 +108,7 @@ export function lastScan(db: DB, now = new Date()): LastScan {
 export function sourceStatus(db: DB): Row[] {
   return all(
     db,
-    `SELECT s.id, s.employer_id, e.name AS employer, json_extract(s.config, '$.brand') AS brand, e.industry, s.connector, s.careers_url, s.method, s.enabled, s.first_scan_at, s.last_attempt_at, s.last_success_at, s.last_status, s.last_error, (SELECT value FROM meta WHERE key = 'first_look:' || s.id) AS first_look,
+    `SELECT s.id, s.employer_id, e.name AS employer, json_extract(s.config, '$.brand') AS brand, e.industry, s.connector, s.careers_url, s.method, s.enabled, s.first_scan_at, s.last_attempt_at, s.last_success_at, s.last_status, s.last_error, (SELECT value FROM meta WHERE key = 'first_look:' || s.connector || ':' || s.id) AS first_look,
        r.started_at, r.finished_at, r.reported_total, r.listed, r.skipped_old, r.skipped_non_us, r.details_fetched, r.details_reused, r.details_failed, r.details_deferred,
        r.matched, r.in_review, r.new_postings, r.closed_postings, r.link_retries, r.requests, r.coverage_note, (SELECT trigger FROM scans WHERE id = r.scan_id) AS trigger
      FROM sources s JOIN employers e ON e.id = s.employer_id

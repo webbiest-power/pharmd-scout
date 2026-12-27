@@ -60,23 +60,34 @@ export interface SystemRecord {
 /** Words in a page's address that make it worth reading first. Every other page is still read after these. */
 const WORTH_READING_FIRST =
   /pharm-?d\b|pharmacist|pharmacy|infusion|\brph\b|formular|medication|\bdrug|\bmtm\b|\bpbm\b|prior-auth|utilization|managed-care|market-access|payer|rebate|medical-(?:affairs|information|writ|scien|communic|director|liaison|review)|health-outcomes|\bheor\b|evidence|pharmacovig|safety|regulatory|clinical-(?:program|consult|account|strateg|review|editor|content|informatic|operations|manager|director)|therapeutic|residen|fellow/i;
-const SAYS_REMOTE = /\b(?:remote|virtual|telework|telecommut\w*|work-(?:from|at)-home|home-based|nationwide)\b/i;
+export const SAYS_REMOTE = /\b(?:remote|virtual|telework|telecommut\w*|work-(?:from|at)-home|home-based|nationwide)\b/i;
 const ROUTINE = /technician|\bintern\b|cashier|driver|clerk|courier|warehouse|store|sales|\brn\b|nurse/i;
 const FIRST_LOOK = 150;
+
+/** Points for words that make a title or an address worth reading before others. Nothing is left out because of them. */
+export const readingOrder = (words: string): number => {
+  const dashed = words.replace(/\s+/g, '-');
+  return (WORTH_READING_FIRST.test(dashed) ? 1 : 0) - (ROUTINE.test(dashed) ? 1 : 0);
+};
 
 /** The list is read once per scan, for the first look and for the full read. */
 const listed = new WeakMap<ConnectorContext, ListOutcome>();
 
 export const sitemap: Connector = {
-  /** These sites have no search the app may use, so the words in each page's address are used instead. */
-  async search(context): Promise<ListedJob[]> {
+  /** Most of these sites have no search the app may use, so the words in each page's address are used instead. */
+  async search(context, words): Promise<ListedJob[]> {
     const { jobs } = await sitemap.list(context);
+    const hits = await bySearching(context, words);
+    // The full read visits these too.
+    const known = new Set(jobs.map(({ key }) => key));
+    jobs.push(...hits.filter(({ key }) => !known.has(key)));
+    if (jobs.length > known.size) jobs.sort((a, b) => trailingNumber(b.url) - trailingNumber(a.url));
+    const named = new Set(hits.map(({ key }) => key));
     const ranked = jobs
       .filter((job) => (job.posted.atLeastDaysOld ?? 0) < context.windowDays)
       .map((job) => {
-        const words = addressWords(job.url);
-        const points = (WORTH_READING_FIRST.test(words) ? 1 : 0) + (SAYS_REMOTE.test(words) ? 1 : 0) - (ROUTINE.test(words) ? 1 : 0);
-        return { job, points };
+        const address = addressWords(job.url);
+        return { job, points: readingOrder(address) + (SAYS_REMOTE.test(address) ? 1 : 0) + (named.has(job.key) ? 1 : 0) };
       });
     return ranked.filter(({ points }) => points > 0).sort((a, b) => b.points - a.points).slice(0, FIRST_LOOK).map(({ job }) => job);
   },
@@ -84,7 +95,7 @@ export const sitemap: Connector = {
   async list(context): Promise<ListOutcome> {
     const known = listed.get(context);
     if (known) return known;
-    const { sitemaps, jobUrlPattern, idPattern, dated } = context.source.options as { sitemaps: string[]; jobUrlPattern: string; idPattern?: string; dated?: boolean };
+    const { sitemaps, jobUrlPattern, idPattern, dated, pages } = context.source.options as { sitemaps: string[]; jobUrlPattern: string; idPattern?: string; dated?: boolean; pages?: string };
     const isJob = new RegExp(jobUrlPattern, 'i');
     const jobs = new Map<string, ListedJob>();
     const queue = [...sitemaps];
@@ -121,13 +132,20 @@ export const sitemap: Connector = {
       }
     }
     if (jobs.size === 0) throw new HttpError('temporary', 'The sitemap listed no job pages');
+    // Some lists stop at a round number, whatever the site really has. Then the site's own pages are read as well.
+    let cut = jobs.size % 500 === 0;
+    if (cut && pages) {
+      const all = await fromPages(context, pages, MOST_PAGES);
+      for (const job of all.jobs) if (!jobs.has(job.key)) jobs.set(job.key, job);
+      cut = !all.complete;
+    }
     // The freshest jobs are read first in case a scan has to stop early. Where pages carry no real date, newer ones have higher numbers.
     const newestFirst = [...jobs.values()].sort((a, b) => (dated ? b.locationText.localeCompare(a.locationText) : 0) || trailingNumber(b.url) - trailingNumber(a.url));
     const outcome: ListOutcome = {
       jobs: newestFirst,
       reportedTotal: jobs.size,
-      complete: failures.length === 0 && queue.length === 0,
-      note: failures.length > 0 ? `${failures.length} sitemap part(s) could not be read.` : '',
+      complete: failures.length === 0 && queue.length === 0 && !cut,
+      note: [failures.length > 0 ? `${failures.length} sitemap part(s) could not be read.` : '', cut ? `The list this site publishes stops at ${jobs.size.toLocaleString('en-US')} jobs, so others are missing.` : ''].filter(Boolean).join(' '),
     };
     listed.set(context, outcome);
     return outcome;
@@ -140,6 +158,37 @@ export const sitemap: Connector = {
     return readJobPage(context, response.text, job.url, job.requisitionId);
   },
 };
+
+/** Pages of a site's own job list that one scan reads, and pages of answers for each word searched there. */
+const MOST_PAGES = 150;
+const SEARCH_PAGES = 3;
+
+/** Job links on the pages of a site's own list or search. The address has "{page}" where the page number goes. */
+async function fromPages(context: ConnectorContext, address: string, most: number): Promise<{ jobs: ListedJob[]; complete: boolean }> {
+  const { jobUrlPattern, idPattern, sitemaps } = context.source.options as { jobUrlPattern: string; idPattern?: string; sitemaps: string[] };
+  const isJob = new RegExp(jobUrlPattern, 'i');
+  const jobs = new Map<string, ListedJob>();
+  for (let page = 1, last = 1; page <= last; page += 1) {
+    if (page > most) return { jobs: [...jobs.values()], complete: false };
+    const from = new URL(address.replace('{page}', String(page)), sitemaps[0]).href;
+    const response = expectOk(await context.http.request(from, { maxBytes: 40_000_000 }), 'The job list');
+    last = Number(/data-total-pages="(\d+)"/i.exec(response.text)?.[1] ?? 1);
+    for (const [, link] of response.text.matchAll(/\bhref="([^"]+)"/gi)) {
+      const url = new URL(decodeEntities(link!), from).href;
+      if (isJob.test(url)) jobs.set(url, { key: url, url, title: '', locationText: '', requisitionId: idPattern ? new RegExp(idPattern, 'i').exec(url)?.[1] ?? null : null, posted: UNDATED });
+    }
+  }
+  return { jobs: [...jobs.values()], complete: true };
+}
+
+/** What the site's own search finds, where its rules let the app use it ("words" in the registry). */
+async function bySearching(context: ConnectorContext, words: string[]): Promise<ListedJob[]> {
+  const address = context.source.options.words as string | undefined;
+  if (!address) return [];
+  const found = new Map<string, ListedJob>();
+  for (const word of words) for (const job of (await fromPages(context, address.replace('{word}', encodeURIComponent(word)), SEARCH_PAGES)).jobs) found.set(job.key, job);
+  return [...found.values()];
+}
 
 /** The readable part of a job page's address, such as "/clinical-pharmacist-remote/". */
 const addressWords = (url: string): string => decodeURIComponent(new URL(url).pathname.replace(/%(?![0-9a-f]{2})/gi, '%25'));
@@ -203,8 +252,8 @@ export function readVisible(context: ConnectorContext, html: string, url: string
   };
 }
 
-const WORK_TYPE_FIELDS = ['remote', 'remoteType', 'remoteTypeValue', 'workplace', 'workplaceType', 'workLocationType', 'locationType', 'isRemote'];
-const HOME = /\b(?:remote|home|virtual|telework|telecommut\w*|nationwide)\b/i;
+export const WORK_TYPE_FIELDS = ['remote', 'remoteType', 'remoteTypeValue', 'workplace', 'workplaceType', 'workLocationType', 'locationType', 'isRemote'];
+export const HOME = /\b(?:remote|home|virtual|telework|telecommut\w*|nationwide)\b/i;
 
 /** "Yes" in a field called "remote" means remote. "No" and "Other" do not say what the job is instead, so they count as not stated. */
 function workTypeOf(value: unknown): string | null {
