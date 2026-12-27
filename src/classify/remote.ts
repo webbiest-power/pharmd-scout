@@ -46,8 +46,12 @@ const REMOTE_JOB = [
   /^#?\s*(?:fully\s+)?remote\b/i,
   /\b(?:flexibility|ability|option|opportunity)\s+to\s+(?:telecommute|telework|work\s+(?:remotely|from\s+home|at\s+home))\b/i,
   /\btelecommut(?:e|ing)\b\W{0,3}(?:from|anywhere|within)\b/i,
+  /\bbased\s+remotely\b/i,
   /#\s?LI[-_ ]?remote\b/i,
 ];
+/** "Previous experience working remotely" is about the applicant's past, not about this job. */
+const PAST_EXPERIENCE = /\bexperience\b[^.;,]{0,30}\b(?:work(?:ing)?|in|with|managing|leading)\b[^.;,]{0,40}\b(?:remote(?:ly)?|virtual(?:ly)?|(?:from|at)\s+home)\b/gi;
+const ONLY_A_TAG = /^\W*#\s?LI[-_ ]?remote\W*$/i;
 const ONLY_A_FLAG = /^remote(?:: yes| \(TELECOMMUTE\))$/i;
 /** Employers add tags such as #LI-Hybrid, often at the very end of a posting. */
 const HYBRID_TAG = /#\s?LI[-_ ]?hybrid\b/i;
@@ -81,11 +85,16 @@ const ONSITE_LABEL = /\b(?:on[- ]?site|in[- ]office|in[- ]person|on[- ]premises?
 const HYBRID_LABEL = /\bhybrid\b|\bflex(?:ible)?\s+commuter\b/i;
 /** A work type such as "Field Worker" or "Field Based". */
 const FIELD_LABEL = /\bfield\b/i;
-/** "Flexible work models, including remote and hybrid work arrangements, where possible" is a benefit of the company, not a fact about the job. */
-const COMPANY_PERK = /\bflexible\s+work(?:ing)?\s+(?:models?|arrangements?|options?)\b[^.;]*\b(?:where|when|if)\s+possible\b/i;
-const NEAR_OFFICE = /\b(?:if|for\s+(?:all\s+)?(?:hires|employees|candidates|those|team\s+members)|(?:hires|employees|candidates|applicants|those)\s+(?:who|within|living|residing|located|in))\b[^.]{0,140}\b(?:office|on-?site|in[- ]person)\b/i;
+/**
+ * "Flexible work models, including remote and hybrid work arrangements, where possible" is a benefit of the company, not
+ * a fact about the job. Two others list "hybrid work model with flexibility" and "flexible hybrid working options" that way.
+ */
+const COMPANY_PERK = /\bflexible\s+work(?:ing)?\s+(?:models?|arrangements?|options?)\b[^.;]*\b(?:where|when|if)\s+possible\b|\bhybrid\s+work\s+model\s+with\s+flexibility\b|\bflexible\s+hybrid\s+working\s+options\b/i;
+const NEAR_OFFICE = /\b(?:if|for\s+(?:all\s+)?(?:hires|employees|candidates|those|team\s+members)|(?:hires|employees|candidates|applicants|those)\s+(?:who|that|within|living|residing|located|based|in))\b[^.]{0,140}\b(?:office|on-?site|in[- ]person)\b/i;
 /** "People who live near one of our offices are encouraged to work hybrid" and "remote, unless you live near our site, where we work hybrid". */
 const NEAR_SITE_HYBRID = /\b(?:if|unless|hires?|employees|candidates?|applicants?|those|people)\b[^.]{0,120}\b(?:near|close\s+to|within|commut\w+)\b[^.]{0,120}\b(?:offices?|sites?|campus|locations?)\b[^.]{0,120}\bhybrid\b/i;
+/** "Hybrid model (T, W, TH) for employees residing within 50 miles of the corporate office." */
+const HYBRID_IF_NEAR = /\bhybrid\b[^.]{0,80}\bfor\s+(?:employees|candidates|applicants|hires|those|team\s+members|anyone|people)\b[^.]{0,60}\b(?:within|near|miles|commut\w+)\b/i;
 /** "Primarily remote" is not fully remote. */
 const MOSTLY_REMOTE = /\b(?:role|position|job|opportunity|schedule|work|this)\b[^.;]{0,30}\b(?:is|are|will\s+be)\s+(?:an?\s+)?(?:primarily|mostly|mainly|largely|predominantly|partially|partly)\s+(?:an?\s+)?(?:remote|virtual|work[- ]from[- ]home|home[- ]based)\b/i;
 /** Training, meetings or visits on site now and then. */
@@ -96,7 +105,7 @@ const REMOTE_CONSIDERED = /\b(?:remote|virtual|work(?:ing)?[- ]from[- ]home|tele
 const NEAR_PLACE = /\b(?:within\s+\d+|commut\w+|locations?\s+(?:falls?|is|are)\s+(?:within|inside|outside)|(?:live|living|located|reside|residing|residence|hires|area|metro)\b)/i;
 
 const FIELD_TITLE = /\b(?:field|territory|regional\s+(?:sales|account|business)|district|medical\s+science\s+liaison|msl|outreach|travel(?:ing|ling)?\s+pharmacist|outside\s+sales|area\s+(?:sales|business))\b/i;
-const FIELD_TEXT = /\bfield[- ]based\b|\b(?:assigned|designated|defined|specific|geographic(?:al)?|the|this|your)\s+(?:\w+\s+){0,2}territor(?:y|ies)\b|\bterritory\s+(?:includes?|covers?|consists|encompasses|is|will|management)\b|\b(?:must|required\s+to|should)\s+(?:reside|live|be\s+(?:located|based))\s+(?:in|within)\s+(?:the\s+|or\s+near\s+the\s+)?(?:\w+\s+){0,2}territory\b/i;
+const FIELD_TEXT = /\bfield[- ]based\b|\bregionally\s+aligned\b|\b(?:assigned|designated|defined|specific|geographic(?:al)?|the|this|your)\s+(?:\w+\s+){0,2}territor(?:y|ies)\b|\bterritory\s+(?:includes?|covers?|consists|encompasses|is|will|management)\b|\b(?:must|required\s+to|should)\s+(?:reside|live|be\s+(?:located|based))\s+(?:in|within)\s+(?:the\s+|or\s+near\s+the\s+)?(?:\w+\s+){0,2}territory\b/i;
 const NOT_FIELD = /\b(?:field\s+of|in\s+the\s+field|related\s+field|field\s+(?:medical|teams?|force|sales|reimbursement|colleagues|support|staff|personnel|operations|experience)|field-based\s+(?:teams?|colleagues|staff|medical|employees|personnel))\b/i;
 
 const PEOPLE_SUBJECT = /\b(?:remote|work|working|reside|live|located|candidates?|applicants?|position|role|job|hire|hires|telecommut\w*|home)\b/i;
@@ -129,7 +138,7 @@ export function readRemote(title: string, locations: string[], workType: string 
   const weakLabels = labels.filter((label) => (options.weakRemoteLabels ?? []).some((weak) => weak.toLowerCase() === label.text.trim().toLowerCase()));
   const titleRemote = REMOTE_WORD.test(title) && !/\bremote\s+(?:patient|monitoring|sensing|access)\b/i.test(title);
   // "Three days in the office, two days working from home" is a hybrid statement, not a remote one.
-  const remoteText = segments.filter((segment) => REMOTE_JOB.some((rule) => rule.test(segment.text)) && !NOT_THIS_JOB.test(segment.text) && !rulesOutRemote(segment.text) && !HYBRID.test(segment.text) && !setsOfficeDays(segment.text));
+  const remoteText = segments.filter((segment) => REMOTE_JOB.some((rule) => rule.test(segment.text.replace(PAST_EXPERIENCE, ' '))) && !NOT_THIS_JOB.test(segment.text) && !rulesOutRemote(segment.text) && !HYBRID.test(segment.text) && !setsOfficeDays(segment.text));
   const strong: Excerpt[] = [
     ...remoteLabels,
     ...(titleRemote ? [{ text: title, from: 'title' as const }] : []),
@@ -137,21 +146,21 @@ export function readRemote(title: string, locations: string[], workType: string 
   ];
 
   const refused = readable.find((segment) => rulesOutRemote(segment.text));
-  const nearby =
-    readable.find(
-      ({ text }) => NEAR_SITE_HYBRID.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text))),
-    )?.text ?? null;
-  const place = readPlace(title, locations, readable.filter((segment) => segment.text !== nearby), strong);
+  // Some postings say it twice, once for each office or once more under the requirements.
+  const ifNearby = readable.filter(
+    ({ text }) => NEAR_SITE_HYBRID.test(text) || HYBRID_IF_NEAR.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text))),
+  );
+  const place = readPlace(title, locations, readable.filter((segment) => !ifNearby.includes(segment)), strong);
   // "If you live near our office, come in twice a week" is only a side note when the job is open to people elsewhere.
   // "If you live near our office you can telecommute with one visit a month" is the whole arrangement.
-  const elsewhere = place.scope === 'nationwide' || remoteText.some((segment) => segment.text !== nearby);
-  const officeIfNearby = elsewhere ? nearby : null;
-  const mandatory = (segment: Segment) => segment.text !== officeIfNearby;
+  const elsewhere = place.scope === 'nationwide' || remoteText.some((segment) => !ifNearby.includes(segment));
+  const officeIfNearby = elsewhere ? ifNearby[0]?.text ?? null : null;
+  const mandatory = (segment: Segment) => !elsewhere || !ifNearby.includes(segment);
 
   const hybrid: Excerpt[] = [
     ...(/\bhybrid\b/i.test(title) ? [{ text: title, from: 'title' as const }] : []),
     ...labels.filter((label) => HYBRID_LABEL.test(label.text)),
-    ...readable.filter((segment) => mandatory(segment) && (HYBRID.test(segment.text) || setsOfficeDays(segment.text) || segment.text === nearby)).map(describe),
+    ...readable.filter((segment) => mandatory(segment) && (HYBRID.test(segment.text) || setsOfficeDays(segment.text) || ifNearby.includes(segment))).map(describe),
     ...segments.filter((segment) => HYBRID_TAG.test(segment.text)).map(describe),
   ];
   const onsite: Excerpt[] = [
@@ -169,7 +178,7 @@ export function readRemote(title: string, locations: string[], workType: string 
   const visits = readable.find(
     (segment) => mandatory(segment) && segment.section !== 'duties' && segment.section !== 'preferred' && ONSITE_AT_TIMES.test(segment.text) && !NOT_A_VISIT.test(segment.text),
   );
-  const statedInText = remoteText.some((segment) => !/\b(?:all|any)\s+employees\b/i.test(segment.text));
+  const statedInText = remoteText.some((segment) => !ONLY_A_TAG.test(segment.text) && !/\b(?:all|any)\s+employees\b/i.test(segment.text));
   const base = { ...place, officeIfNearby, onsiteAtTimes: visits?.text ?? null, statedInText };
   // Sentences about this job first, then the employer's fields, then general policy lines.
   const weight = (item: Excerpt): number =>
@@ -178,7 +187,9 @@ export function readRemote(title: string, locations: string[], workType: string 
   const labelsShown = strong.filter((item) => item.from === 'location label').slice(2);
   const evidence = dedupe(strong.filter((item) => !labelsShown.includes(item))).sort((a, b) => weight(a) - weight(b)).slice(0, 4);
 
-  if (refused && remoteLabels.length === 0 && !titleRemote) return { ...base, status: 'not remote', evidence: [describe(refused)], reason: 'The posting rules out remote work' };
+  // "This is not a remote position" outweighs a yes/no field that someone forgot to change.
+  if (refused && !titleRemote && remoteLabels.every((label) => ONLY_A_FLAG.test(label.text))) return { ...base, status: 'not remote', evidence: [describe(refused)], reason: 'The posting rules out remote work' };
+  if (field.length > 1 || (field.length > 0 && field[0]!.from !== 'description')) return { ...base, status: 'not remote', evidence: dedupe([...field, ...evidence]).slice(0, 4), reason: 'The posting describes a field-based or territory role' };
   if (hybrid.length > 0 || onsite.length > 0) {
     const against = dedupe([...hybrid, ...onsite]);
     // The employer's work type field settles it, then the title and labels. One sentence against another does not,
@@ -195,15 +206,12 @@ export function readRemote(title: string, locations: string[], workType: string 
       ? { ...base, status: 'not remote', evidence: against.slice(0, 3), reason: hybrid.length > 0 ? 'The posting describes a hybrid schedule or office days' : 'The posting describes on-site work' }
       : { ...base, status: 'unsure', evidence: dedupe([...evidence, ...against]).slice(0, 4), reason: 'The posting says remote in one place and office or hybrid in another' };
   }
-  if (field.length > 0) {
-    const settled = field[0]!.from !== 'description' || field.length > 1;
-    return { ...base, status: settled ? 'not remote' : 'unsure', evidence: dedupe([...field, ...evidence]).slice(0, 4), reason: settled ? 'The posting describes a field-based or territory role' : 'The posting may describe a field-based role' };
-  }
   if (strong.length === 0) {
     return weakLabels.length > 0
       ? { ...base, status: 'unsure', evidence: weakLabels, reason: `The only sign of remote work is the location label "${weakLabels[0]!.text}", which this employer also uses for hybrid jobs` }
       : { ...base, status: 'not remote', evidence: labels.slice(0, 3), reason: 'Nothing in the posting says the job is remote' };
   }
+  if (field.length > 0) return { ...base, status: 'unsure', evidence: dedupe([...field, ...evidence]).slice(0, 4), reason: 'The posting may describe a field-based role' };
   // A yes/no field behind the page is easy to set by mistake. On its own, next to an office address, it proves little.
   if (strong.every((item) => item.from === 'work type field' && ONLY_A_FLAG.test(item.text)) && !locations.some((label) => /^\W*home\b/i.test(label))) {
     return { ...base, status: 'unsure', evidence, reason: 'Only a yes/no field behind the page says remote. The words of the posting do not' };

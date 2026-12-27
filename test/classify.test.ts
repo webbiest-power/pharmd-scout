@@ -33,6 +33,15 @@ const degreeCases: [string, string, string][] = [
 ];
 
 describe('degree status', () => {
+  test('a PharmD next to another clinical degree is accepted, and PharmDs on the team do not count', async () => {
+    const remote = { locations: ['Remote - US'] };
+    assert.equal((await read('# Qualifications\n- PharmD or clinical related degree', remote)).degree.status, 'Accepted');
+    assert.equal((await read('# Qualifications\n- PharmD or other clinical degree', remote)).degree.status, 'Accepted');
+    assert.equal((await read('# Qualifications\n- PharmD degree required', remote)).degree.status, 'Required');
+    const director = await read('# Required\n- Five years of clinical experience, including working with professionals at different levels as teammates (e.g., RNs, PharmDs, etc.).\n- Unrestricted active license to practice medicine', { ...remote, title: 'Medical Director' });
+    assert.equal(director.decision, 'exclude');
+    assert.equal((await read('# Qualifications\n- Open to PharmDs, PhDs and MDs', remote)).degree.status, 'Accepted');
+  });
   for (const [text, status, views] of degreeCases) {
     test(text.split('\n').at(-1)!.slice(2), async () => {
       const result = await read(text);
@@ -122,6 +131,35 @@ describe('remote work', () => {
     assert.equal(await type('Flex Commuter / Hybrid', ['US - California - Thousand Oaks']), 'exclude');
     assert.equal(await type('On Site', ['US - California - Thousand Oaks']), 'exclude');
     assert.equal(await type(null, ['US - California - Thousand Oaks']), 'exclude');
+  });
+  test('experience of working remotely says nothing about this job', async () => {
+    const doctor = '# Requirements\n- Registered Nurse or Pharm D with 6+ years of clinical experience\n- Previous experience working remotely\n';
+    assert.equal((await read(doctor, { locations: ['Minneapolis, Minnesota'] })).decision, 'exclude');
+    assert.equal((await read(`${doctor}Roles are hybrid with 40% of your time spent in the office.`, { locations: ['Minneapolis, Minnesota'] })).decision, 'exclude');
+    // The same words next to a plain statement do no harm.
+    assert.equal((await read(`${doctor}This is a fully remote position within the United States.`, { locations: ['Minneapolis, Minnesota'] })).decision, 'publish');
+  });
+  test('office days for people nearby can be written twice, or the other way round', async () => {
+    const twice = await read(`${pharmd}Candidates based in the Dallas area will be hired in a hybrid capacity and are expected to work onsite a minimum of two (2) days per week.\n- This can be a Remote role within the United States.\n- Candidates that reside within a 50-mile radius of Irving, TX will be required to be onsite 2 days per week.`, { locations: ['Irving, Texas', 'Columbus, Ohio'] });
+    assert.deepEqual([twice.decision, twice.remote.scope], ['publish', 'nationwide']);
+    assert.match(twice.remote.officeIfNearby!, /hybrid capacity|onsite/);
+    const turned = await read(`${pharmd}This role operates in a hybrid model (T,W,TH) for employees residing within 50 miles of the corporate office.\nThis is an office-based or remote position.`, { locations: ['Home, PA'], workTypeLabel: 'Remote (TELECOMMUTE)' });
+    assert.equal(turned.decision, 'publish');
+    assert.match(turned.remote.officeIfNearby!, /50 miles/);
+    // Without a word about people elsewhere, it is the whole arrangement.
+    assert.notEqual((await read(`${pharmd}If you reside near Schaumburg, IL, you will enjoy the flexibility to telecommute with 1 office visit per month.`, { locations: ['Schaumburg, Illinois', 'Remote'] })).decision, 'publish');
+  });
+  test('a sentence that rules out remote work outweighs a yes/no field', async () => {
+    assert.equal((await read(`${pharmd}***This is not a remote position, this is an in-clinic role***`, { workTypeLabel: 'Remote: yes', locations: ['Jacksonville, Florida'] })).decision, 'exclude');
+  });
+  test('regional accounts with heavy travel wait for a decision, and a remote tag is not a sentence', async () => {
+    const account = `${pharmd}This role will be regionally aligned to the West Region.\nPercentage of travel: 70%\n#LI-Remote`;
+    assert.equal((await read(account, { locations: ['California - Virtual'] })).decision, 'review');
+    assert.equal((await read(`${pharmd}Percentage of travel: 70%\n#LI-Remote`, { locations: ['California - Virtual'] })).decision, 'review');
+    assert.equal((await read(`${pharmd}This is a U.S. based remote role that will require 50-70% domestic travel.\n- Hybrid work model with flexibility`, { locations: ['Remote - USA'] })).decision, 'publish');
+  });
+  test('a posting that never says remote is left out, whatever it says about field teams', async () => {
+    assert.match((await read(`${pharmd}Prior field-based experience with laboratories.`, { locations: ['Gaithersburg, Maryland'] })).reasons[0]!, /Nothing in the posting says/);
   });
   test('"hybrid" as a technical word does not hide a remote job', async () => {
     assert.equal((await read(`${pharmd}Shadow adjudication, hybrid shadow and migration validation`)).decision, 'publish');
