@@ -1,22 +1,22 @@
-// Is a job that Cencora's search shows anywhere in the list the site publishes?
+// Does the search behind these sites' own search page answer a polite reader, and can it sort by posting date?
 import { PoliteClient, hostTurns } from './src/http.ts';
 import { loadRegistry, sourcesOf } from './src/registry.ts';
-import { readFileSync } from 'node:fs';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const turns = hostTurns();
-for (const [id, wanted] of [['cencora-careers', ['R2621809', 'R2618586', 'R2614511', 'R2617445', 'R2619710', 'R2621473', 'R2619700', 'R2619729', 'R2620398']], ['cvs-careers', []], ['thermo-careers', []], ['humana-careers', []]]) {
-  const source = sourcesOf(loadRegistry()).find((s) => s.id === id);
+const turns = hostTurns(); let shown = 0;
+for (const source of sourcesOf(loadRegistry()).filter((s) => s.options.system === 'phenom')) {
   const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1000, system: 'phenom', turns });
-  const start = source.options.sitemaps[0]; console.log(id, JSON.stringify(source.options).slice(0, 400));
-  const robots = await http.request(new URL('/robots.txt', start).href).catch((e) => ({ text: e.message })); console.log('ROBOTS', robots.text.slice(0, 1500).replace(/\r?\n/g, ' / '));
-  const queue = [...source.options.sitemaps]; const seen = new Set(); let all = [];
-  while (queue.length && seen.size < 60) {
-    const url = queue.shift(); if (seen.has(url)) continue; seen.add(url);
-    const page = await http.request(url); const locs = [...page.text.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)/g)].map((m) => m[1].trim());
-    console.log(`  ${url}: status ${page.status}, ${page.text.length} letters, ${locs.length} addresses, first ${locs[0]?.slice(0, 120)}`);
-    if (/<sitemapindex/i.test(page.text)) queue.push(...locs); else all.push(...locs);
-  }
-  const jobs = all.filter((u) => /\/job\//.test(u)); const ids = jobs.map((u) => u.split('/job/')[1].split('/')[0]);
-  console.log(`  ${all.length} addresses, ${jobs.length} jobs, ${new Set(ids).size} different numbers; places ${JSON.stringify(Object.fromEntries(Object.entries(jobs.reduce((n, u) => { const k = u.split('/job/')[0]; n[k] = (n[k] ?? 0) + 1; return n; }, {}))))}`);
-  for (const w of wanted) console.log(`  ${w}: ${all.filter((u) => u.includes(w)).join(' ') || 'nowhere'}`);
+  const site = new URL(source.options.sitemaps[0]); const [, country, lang] = site.pathname.split('/');
+  const ask = async (keywords, from, size) => {
+    const body = { lang: `${lang}_${country}`, deviceType: 'desktop', country, pageName: 'search-results', ddoKey: 'refineSearch', sortBy: 'Most recent', subsearch: '', from, jobs: true, counts: true, all_fields: ['category', 'country', 'state', 'city', 'type'], size, clearAll: false, jdsource: 'facets', isSliderEnable: false, pageId: 'page20', siteType: 'external', keywords, global: true, selected_fields: {}, sort: { order: 'desc', field: 'postedDate' }, locationData: {} };
+    const page = await http.request(`${site.origin}/widgets`, { method: 'POST', json: body, accept: 'application/json' });
+    let data = null; try { data = JSON.parse(page.text)?.refineSearch; } catch {}
+    return { status: page.status, total: data?.totalHits, jobs: data?.data?.jobs ?? [], text: page.text.slice(0, 160) };
+  };
+  try {
+    const all = await ask('', 0, 100); const days = all.jobs.map((j) => String(j.postedDate).slice(0, 10));
+    const sorted = days.every((d, i) => i === 0 || days[i - 1] >= d);
+    const word = await ask('PharmD', 0, 100);
+    console.log(`${source.id}: status ${all.status}, total ${all.total}, got ${all.jobs.length}, ${days[0]} to ${days.at(-1)}, sorted ${sorted}; PharmD ${word.total}, got ${word.jobs.length}${all.total ? '' : ' ' + all.text}`);
+    if (all.jobs[0] && shown < 2) { shown += 1; const j = { ...all.jobs[0] }; delete j.ml_job_parser; console.log(JSON.stringify(j).slice(0, 3000)); }
+  } catch (e) { console.log(`${source.id}: ${e.message}`); }
 }
