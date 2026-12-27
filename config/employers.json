@@ -1672,6 +1672,129 @@
       ]
     },
     {
+      "id": "astellas",
+      "name": "Astellas",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "astellas-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.astellas.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.astellas.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.astellas.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors",
+            "onPage": {
+              "requisition": "Job Req Id:\\s*(\\d+)"
+            }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "boehringer",
+      "name": "Boehringer Ingelheim",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "boehringer-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.boehringer-ingelheim.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "jobs.boehringer-ingelheim.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://jobs.boehringer-ingelheim.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors",
+            "namesEveryState": true
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "novo-nordisk",
+      "name": "Novo Nordisk",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "novo-nordisk-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.novonordisk.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.novonordisk.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.novonordisk.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors",
+            "onPage": {
+              "location": "Location:\\s*\\n?\\s*(.+)"
+            }
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
+      "id": "sun-pharma",
+      "name": "Sun Pharma",
+      "industry": "Drug maker",
+      "brands": [],
+      "enabled": true,
+      "sources": [
+        {
+          "id": "sun-pharma-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://careers.sunpharma.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
+          "hosts": [
+            "careers.sunpharma.com"
+          ],
+          "options": {
+            "sitemaps": [
+              "https://careers.sunpharma.com/sitemap.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/\\d+/?$",
+            "idPattern": "/(\\d+)/?$",
+            "newestFirst": true,
+            "system": "successfactors"
+          },
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 1000
+        }
+      ]
+    },
+    {
       "id": "eisai",
       "name": "Eisai",
       "industry": "Drug maker",

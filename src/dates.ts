@@ -73,6 +73,12 @@ export function parseEmployerDate(value: unknown, timeZone: string): Posted {
     const [d, y] = [Number(match[2]), Number(match[3])];
     return m > 0 && isRealDate(y, m, d) ? { on: iso(y, m, d), basis: 'date' } : UNDATED;
   }
+  // "Thu Dec 17 00:00:00 UTC 2026"
+  match = /^[a-z]{3}\s+([a-z]{3})\s+(\d{1,2})\s+(\d{2}:\d{2}:\d{2})\s+UTC\s+(\d{4})$/i.exec(text);
+  if (match) {
+    const m = MONTHS.indexOf(match[1]!.toLowerCase()) + 1;
+    return m > 0 ? parseEmployerDate(`${iso(Number(match[4]), m, Number(match[2]))}T${match[3]}Z`, timeZone) : UNDATED;
+  }
   return UNDATED;
 }
 

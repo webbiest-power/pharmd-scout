@@ -150,7 +150,42 @@ export function findJobPosting(html: string): Record<string, any> | null {
       }
     }
   }
-  return null;
+  return taggedJobPosting(html);
+}
+
+/** SuccessFactors career sites write the same facts into the page's tags (itemprop="…") instead of a data block. */
+function taggedJobPosting(html: string): Record<string, any> | null {
+  const contents = (name: string): string[] =>
+    [...html.matchAll(new RegExp(`<meta\\b[^>]*\\bitemprop="${name}"[^>]*>`, 'gi'))].map((tag) => decodeEntities(/\bcontent="([^"]*)"/i.exec(tag[0])?.[1] ?? '').trim()).filter(Boolean);
+  const inside = (name: string): string | null => {
+    const open = new RegExp(`<(\\w+)\\b[^>]*\\bitemprop="${name}"[^>]*>`, 'i').exec(html);
+    if (!open || open[1]!.toLowerCase() === 'meta') return null;
+    const from = open.index + open[0].length;
+    let depth = 1;
+    for (const tag of html.slice(from).matchAll(new RegExp(`<(/?)${open[1]}\\b[^>]*>`, 'gi'))) {
+      depth += tag[1] ? -1 : 1;
+      if (depth === 0) return html.slice(from, from + tag.index);
+    }
+    return null;
+  };
+  const [title, description] = [inside('title'), inside('description')];
+  if (!title || !description) return null;
+  // Some sites cut "Ridgefield, CT-US" into pieces such as "Unit" and "Co". Only a real country code makes the pieces usable.
+  const [town, region, country] = ['addressLocality', 'addressRegion', 'addressCountry'].map((name) => contents(name)[0]);
+  const whole = /^[A-Z]{2}$/.test(country ?? '') || (country ?? '').length > 3;
+  const main = town ? [{ address: whole ? { addressLocality: town, addressRegion: region, addressCountry: country } : { addressLocality: town } }] : [];
+  // Further places are written as "Warsaw, PL, 00-844".
+  const more = contents('streetAddress').map((line) => line.split(',').map((part) => part.trim())).map((parts) => {
+    const code = parts.findLastIndex((part) => /^[A-Z]{2}$/.test(part));
+    return { address: code > 0 ? { addressLocality: parts.slice(0, code).join(', '), addressCountry: parts[code] } : { addressLocality: parts.join(', ') } };
+  });
+  return {
+    '@type': 'JobPosting',
+    title: tidy(decodeEntities(title.replace(/<[^>]+>/g, ' '))).replace(/^title:\s*/i, ''),
+    description,
+    datePosted: contents('datePosted')[0] ?? null,
+    jobLocation: [...main, ...more],
+  };
 }
 
 /** Reads the JSON object a page assigns to one of its script variables, such as "phApp.ddo = {…}". */
