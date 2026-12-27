@@ -13,7 +13,8 @@ for (const r of rows) {
   const c = await classify(input, { semantic: null, ai: null }); const key = `${r.version} ${r.decision} -> ${c.decision}`; tally[key] = (tally[key] ?? 0) + 1;
   const label = `${r.title} ${r.locations} ${r.work_type_label ?? ''}`; const line = r.description.split('\n').find((l) => PHARM.test(l)) ?? '';
   const said = `${r.posted_on} | ${r.employer} | ${r.title.slice(0, 90)} | ${r.work_type_label ?? '-'} | ${input.locations.slice(0, 2).join('; ').slice(0, 60)} | ${c.degree?.status} | ${(c.reasons ?? []).join('; ').slice(0, 110)} | ${line.trim().slice(0, 200)} | ${r.url}`;
-  if (c.decision === 'publish') lines.P.push(`${r.closed_at ? 'CLOSED ' : ''}${r.link_state} ${said}`);
+  const proof = (list) => (list ?? []).slice(0, 2).map((e) => (typeof e === 'string' ? e : e.text).slice(0, 170)).join(' // ');
+  if (c.decision === 'publish') lines.P.push(`${r.closed_at ? 'CLOSED ' : ''}${r.link_state} ${said} | QUAL ${proof(c.evidence?.qualification)} | REMOTE ${c.remote?.scope} ${(c.remote?.states ?? []).join('/')} ${proof(c.evidence?.remote ?? c.remote?.evidence)} | LIC ${c.license?.status} ${c.license?.scope} ${(c.license?.states ?? []).join('/')} ${c.license?.timing}`);
   else if (c.decision === 'review') lines.R.push(said);
   else if (c.remote?.status !== 'not remote') lines.A.push(said);
   else if ((c.views ?? []).length > 0 ? HOME.test(label) : HOME.test(label) && /pharmacist|pharm\.?\s?d/i.test(r.title)) lines.B.push(said);
