@@ -49,10 +49,15 @@ const LOOK_FOR = ['PharmD remote', 'Doctor of Pharmacy remote', 'pharmacist remo
 /** The scan this very program is running in each database. */
 const mine = new WeakMap<DB, number>();
 
-/** A scan stopped with Ctrl+C or a restart leaves no program behind. On the same machine that shows at once. */
+/**
+ * A scan stopped with Ctrl+C or a restart leaves no program behind. On the same machine that shows at once.
+ * On GitHub every run gets a new machine and a copy of the database, and two runs never overlap, so a scan that
+ * began on another machine was stopped with that run.
+ */
 function programIsGone(db: DB, scanId: number): boolean {
   const owner = parseJson<{ scan: number; host: string; pid: number } | null>(getMeta(db, 'scan_owner'), null);
-  if (!owner || owner.scan !== scanId || owner.host !== hostname()) return false;
+  if (!owner || owner.scan !== scanId) return false;
+  if (owner.host !== hostname()) return process.env.GITHUB_ACTIONS === 'true';
   if (owner.pid === process.pid) return mine.get(db) !== scanId;
   try {
     process.kill(owner.pid, 0); // Signal 0 only asks whether the program exists.

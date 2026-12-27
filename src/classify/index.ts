@@ -12,7 +12,7 @@ import { aimedAtMachines, toSegments, type Segment } from './text.ts';
 import { STATES, statesInLabel } from './places.ts';
 
 /** Raise this when the rules change. Stored descriptions are then read again without contacting employers. */
-export const RULES_VERSION = 'rules-7';
+export const RULES_VERSION = 'rules-8';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';

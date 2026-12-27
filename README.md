@@ -2,16 +2,16 @@
 
 A phone-first job search app for U.S. pharmacists and PharmD graduates. It reads full job descriptions on employers' own sites, keeps only fully remote U.S. jobs, and shows the exact wording that proves each one fits. It never uses job boards.
 
-It is set up for 101 employers: insurers, pharmacy benefit managers, drug makers, distributors, health systems, research services and others. The full list is in `config/employers.json`. What has and has not been proven is in `docs/REPORT.md`.
+It is set up for 132 employers: insurers, pharmacy benefit managers, drug makers, distributors, health systems, research services and others. The full list is in `config/employers.json`. What has and has not been proven is in `docs/REPORT.md`.
 
 ## Free ways to run it
 
-- **GitHub.** Runs by itself four times a day and gives you a web page that opens on your phone. Your computer can stay off. The page and the code are public.
-- **Your own computer.** Free, private, and has every feature. It searches only while the computer is on.
+- **GitHub.** Runs by itself four times a day and gives you a web page that opens on your phone. Your computer can stay off. The page and the code are public. It reads 83 of the 132 employers.
+- **Your own computer.** Free, private, and has every feature. It searches only while the computer is on. It may also reach the other 49 employers. That has not been tried yet.
 
 ## Run it free on GitHub
 
-GitHub does not charge for this in a public repository. Written and rehearsed, but not yet run on GitHub itself.
+GitHub does not charge for this in a public repository. It has been running at https://webbiest-power.github.io/pharmd-scout/ since December 27, 2026. To set up a copy of your own:
 
 1. Make a free account at github.com and create a new repository named `pharmd-scout`. Choose Public.
 2. In the repository, open Settings, then Pages. Under "Build and deployment", set Source to "GitHub Actions".
@@ -19,7 +19,7 @@ GitHub does not charge for this in a public repository. Written and rehearsed, b
    - With Claude: connect GitHub to Claude, allow this repository, and ask Claude to put the code in it.
    - On a computer: choose "uploading an existing file" and drag in everything from the unzipped folder, including the folder `.github`. A Mac hides that folder until you press Command, Shift and period.
 4. The first search starts by itself. If it does not, open Actions, choose "Find jobs" and press "Run workflow".
-5. Your page is `https://YOUR-NAME.github.io/pharmd-scout/`. Expect a first list after about 25 minutes and the full one within a few hours. Open it on your phone and add it to the home screen.
+5. Your page is `https://YOUR-NAME.github.io/pharmd-scout/`. Expect a first list after about 25 minutes. Reading every employer's full list the first time takes until the next day, and the page is updated along the way. Open it on your phone and add it to the home screen.
 
 Good to know:
 
@@ -27,7 +27,7 @@ Good to know:
 - Unclear jobs are listed under Sources, but you cannot show or drop them there.
 - To change the employer list, edit `config/employers.json` on GitHub. A search starts when you save.
 - GitHub pauses the schedule after 60 days without a change to the repository. The page tells you when its list is old and links to the button that starts a search.
-- Some employers may refuse GitHub's computers. The Sources page says which.
+- 48 employers post only on Workday's shared site, which asks GitHub's computers to prove they are human. The app does not try to get around that, so on GitHub those employers are not read. One more, Guidehealth, closes its list to scanners. The Sources page names them all.
 - GitHub's free pages may not be used to run a business, and GitHub can limit heavy use. If you ever charge for this app, move it to a paid host.
 
 ## Run it on your computer
@@ -42,10 +42,10 @@ npm start
 
 Open http://localhost:8080. The first scan starts by itself.
 
-1. First it asks each employer's own job search for words such as PharmD and pharmacist, and opens what comes back. Expect most likely matches within 10 to 20 minutes.
-2. Then it reads every employer's whole list, so jobs those searches miss are found too. Expect 1 to 3 hours the first time.
+1. First it opens the likeliest jobs at each employer: what the employer's own search finds for words such as PharmD and pharmacist, or the pages with such words in their address. Expect these matches within about 20 minutes.
+2. Then it reads every employer's whole list, so jobs those searches miss are found too. The first time this takes most of a day, because the app opens about one page a second on each site, and one a second in total on sites run by the same company.
 
-Those times are estimates from the app's own waiting rules and a test with made-up jobs, not from a live scan. Later scans are much shorter, because unchanged jobs are not opened again. You can stop a scan at any time. The next one continues where it stopped.
+Later scans are much shorter, because unchanged jobs are not opened again. You can stop a scan at any time. The next one continues where it stopped.
 
 Put an email or web address in `CONTACT` in `.env`, so an employer can reach you if a scan causes trouble.
 
@@ -54,7 +54,7 @@ While it runs, a phone on the same Wi-Fi can open it too, at `http://` followed 
 ## Run it in Claude
 
 1. In Settings, open Capabilities and turn on internet use for making files. This needs a paid plan.
-2. Add these allowed websites: `*.myworkdayjobs.com`, `*.greenhouse.io`, `*.ashbyhq.com`, `*.smartrecruiters.com` and `careers.unitedhealthgroup.com`.
+2. Allow all websites, or add the ones listed under `hosts` in `config/employers.json`.
 3. Start a new chat, attach this project's zip file and ask: "Run a live scan with PharmD Scout and show me every job that fits."
 
 For whoever runs it: `npm ci`, then `npm run scan` in the background. If it is cut off, run it again and it continues. `npm run cli -- jobs --days 30` lists the matches at any point, and `npm run preview` builds a page with them.
@@ -104,7 +104,7 @@ Sources: https://render.com/pricing and https://platform.claude.com/docs/en/abou
 
 ## How it decides
 
-1. Every listed job from the last 30 days is opened, whatever its title or location label. Only jobs clearly outside the U.S. are skipped by label. Eight employers are read side by side, but each hiring system gets one request at a time with a pause.
+1. Every listed job from the last 30 days is opened, whatever its title or location label. Only jobs clearly outside the U.S. are skipped by label. Several employers are read side by side, but each site gets one request at a time with a pause. Sites run by the same company share one queue. A site that refuses five times in a row, or asks for proof of being human, is left alone until the next scan.
 2. Rules read the qualifications and separate role, license and degree. A PharmD is Required, Accepted, Preferred or not named. A generic "advanced degree" does not count.
 3. Remote work needs the employer's own words. Hybrid schedules, set office days and sales territories are left out. Travel, working hours, required states, living near an office and occasional on-site visits are shown as warnings.
 4. A small language model that runs inside the app looks for unusual wording that means the same thing. It can only send a job to review, never publish it.
@@ -117,7 +117,7 @@ Posting dates come from the employer and never move later, even if the employer 
 
 Open Source status, then Edit the employer list. Or edit `config/employers.json`. Each entry is one parent company with one or more career sites. Each site has the careers page, the hosts the app may contact and how to read it. Add `brand` when a site belongs to one part of the company, such as CenterWell at Humana. Job boards are refused.
 
-Ready to use: Workday, Greenhouse, Lever, Ashby, SmartRecruiters, Oracle, iCIMS, and career sites that publish a sitemap. Workday (106 sites), Greenhouse (22), Ashby (3), SmartRecruiters (1) and UnitedHealth Group's site are in use. Only Workday and UnitedHealth Group's site have been compared with full real postings so far. Every site on the list was checked on December 27, 2026: Workday sites by their robots.txt, the others by opening the public job feed. Check an employer's robots.txt and site terms before adding another. The app obeys robots.txt, waits between requests and stops if a site refuses.
+Ready to use: Workday, Greenhouse, Lever, Ashby, SmartRecruiters, Oracle, iCIMS, and career sites that publish a list of their job pages for search engines. In use: Workday (75 sites), employers' own careers sites (61), Greenhouse (22), Ashby (3) and SmartRecruiters (1). Every site on the list was checked on December 27, 2026: Workday sites by their robots.txt, the others by reading real jobs from GitHub's computers. For a careers site, `options` says where its list is, what a job address looks like and, if needed, which facts only the visible page shows. Check an employer's robots.txt and site terms before adding another. The app obeys robots.txt, waits between requests and stops if a site refuses.
 
 ## API
 
@@ -141,5 +141,6 @@ One SQLite file. The full schema, with comments, is `db/schema.sql`.
 - Employers give a date, not a time, so "24 hours" means today or yesterday.
 - A scan opens at most 4,000 descriptions per employer. The rest wait for the next scan and the employer is marked partly scanned.
 - If an employer changes its site, that source fails and says so on the status page.
-- Some employers could not be added. Thermo Fisher and Genmab close their job lists to scanners. Takeda, Walmart and Navitus use addresses that could not be confirmed.
+- Some employers cannot be read. On GitHub, Centene, Johnson & Johnson, Novartis and Pfizer refuse on their own sites too. Bristol Myers Squibb, Bayer, Teva and Genmab close their job lists to scanners. Walmart's job pages leave out the facts the app needs.
+- Labcorp and Novo Nordisk do not give a posting date, so their jobs show only under "First seen".
 - No list of employers is complete. A remote job at a company that is not on the list will not show up.

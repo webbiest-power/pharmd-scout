@@ -450,7 +450,17 @@ describe('a scan that was cut off', () => {
     run(db, "UPDATE scans SET status = 'running', finished_at = NULL");
     setMeta(db, 'scan_sign_of_life', '2026-12-27T15:04:00Z');
     setMeta(db, 'scan_owner', JSON.stringify({ scan: 1, host: 'another-machine', pid: 1 }));
-    assert.equal(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), null, 'a scan on another machine gets the benefit of the doubt');
+    const before = process.env.GITHUB_ACTIONS;
+    try {
+      // On GitHub the machine of a stopped run is gone for good.
+      process.env.GITHUB_ACTIONS = 'true';
+      assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), { kind: 'scan' });
+      delete process.env.GITHUB_ACTIONS;
+      assert.equal(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), null, 'a scan on another machine gets the benefit of the doubt');
+    } finally {
+      if (before === undefined) delete process.env.GITHUB_ACTIONS;
+      else process.env.GITHUB_ACTIONS = before;
+    }
     setMeta(db, 'scan_owner', JSON.stringify({ scan: 1, host: hostname(), pid: 999_999_999 }));
     assert.deepEqual(whatIsDue(db, new Date('2026-12-27T15:05:00Z'), 0), { kind: 'scan' });
 

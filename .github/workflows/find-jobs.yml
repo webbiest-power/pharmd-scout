@@ -5,10 +5,10 @@ name: Find jobs
 on:
   # The "Run workflow" button on the Actions page.
   workflow_dispatch:
-  # The first upload, and later changes to the employer list.
+  # The first upload, and later changes to the employer list, the search or the page.
   push:
     branches: [main]
-    paths: ['config/**', '.github/workflows/find-jobs.yml']
+    paths: ['config/**', 'src/**', 'web/**', '.github/workflows/find-jobs.yml']
   # Times are in UTC. An odd minute avoids the rush at the start of each hour.
   schedule:
     - cron: '23 4,10,16,22 * * *'
