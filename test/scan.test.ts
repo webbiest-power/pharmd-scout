@@ -438,7 +438,7 @@ describe('a list that is cut short', () => {
 
 describe('careers sites built on Phenom', () => {
   const host = 'careers.example.org';
-  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string }
+  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string; onPage?: string[] }
   /** Behaves like the real ones: jobs that share a posting day trade places between pages, and nothing past the limit is shown. */
   class FakePhenom {
     jobs: Entry[];
@@ -477,7 +477,7 @@ describe('careers sites built on Phenom', () => {
       const job = this.jobs.find((entry) => entry.id === id || sequence(entry) === id);
       if (!job) return new Response('', { status: 404 });
       this.opened.push(job.id);
-      const posting = { '@type': 'JobPosting', title: job.title, datePosted: '2026-12-26', identifier: { value: job.id }, description: job.description ?? '<p>Runs a store.</p>', jobLocation: places(job).map((place) => ({ address: { addressLocality: place.split(', ')[0], addressRegion: place.split(', ')[1], addressCountry: 'US' } })) };
+      const posting = { '@type': 'JobPosting', title: job.title, datePosted: '2026-12-26', identifier: { value: job.id }, description: job.description ?? '<p>Runs a store.</p>', jobLocation: (job.onPage ?? places(job)).map((place) => ({ address: { addressLocality: place.split(', ')[0], addressRegion: place.split(', ')[1], addressCountry: 'US' } })) };
       const record = { jobDetail: { data: { job: { title: job.title, postedDate: `${job.posted}T00:00:00.000+0000`, remote: job.label, reqId: job.id } } } };
       return new Response(`<h1>${job.title}</h1><script type="application/ld+json">${JSON.stringify(posting)}</script><script>phApp.ddo = ${JSON.stringify(record)};</script><a>Apply Now</a>`);
     };
@@ -560,6 +560,31 @@ describe('careers sites built on Phenom', () => {
     // The two matches are opened to check their links, the new one also to read it. The stores are not opened.
     assert.deepEqual([...new Set(site.opened)].sort(), ['R901', 'R902']);
     assert.equal(feedAt(db, '2026-12-27T16:00:00Z').length, 2);
+  });
+  test('a remote label that the saved page did not have is reason enough to open the page again', async () => {
+    const site = new FakePhenom([pharmacy(1, { places: ['Columbus, Ohio, United States'], label: undefined, description: '<p>PharmD preferred.</p>' })]);
+    const db = testDb(registryFor());
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient: site.client });
+    assert.equal(feedAt(db).length, 0);
+    // As if the page had been read by an older version from a list without titles.
+    run(db, "UPDATE listings SET title = '', signature = 'old'");
+    site.jobs[0]!.places = ['Remote United States of America'];
+    site.jobs[0]!.onPage = ['United States Minor Outlying Islands'];
+    site.opened.length = 0;
+    await runScan(db, null as any, '2026-12-27T16:00:00Z', { makeClient: site.client });
+    assert.ok(site.opened.length > 0);
+    assert.deepEqual(feedAt(db, '2026-12-27T16:00:00Z').map((item) => item.locations[0]), ['Remote United States of America']);
+  });
+  test('pages are opened again when the registry says to read other facts from them', async () => {
+    const site = new FakePhenom([store(1), store(2)]);
+    const db = testDb(registryFor());
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient: site.client });
+    site.opened.length = 0;
+    await runScan(db, null as any, '2026-12-27T21:00:00Z', { makeClient: site.client });
+    assert.equal(site.opened.length, 0);
+    syncRegistry(db, registryFor({ onPage: { workType: 'Remote: (Yes|No)' } }));
+    await runScan(db, null as any, '2026-12-28T03:00:00Z', { makeClient: site.client });
+    assert.deepEqual(site.opened.sort(), ['R101', 'R102']);
   });
   test('the shortest list goes first where many employers share one lane', async () => {
     const sizes: Record<string, number> = { big: 30, small: 3, middle: 12 };

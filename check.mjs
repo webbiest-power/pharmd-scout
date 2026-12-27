@@ -1,28 +1,23 @@
-// Every job these employers' own search finds for "PharmD", judged by the app's rules, for reading by eye.
+// What the searches have saved so far: which jobs were left out, and why. Judged again by the newest rules.
+import { openDb, all, one } from './src/db.ts';
 import { classify } from './src/classify/index.ts';
-import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, htmlToBlocks } from './src/html.ts';
-import { readJobPage } from './src/connectors/sitemap.ts';
-import { loadRegistry, sourcesOf } from './src/registry.ts';
-const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns(); const all = sourcesOf(loadRegistry());
-const orgs = { 'amgen-careers': ['/en', 87], 'sanofi-careers': ['/en', 2649], 'astrazeneca-careers': ['', 7684], 'mckesson-careers': ['/en', 733], 'baxter-careers': ['/en', 152], 'parexel-careers': ['/en', 877] };
-await Promise.all(Object.entries(orgs).map(async ([id, [before, org]]) => {
-  const source = all.find((s) => s.id === id); const origin = `https://${source.hosts[0]}`; const out = []; const count = {};
-  const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 3, timeoutMs: 60000, minDelayMs: 1100, turns });
-  const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 };
-  try {
-    const links = new Set(); let last = 1;
-    for (let p = 1; p <= last && p <= 16; p += 1) { const list = await http.request(`${origin}${before}/search-jobs/PharmD/${org}/1?p=${p}`, { maxBytes: 40_000_000 }); last = Number(/data-total-pages="(\d+)"/.exec(list.text)?.[1] ?? 1); for (const m of list.text.matchAll(/href="([^"]*\/job\/[^"]+)"/g)) links.add(new URL(m[1], origin).href); }
-    for (const url of links) {
-      const page = await http.request(url).catch(() => null); if (!page) continue; let raw; try { raw = readJobPage(context, page.text, url, null); } catch { count.unread = (count.unread ?? 0) + 1; continue; }
-      if (raw.posted.on && raw.posted.on < '2026-11-27') { count.old = (count.old ?? 0) + 1; continue; }
-      const description = blocksToText(htmlToBlocks(raw.descriptionHtml));
-      const r = await classify({ employer: id, title: raw.title, description, locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel }, { semantic: null, ai: null });
-      count[r.decision] = (count[r.decision] ?? 0) + 1;
-      const abroad = raw.countries.length > 0 && !raw.countries.some((c) => /united states|^us$/i.test(c)); if (abroad) { count.abroad = (count.abroad ?? 0) + 1; continue; }
-      const line = description.split('\n').find((l) => /pharm\.?\s?-?d\b|doctor of pharmacy|rph\b|pharmacist/i.test(l)) ?? '';
-      out.push(`  ${r.decision.toUpperCase()} | ${raw.posted.on} | ${raw.title.slice(0, 80)} | TYPE ${raw.workTypeLabel} | ${raw.locations.slice(0, 2).join('; ').slice(0, 70)} | degree ${r.degree?.status} | ${r.remote?.status}: ${(r.remote?.reason ?? "").slice(0, 80)} | ${(r.reasons ?? []).join('; ').slice(0, 100)} | ${line.slice(0, 170)} | ${url.split('/job/')[1]}`);
-    }
-  } catch (e) { out.push(`  ${e.message}`); }
-  console.log(`${id} ${JSON.stringify(count)}\n${out.join('\n')}`);
-}));
+const db = openDb(); const parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
+const scan = one(db, 'SELECT * FROM scans ORDER BY id DESC LIMIT 1'); console.log(`SCAN ${JSON.stringify(scan)}`);
+const HOME = /\b(?:remote|home|virtual|telework|telecommut\w*|nationwide)\b/i; const PHARM = /pharm\.?\s?-?d\b|doctor(?:ate)? (?:of|in) pharmacy|\brph\b|\br\.ph|pharmacist|degree in pharmacy|pharmacy degree/i;
+const rows = all(db, "SELECT p.*, e.name AS employer, c.decision, c.version, c.result FROM postings p JOIN employers e ON e.id = p.employer_id LEFT JOIN classifications c ON c.posting_id = p.id WHERE (p.posted_on IS NULL OR p.posted_on >= '2026-11-27')");
+console.log(`POSTINGS ${rows.length} from the last 30 days, ${rows.filter((r) => PHARM.test(r.description)).length} mention a pharmacist or PharmD`);
+const tally = {}; const lines = { A: [], B: [], R: [], P: [] };
+for (const r of rows) {
+  if (!PHARM.test(`${r.title} ${r.description}`)) continue;
+  const input = { employer: r.employer, title: r.title, description: r.description, locations: parse(r.locations) ?? [], countries: parse(r.countries) ?? [], workTypeLabel: r.work_type_label, employmentLabel: r.employment_label };
+  const c = await classify(input, { semantic: null, ai: null }); const key = `${r.version} ${r.decision} -> ${c.decision}`; tally[key] = (tally[key] ?? 0) + 1;
+  const label = `${r.title} ${r.locations} ${r.work_type_label ?? ''}`; const line = r.description.split('\n').find((l) => PHARM.test(l)) ?? '';
+  const said = `${r.posted_on} | ${r.employer} | ${r.title.slice(0, 90)} | ${r.work_type_label ?? '-'} | ${input.locations.slice(0, 2).join('; ').slice(0, 60)} | ${c.degree?.status} | ${(c.reasons ?? []).join('; ').slice(0, 110)} | ${line.trim().slice(0, 200)} | ${r.url}`;
+  if (c.decision === 'publish') lines.P.push(`${r.closed_at ? 'CLOSED ' : ''}${r.link_state} ${said}`);
+  else if (c.decision === 'review') lines.R.push(said);
+  else if (c.remote?.status !== 'not remote') lines.A.push(said);
+  else if ((c.views ?? []).length > 0 ? HOME.test(label) : HOME.test(label) && /pharmacist|pharm\.?\s?d/i.test(r.title)) lines.B.push(said);
+}
+console.log(`JUDGED ${JSON.stringify(tally)}`);
+for (const [name, list] of Object.entries(lines)) { console.log(`LIST ${name} ${list.length}`); for (const l of list.sort().reverse().slice(0, 260)) console.log(`${name} ${l}`); }
+for (const s of all(db, "SELECT s.id, s.last_status, s.last_error, (SELECT COUNT(*) FROM postings p WHERE p.source_id = s.id) AS saved, r.listed, r.reported_total, r.details_fetched, r.details_failed, r.requests, r.coverage_note, r.error FROM sources s LEFT JOIN source_scans r ON r.id = (SELECT MAX(id) FROM source_scans WHERE source_id = s.id) WHERE s.enabled = 1 AND s.connector <> 'workday' ORDER BY s.id")) console.log(`SOURCE ${JSON.stringify(s)}`);

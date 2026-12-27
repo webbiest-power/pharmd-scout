@@ -113,6 +113,16 @@ describe('remote work', () => {
   test('field and territory roles are left out even when labeled remote', async () => {
     assert.equal((await read(`${pharmd}Covers an assigned territory in the Midwest.`, { title: 'Medical Science Liaison', locations: ['Remote - Ohio'] })).decision, 'exclude');
   });
+  test('the work type field settles field, office and commuter jobs, and a company-wide perk says nothing', async () => {
+    const perk = 'Flexible work models, including remote and hybrid work arrangements, where possible.';
+    const type = async (workTypeLabel: string | null, locations: string[]) => (await read(`${pharmd}${perk}`, { workTypeLabel, locations })).decision;
+    assert.equal(await type('Remote', ['United States - Remote']), 'publish');
+    assert.equal(await type('Field Worker', ['US - California - Los Angeles']), 'exclude');
+    assert.equal(await type('Field Based', ['Remote - Ohio']), 'exclude');
+    assert.equal(await type('Flex Commuter / Hybrid', ['US - California - Thousand Oaks']), 'exclude');
+    assert.equal(await type('On Site', ['US - California - Thousand Oaks']), 'exclude');
+    assert.equal(await type(null, ['US - California - Thousand Oaks']), 'exclude');
+  });
   test('"hybrid" as a technical word does not hide a remote job', async () => {
     assert.equal((await read(`${pharmd}Shadow adjudication, hybrid shadow and migration validation`)).decision, 'publish');
   });
