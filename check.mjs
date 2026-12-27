@@ -15,20 +15,20 @@ const out = new Map();
 await Promise.all(sources.map(async (source) => {
   const lines = []; const context = contextOf(source);
   try {
-    const { jobs } = await sitemap.list(context); const first = await sitemap.search(context, []);
+    const { jobs } = await sitemap.list(context); if (/magellan|iqvia|elevance/.test(source.id)) lines.push(jobs.slice(0, 5).map((j) => j.url).join(' ')); const first = await sitemap.search(context, []);
     const recent = jobs.filter((j) => (j.posted.atLeastDaysOld ?? 0) < 30);
     lines.push(`== ${source.id}: ${jobs.length} jobs, ${recent.length} recent, first look ${first.length}`);
     if (source.id === 'uhg-careers' || source.id === 'hcsc-careers') for (const j of jobs.filter((x) => /pharmacist|pharmacy|clinical|medical/i.test(x.url)).slice(0, 0)) lines.push(j.url);
     const picks = wanted[source.id] ? wanted[source.id].map((id) => jobs.find((j) => j.url.includes(id))).filter(Boolean) : [first.find((j) => !/es-mx/.test(j.url)) ?? recent[0]].filter(Boolean);
     for (const job of picks) {
-      const { status, body } = await context.http.get(job.url, { accept: 'text/html' });
+      const { status, text: body } = await context.http.request(job.url);
       const posting = findJobPosting(body); const data = embedded(body)?.jobDetail?.data?.job;
       lines.push(`-- ${job.url} (${status}, ${body.length} chars)`);
       lines.push(`   LD ${short(posting)}`.slice(0, 1500));
       if (data) lines.push(`   DATA ${short(data)}`.slice(0, 2600));
       else { const text = pageText(body).split('\n').map((l) => l.trim()).filter(Boolean); const at = text.findIndex((l) => posting?.title && l === posting.title); lines.push(`   TEXT ${text.slice(Math.max(at, 0), Math.max(at, 0) + 45).join(' / ')}`.slice(0, 1100)); }
       const raw = await sitemap.detail(context, job);
-      const link = await checkLink(context.http, { url: raw.canonicalUrl, requisitionId: raw.requisitionId, title: raw.title, closesOn: raw.closesOn, applyPattern: source.options.applyPattern }, '2026-12-27').catch((e) => ({ status: 'threw', reason: e.message }));
+      const link = await checkLink(context, sitemap, { url: job.url, requisitionId: raw.requisitionId, title: raw.title, closesOn: raw.closesOn }).catch((e) => ({ status: 'threw', reason: e.message }));
       lines.push(`   READ id ${raw.requisitionId} | ${raw.title} | ${raw.locations.slice(0, 3).join(' ; ')} | ${raw.countries.join()} | ${raw.workTypeLabel} | ${raw.employmentLabel} | posted ${raw.posted.on} closes ${raw.closesOn} | text ${raw.descriptionHtml.length} | LINK ${JSON.stringify(link).slice(0, 220)}`);
     }
   } catch (e) { lines.push(`== ${source.id} FAILED ${e.message}`); }
