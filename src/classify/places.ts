@@ -61,6 +61,24 @@ const AMERICAN = /\b(?:united states(?: of america)?|u\.?s\.?a?\.?)(?![a-z])/i;
 
 export const namesTheCountry = (text: string): boolean => AMERICAN.test(text);
 
+const REGIONS = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const COUNTRIES = new Set(LETTERS.flatMap((a) => LETTERS.map((b) => REGIONS.of(a + b)?.toLowerCase())).filter(Boolean));
+const AMERICAN_AREAS = new Set(['united states', 'puerto rico', 'guam', 'american samoa', 'northern mariana islands', 'u.s. virgin islands', 'u.s. outlying islands']);
+
+/** In a country field "DE" is Germany and "CA" is Canada, although they are also Delaware and California. */
+export function countryName(value: string): string {
+  const code = value.trim().toUpperCase();
+  if (code === 'UK') return 'United Kingdom';
+  return /^[A-Z]{2}$/.test(code) ? REGIONS.of(code) ?? value.trim() : value.trim();
+}
+
+/** True for the name or code of a country other than the U.S. */
+const isForeignCountry = (value: string): boolean => {
+  const name = countryName(value).toLowerCase();
+  return (COUNTRIES.has(name) && !AMERICAN_AREAS.has(name)) || /\bchin(?:a|ese)\b/i.test(name);
+};
+
 export type PlaceKind = 'us' | 'foreign' | 'unclear';
 
 /** Says whether a location label is in the U.S. Labels such as "Home", "3 Locations" or "Remote" stay unclear and get read in full. */
@@ -71,5 +89,8 @@ export function placeKind(label: string): PlaceKind {
   if (FOREIGN.test(label)) return 'foreign';
   return 'unclear';
 }
+
+/** What a country field says. */
+export const countryKind = (value: string): PlaceKind => (isForeignCountry(value) ? 'foreign' : placeKind(countryName(value)));
 
 export const isAmericanCountry = (name: string): boolean => /^(?:united states(?: of america)?|u\.?s\.?a?\.?|us)$/i.test(name.trim());

@@ -12,7 +12,7 @@ import { ashby, greenhouse, lever, oracle, smartrecruiters } from '../src/connec
 import { readJobPage, sitemap } from '../src/connectors/sitemap.ts';
 import type { ConnectorContext } from '../src/connectors/types.ts';
 import { flattenFacets, pickSplit, requisitionFromPath } from '../src/connectors/workday.ts';
-import { HttpError, PoliteClient } from '../src/http.ts';
+import { hostTurns, HttpError, PoliteClient } from '../src/http.ts';
 import { canonicalUrl, dedupeKey } from '../src/identity.ts';
 import { checkRegistry, isEmployerHost, loadRegistry, syncRegistry } from '../src/registry.ts';
 import { parseRobots } from '../src/robots.ts';
@@ -61,6 +61,24 @@ describe('web client', () => {
     const refused = make(async (url: URL) => { if (url.pathname !== '/robots.txt') calls += 1; return new Response('', { status: url.pathname === '/robots.txt' ? 200 : 403 }); });
     assert.equal((await refused.request('https://a.example.org/x')).status, 403);
     assert.equal(calls, 1);
+  });
+  test('a request to prove you are human is a no: it is not retried, and after three the shared system is left alone', async () => {
+    const asked: string[] = [];
+    const turns = hostTurns();
+    const ask = (host: string) =>
+      make(async (url: URL) => { asked.push(url.host); return new Response('<title>One moment</title>', { status: 429, headers: { 'cf-mitigated': 'challenge' } }); }, { allowedHosts: [host], turns })
+        .request(`https://${host}/jobs`).catch((error: HttpError) => error);
+    for (const name of ['a', 'b', 'c', 'd']) {
+      const error = await ask(`${name}.jobsystem.example`) as HttpError;
+      assert.equal(error.kind, 'blocked');
+      assert.match(error.message, name === 'd' ? /was not tried/ : /prove they are human/);
+    }
+    assert.deepEqual(asked, ['a.jobsystem.example', 'b.jobsystem.example', 'c.jobsystem.example']);
+    await ask('a.jobsystem.example');
+    assert.equal(asked.length, 3);
+    // Another system is still asked.
+    await ask('careers.elsewhere.example');
+    assert.equal(asked.length, 4);
   });
 });
 
@@ -176,8 +194,65 @@ describe('other hiring systems', () => {
     const listed = await sitemap.list(c);
     assert.deepEqual(listed.jobs.map((job) => job.requisitionId), ['105025303568']);
     const detail = readJobPage(c, page, url, '105025303568');
-    assert.deepEqual([detail.requisitionId, detail.posted.on, detail.workTypeLabel, detail.locations], ['2410080', '2026-12-04', 'Remote (TELECOMMUTE)', ['Eden Prairie, Minnesota, US']]);
+    assert.deepEqual([detail.requisitionId, detail.posted.on, detail.workTypeLabel, detail.locations], ['2410080', '2026-12-04', 'Remote (TELECOMMUTE)', ['Eden Prairie, Minnesota, United States']]);
     assert.equal(detail.descriptionHtml, '<p>PharmD required</p>');
+  });
+
+  const phenom = (job: object, data: object = {}) => {
+    const posting = { '@type': 'JobPosting', title: 'Medical Writer', datePosted: '2026-12-10', identifier: { value: 'R-1' }, description: '<p>PharmD preferred.</p>', jobLocation: [{ address: { addressLocality: 'Indianapolis', addressRegion: 'Indiana', addressCountry: 'United States of America' } }], ...data };
+    const record = { jobDetail: { status: 200, data: { job: { title: 'Medical Writer', cityState: 'Indianapolis, Indiana', locationName: 'US: USA Remote', postedDate: '2026-11-30T00:00:00.000+0000', isRemote: true, applyUrl: 'https://jobs.example/apply', postingStatus: 'OPEN', note: 'a "}" in the text', ...job } } } };
+    return `<h2>We're sorry… the job you are trying to apply for has been filled.</h2><script type="application/ld+json">${JSON.stringify(posting)}</script><script>phApp.ddo = ${JSON.stringify(record)}; phApp.other = {};</script>`;
+  };
+  test('the hiring system’s own record in the page gives the real date, place and work type', () => {
+    const read = (job: object = {}, data: object = {}) => readJobPage(context({}, {}), phenom(job, data), 'https://careers.example.org/us/en/job/R-1/Medical-Writer', 'R-1');
+    const detail = read();
+    assert.deepEqual([detail.posted.on, detail.locations, detail.workTypeLabel, detail.open], ['2026-11-30', ['US: USA Remote'], 'Remote: yes', null]);
+    // The earlier of the two dates counts, whichever it is.
+    assert.equal(read({ postedDate: '2026-12-20T00:00:00.000+0000' }).posted.on, '2026-12-10');
+    assert.equal(read({ isRemote: false, locationType: 'Not Remote' }).workTypeLabel, null);
+    assert.equal(read({ isRemote: false, workplace: 'Hybrid' }).workTypeLabel, 'Hybrid');
+    assert.equal(read({ postingStatus: 'CLOSED' }).open, false);
+    // An office stays an office, and a second remote place keeps the employer's meaning.
+    const two = [{ address: { addressLocality: 'Indianapolis', addressRegion: 'Indiana', addressCountry: 'US' } }, { address: { addressLocality: 'Remote', addressRegion: 'Indiana', addressCountry: 'US' } }];
+    const remaining = JSON.stringify([{ cityState: 'Remote, Indiana', locationId: 'REC_JOB_POST_LOC_US_Remote' }]);
+    assert.deepEqual(read({ locationName: 'US, Indianapolis IN', remainingLocs: remaining }, { jobLocation: two }).locations, ['Indianapolis, Indiana, United States', 'US Remote']);
+  });
+  test('the hidden "has been filled" panel on such pages closes nothing, but the record and visible notices do', () => {
+    const identity = { requisitionId: 'R-1', title: 'Medical Writer', url: 'https://careers.example.org/us/en/job/R-1/Medical-Writer', listingKey: 'R-1' };
+    const judge = (text: string) => judgePage(identity, { status: 200, finalUrl: identity.url, text }).state;
+    assert.equal(judge(phenom({})), 'open');
+    assert.equal(judge(phenom({ postingStatus: 'Closed' })), 'closed');
+    assert.equal(judge('<h2>We’re sorry… the job you are trying to apply for has been filled.</h2>'), 'closed');
+  });
+  test('the likeliest pages are read first, and pages last changed long ago are known to be old', async () => {
+    const page = (path: string, changed: string) => `<url><loc>https://careers.example.org${path}</loc><lastmod>${changed}</lastmod></url>`;
+    const files = { 'sitemap.xml': `<urlset>${[page('/job/1/Store-Cashier', '2026-12-26'), page('/job/2/Pharmacy-Technician', '2026-12-26'), page('/job/3/Formulary-Analyst', '2026-12-20'), page('/job/4/Clinical-Pharmacist-Remote', '2026-12-10'), page('/job/5/Drug-Safety-Lead', '2026-10-01')].join('')}</urlset>` };
+    const options = { sitemaps: ['https://careers.example.org/sitemap.xml'], jobUrlPattern: '/job/\\d+/', idPattern: '/job/(\\d+)/', dated: true };
+    const c = context(options, files);
+    assert.deepEqual((await sitemap.search!(c, [])).map((job) => job.requisitionId), ['4', '3']);
+    const { jobs } = await sitemap.list(c);
+    assert.deepEqual(jobs.map((job) => job.requisitionId), ['1', '2', '3', '4', '5']);
+    assert.ok(jobs.at(-1)!.posted.atLeastDaysOld! >= 80);
+    // Without a real change date nothing is assumed about age.
+    const undated = await sitemap.list(context({ ...options, dated: false }, files));
+    assert.ok(undated.jobs.every((job) => job.posted.atLeastDaysOld === undefined && job.locationText === ''));
+  });
+  test('facts the page prints but its data leaves out', () => {
+    const data = { '@type': 'JobPosting', title: 'Pharmacist', datePosted: '2026-12-15', identifier: 'A1B2', description: '<p>License required</p>', employmentType: 'Standard' };
+    const html = `<h1>Pharmacist</h1><p>Primary Location Atlanta, Georgia Worker Location: Remote Schedule Full-time Scheduled Weekly Hours: 40 Salary $66900 - $86460 / year</p><p>Job Reference: JR216060</p><script type="application/ld+json">${JSON.stringify(data)}</script>`;
+    const c = context({ placePattern: '/job/([^/]+)/', onPage: { requisition: 'Job Reference:\\s*(JR\\d+)', workType: 'Worker Location:\\s*(\\w+)', employment: '\\bSchedule\\s+(.{3,30}?)\\s+Scheduled Weekly Hours', facts: ['Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+'] } }, {});
+    const detail = readJobPage(c, html, 'https://careers.example.org/job/united-states/pharmacist/1/2', '2');
+    assert.deepEqual([detail.requisitionId, detail.workTypeLabel, detail.employmentLabel, detail.locations], ['JR216060', 'Remote', 'Full-time', ['United States']]);
+    assert.match(detail.descriptionHtml, /<p>Salary \$66900 - \$86460 \/ year<\/p>$/);
+    // "Remote: No" says nothing about what the job is instead.
+    assert.equal(readJobPage(c, html.replace('Worker Location: Remote', 'Worker Location: No'), 'https://careers.example.org/job/x/y/1/2', '2').workTypeLabel, null);
+  });
+  test('a page without job data is read from its visible lines, up to the second Apply button', () => {
+    const visible = { requisition: '^Job Number:\\s*(\\d+)', posted: '^Date Posted:\\s*([\\d/]+)', location: '^Location:\\s*(.+)', country: '^Country:\\s*(.+)', employment: '^Type:\\s*(.+)', start: '^Type:', end: '^Apply$' };
+    const lines = ['Apply', 'Job Number: 20192900', 'Country: United States', 'Date Posted: 12/17/2026', 'Type: Part time', 'Work Schedule: PRN', 'Active pharmacy license(s) in state of residence.', 'Apply', 'Pharmacy Technician, Dublin'];
+    const detail = readJobPage(context({ visible }, {}), `<h1>PRN Pharmacist, Remote</h1>${lines.map((line) => `<p>${line}</p>`).join('')}`, 'https://careers.example.org/job/1', null);
+    assert.deepEqual([detail.requisitionId, detail.title, detail.posted.on, detail.locations, detail.countries, detail.employmentLabel], ['20192900', 'PRN Pharmacist, Remote', '2026-12-17', ['United States'], ['United States'], 'Part time']);
+    assert.equal(detail.descriptionHtml, '<p>Work Schedule: PRN</p><p>Active pharmacy license(s) in state of residence.</p>');
   });
 });
 

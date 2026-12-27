@@ -1,5 +1,5 @@
 import { clip, type Clip } from './excerpt.ts';
-import { isAmericanCountry, namesTheCountry, placeKind, stateOfOffice, statesIn, statesInLabel } from './places.ts';
+import { countryKind, isAmericanCountry, namesTheCountry, placeKind, stateOfOffice, statesIn, statesInLabel } from './places.ts';
 import type { Segment } from './text.ts';
 
 export type RemoteStatus = 'remote' | 'not remote' | 'unsure';
@@ -280,9 +280,9 @@ export type Country = 'us' | 'foreign' | 'unclear';
 /** A job must be tied to the U.S. by the employer's country field, a location label, or its own words. */
 export function readCountry(countries: string[], locations: string[], segments: Segment[]): Country {
   if (countries.some(isAmericanCountry)) return 'us';
+  if (countries.length > 0 && countries.every((name) => countryKind(name) === 'foreign')) return 'foreign';
   const kinds = locations.map(placeKind);
   if (kinds.includes('us')) return 'us';
-  if (countries.length > 0 && countries.every((name) => placeKind(name) === 'foreign')) return 'foreign';
   if (kinds.includes('foreign') && !kinds.includes('unclear')) return 'foreign';
   const says = segments.some((segment) => /\b(?:authorized|eligible|authorization)\s+to\s+work\s+in\s+the\s+(?:u\.?s|united\s+states)|\b(?:anywhere|remote)\s+(?:in|within)\s+the\s+(?:u\.?s|united\s+states)/i.test(segment.text));
   return says ? 'us' : 'unclear';
@@ -300,4 +300,4 @@ export function clipRemote(text: string): Clip {
 /** The part of a sentence about living near an office. */
 export const clipOffice = (text: string): Clip => clip(text, /\b(?:in[- ]office|on-?site|in[- ]person|offices?|hybrid)\b/i, OFFICE_DAYS, NEAR_PLACE);
 
-export const clipResidency = (text: string): Clip => (COMMUTE_ONLY.test(text) ? clip(text, /\bnot\s+(?:\w+\s+)?within\b.*?\bconsidered\b/i, /\bcommut\w+\s+(?:distance|range)\b/i) : clip(text, RESIDE, EXCLUDES, NATIONWIDE));
+export const clipResidency = (text: string): Clip => (COMMUTE_ONLY.test(text) ? clip(text, /\bnot\s+(?:\w+\s+)?within\b.*?\bconsidered\b/i, /\bcommut\w+\s+(?:distance|range)\b/i) : clip(text, RESIDE, EXCLUDES, NATIONWIDE, /\b(?:is|are)\s+(?:\w+\s+)?preferred\b|\bpreference\b/i));

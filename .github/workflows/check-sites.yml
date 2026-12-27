@@ -14,4 +14,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npm run -s scan -- --minutes 7 || true
+        env:
+          CONTACT: https://github.com/${{ github.repository }}
       - run: node --disable-warning=ExperimentalWarning check.mjs

@@ -822,19 +822,30 @@
       "enabled": true,
       "sources": [
         {
-          "id": "cardinal-workday",
-          "connector": "workday",
-          "careersUrl": "https://cardinalhealth.wd1.myworkdayjobs.com/EXT",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "cardinal-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.cardinalhealth.com/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "cardinalhealth.wd1.myworkdayjobs.com"
+            "jobs.cardinalhealth.com"
           ],
           "options": {
-            "host": "cardinalhealth.wd1.myworkdayjobs.com",
-            "tenant": "cardinalhealth",
-            "site": "EXT"
+            "sitemaps": [
+              "https://jobs.cardinalhealth.com/jobs-site.xml"
+            ],
+            "jobUrlPattern": "/search/jobdetails/[^/]+/[0-9a-f-]{36}",
+            "idPattern": "/([0-9a-f-]{36})",
+            "visible": {
+              "requisition": "^Job Number:\\s*(\\d+)",
+              "posted": "^Date Posted:\\s*([\\d/]+)",
+              "location": "^Location:\\s*(.+)",
+              "country": "^Country:\\s*(.+)",
+              "employment": "^Type:\\s*(.+)",
+              "start": "^Type:",
+              "end": "^Apply$"
+            }
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         },
         {
           "id": "cardinal-navista",
@@ -3029,7 +3040,11 @@
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
             "onPage": {
-              "workType": "Worker Location:\\s*(\\w+)"
+              "workType": "Worker Location:\\s*(\\w+)",
+              "employment": "\\bSchedule\\s+(.{3,30}?)\\s+Scheduled Weekly Hours",
+              "facts": [
+                "Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+"
+              ]
             }
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
@@ -3180,19 +3195,43 @@
       "enabled": true,
       "sources": [
         {
-          "id": "trinity-workday",
-          "connector": "workday",
-          "careersUrl": "https://trinityhealth.wd1.myworkdayjobs.com/Jobs",
-          "method": "Workday public job API used by the employer's own career site",
+          "id": "trinity-careers",
+          "connector": "sitemap",
+          "careersUrl": "https://jobs.trinity-health.org/",
+          "method": "The job list the careers site publishes for search engines, then each job page",
           "hosts": [
-            "trinityhealth.wd1.myworkdayjobs.com"
+            "jobs.trinity-health.org"
           ],
           "options": {
-            "host": "trinityhealth.wd1.myworkdayjobs.com",
-            "tenant": "trinityhealth",
-            "site": "Jobs"
+            "sitemaps": [
+              "https://jobs.trinity-health.org/samc/sitemap.xml",
+              "https://jobs.trinity-health.org/mercyatlanta/sitemap.xml",
+              "https://jobs.trinity-health.org/newengland/sitemap.xml",
+              "https://jobs.trinity-health.org/stmarys/sitemap.xml",
+              "https://jobs.trinity-health.org/holycrosshealth/sitemap.xml",
+              "https://jobs.trinity-health.org/holycrossfl/sitemap.xml",
+              "https://jobs.trinity-health.org/stjosephshealth/sitemap.xml",
+              "https://jobs.trinity-health.org/stfrancis/sitemap.xml",
+              "https://jobs.trinity-health.org/saintalphonsus/sitemap.xml",
+              "https://jobs.trinity-health.org/loyolamedicine/sitemap.xml",
+              "https://jobs.trinity-health.org/mountcarmel/sitemap.xml",
+              "https://jobs.trinity-health.org/midatlantic/sitemap.xml",
+              "https://jobs.trinity-health.org/pace/sitemap.xml",
+              "https://jobs.trinity-health.org/pittsburghmercy/sitemap.xml",
+              "https://jobs.trinity-health.org/athome/sitemap.xml",
+              "https://jobs.trinity-health.org/thsc/sitemap.xml",
+              "https://jobs.trinity-health.org/sjhs/sitemap.xml",
+              "https://jobs.trinity-health.org/firstchoice/sitemap.xml",
+              "https://jobs.trinity-health.org/stpetershealthpartners/sitemap_index.xml",
+              "https://jobs.trinity-health.org/mercyone/sitemap_index.xml",
+              "https://jobs.trinity-health.org/trinityhealthmichigan/sitemap_index.xml",
+              "https://jobs.trinity-health.org/sitemap_index.xml"
+            ],
+            "jobUrlPattern": "/job/[^/]+/[^/]+",
+            "idPattern": "/job/(?:TRHEUS)?(\\d+)",
+            "dated": true
           },
-          "notes": "Checked December 27, 2026: the site's own rules file names this careers site and allows reading it."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
         }
       ]
     },

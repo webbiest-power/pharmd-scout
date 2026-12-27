@@ -1,3 +1,4 @@
+import { countryName } from '../classify/places.ts';
 import type { Posted } from '../dates.ts';
 import { addDays, parseEmployerDate, UNDATED } from '../dates.ts';
 import { decodeEntities, findJobPosting, htmlToBlocks, pageHeading, pageText, scriptObject, tidy } from '../html.ts';
@@ -18,6 +19,8 @@ interface VisibleRules {
   requisition: string;
   posted: string;
   location?: string;
+  country?: string;
+  employment?: string;
   /** The job text starts after the first line that matches this… */
   start: string;
   /** …skips any lines right after it that match this, such as share buttons… */
@@ -35,7 +38,10 @@ interface VisibleRules {
 interface PrintedFacts {
   requisition?: string;
   workType?: string;
+  employment?: string;
   location?: string;
+  /** Whole lines that belong with the job text, such as "Salary $66900 - $86460 / year". */
+  facts?: string[];
 }
 
 /** What the hiring system itself recorded about a job. */
@@ -178,13 +184,14 @@ function readVisible(context: ConnectorContext, html: string, url: string): RawP
   const body = lines.slice(from + 1, until < 0 ? undefined : until);
   const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const location = find(rules.location);
+  const country = find(rules.country);
   return {
     requisitionId, title, url,
     descriptionHtml: [...facts.map((fact) => `<p>${escape(fact)}</p>`), ...body.map((line) => (line.kind === 'heading' ? `<h3>${escape(line.text)}</h3>` : line.kind === 'bullet' ? `<li>${escape(line.text)}</li>` : `<p>${escape(line.text)}</p>`))].join(''),
-    locations: location ? [location] : [],
-    countries: [],
+    locations: [location, location ? null : country].filter((label): label is string => Boolean(label)),
+    countries: country ? [country] : [],
     workTypeLabel: null,
-    employmentLabel: null,
+    employmentLabel: find(rules.employment),
     posted: parseEmployerDate(find(rules.posted), context.timeZone),
     closesOn: null,
     open: null,
@@ -246,13 +253,14 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
   const places = asList(data.jobLocation).map((place: any) => {
     const address = place?.address ?? {};
     if (typeof address === 'string') return { label: address, country: null };
-    const country = textOrNull(address.addressCountry?.name ?? address.addressCountry);
+    const named = textOrNull(address.addressCountry?.name ?? address.addressCountry);
+    const country = named && countryName(named);
     const label = tidy([address.addressLocality, address.addressRegion, country].map(textOrNull).filter(Boolean).join(', '));
     return { label: label || (textOrNull(place?.name) ?? ''), country };
   });
   const record = systemRecord(html);
   const labels = places.map((place) => record?.remotePlaces.find(({ town }) => place.label.startsWith(town))?.label ?? place.label);
-  const eligible = asList(data.applicantLocationRequirements).map((area: any) => textOrNull(area?.name)).filter((name): name is string => Boolean(name));
+  const eligible = asList(data.applicantLocationRequirements).map((area: any) => textOrNull(area?.name)).filter((name): name is string => Boolean(name)).map(countryName);
   const remote = asList(data.jobLocationType).some((type) => /telecommute/i.test(String(type)));
   const visible = context.source.options.visible as VisibleRules | undefined;
   const onPage = context.source.options.onPage as PrintedFacts | undefined;
@@ -268,7 +276,7 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     .map((key) => [key, textOrNull(data[key])] as const)
     .filter(([, value]) => value && !markup.includes(value))
     .map(([key, value]) => `<h3>${key === 'responsibilities' ? 'Responsibilities' : 'Qualifications'}</h3><p>${value}</p>`)
-    .join('') + (visible?.facts ?? []).map((pattern) => new RegExp(pattern, 'im').exec(words)?.[0]).filter((fact) => fact && !markup.includes(fact)).map((fact) => `<p>${fact!.replace(/</g, '&lt;')}</p>`).join('');
+    .join('') + [...(visible?.facts ?? []), ...(onPage?.facts ?? [])].map((pattern) => new RegExp(pattern, 'im').exec(words)?.[0]).filter((fact) => fact && !markup.includes(fact)).map((fact) => `<p>${fact!.replace(/</g, '&lt;')}</p>`).join('');
   return {
     requisitionId: printed(onPage?.requisition) ?? printed(visible?.requisition) ?? textOrNull(identifier) ?? knownId,
     title: tidy(decodeEntities(String(data.title ?? ''))),
@@ -278,7 +286,7 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     // Some sites print "Remote" where the country belongs.
     countries: [...new Set(places.map((place) => place.country).filter((name): name is string => Boolean(name) && !HOME.test(name!)))],
     workTypeLabel: record?.workType ?? workTypeOf(printed(onPage?.workType)) ?? (remote ? 'Remote (TELECOMMUTE)' : null),
-    employmentLabel: asList(data.employmentType).map(String).join(', ') || null,
+    employmentLabel: printed(onPage?.employment) ?? (asList(data.employmentType).map(String).join(', ') || null),
     // A few sites stamp every job with the current time. Those dates are not posting dates.
     posted: context.source.options.datesAreNotReal ? UNDATED : earliest(parseEmployerDate(data.datePosted, context.timeZone), parseEmployerDate(record?.posted, context.timeZone)),
     // An end date years away is a placeholder.

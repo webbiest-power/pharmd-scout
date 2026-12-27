@@ -77,7 +77,9 @@ const HOW_MUCH_TRAVEL = /\b(?:occasional|minimal|limited|some|frequent|regular|p
 export function readTravel(segments: Segment[]): Travel | null {
   let best: Travel | null = null;
   for (const segment of segments) {
-    if (segment.section === 'boilerplate' || !/\btravel/i.test(segment.text)) continue;
+    // "Travel Requirement:" as a heading, with "0% - 25%" under it.
+    const under = segment.heading !== null && /^\W*travel\b/i.test(segment.heading) && /^\W*(?:up\s+to\s+)?\d{1,3}\s?%/i.test(segment.text);
+    if (segment.section === 'boilerplate' || !(under || /\btravel/i.test(segment.text))) continue;
     if (/\btravel(?:\s+required)?\s*[:?]\s*(?:no\b|none\b|0\s?%|n\/a)|\bno\s+travel\b|\btravel\s+is\s+not\s+required\b/i.test(segment.text)) {
       best ??= { text: clip(segment.text, /\btravel/i).text, maxPercent: 0 };
       continue;
@@ -85,7 +87,9 @@ export function readTravel(segments: Segment[]): Travel | null {
     // "Travel Requirement:" with nothing after it is only a heading.
     if (/^\W*travel(?:\s+[a-z]+){0,3}\s*:?\s*$/i.test(segment.text)) continue;
     if (/\btravel\s+(?:reimburse\w*|insurance|benefits?|expenses?|assistance|discounts?|industry|arrangements?|agency|allowance|distance|pass(?:es)?)\b|\btravell?ers?\b/i.test(segment.text)) continue;
-    const after = /\btravel\w*\b[^.;]{0,90}?(\d{1,3})\s?%/i.exec(segment.text) ?? /(\d{1,3})\s?%[^.;%]{0,40}\btravel/i.exec(segment.text);
+    // A checklist of physical demands: "Travel regularly from the office to various work sites: Rarely".
+    if (/\bfrom\s+(?:the\s+)?office\s+to\s+(?:various|other)\b|\bsite[- ]to[- ]site\b/i.test(segment.text)) continue;
+    const after = under ? /(\d{1,3})\s?%/.exec(segment.text) : /\btravel\w*\b[^.;]{0,90}?(\d{1,3})\s?%/i.exec(segment.text) ?? /(\d{1,3})\s?%[^.;%]{0,40}\btravel/i.exec(segment.text);
     const span = /(\d{1,3})\s?%?\s?(?:-|–|to)\s?(\d{1,3})\s?%/.exec(segment.text);
     const maxPercent = span ? Number(span[2]) : after ? Number(after[1]) : null;
     if (!best || (best.maxPercent === null && maxPercent !== null)) best = { text: clip(segment.text, HOW_MUCH_TRAVEL.test(segment.text) ? HOW_MUCH_TRAVEL : /\btravel\w*/i, /\d{1,3}\s?%/).text, maxPercent };
