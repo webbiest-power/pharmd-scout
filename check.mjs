@@ -1,32 +1,22 @@
-// Does each site's list hold as many jobs as its own search shows? And which ones does Cencora's list leave out?
-import { sitemap } from './src/connectors/sitemap.ts';
+// Is a job that Cencora's search shows anywhere in the list the site publishes?
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { scriptObject } from './src/html.ts';
 import { loadRegistry, sourcesOf } from './src/registry.ts';
+import { readFileSync } from 'node:fs';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const sources = sourcesOf(loadRegistry()).filter((s) => s.options.system === 'phenom'); const turns = hostTurns();
-const only = new Set(['cencora-careers']);
-for (const source of sources) {
-  const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 40000, minDelayMs: 1000, system: 'phenom', turns });
-  const context = { source, http, today: '2026-12-27', timeZone: 'America/New_York', windowDays: 30 };
-  try {
-    const { jobs } = await sitemap.list(context);
-    const first = new URL(jobs[0].url); const prefix = first.pathname.split('/job/')[0];
-    const search = (from) => `${first.origin}${prefix}/search-results${from ? `?from=${from}&s=1` : ''}`;
-    const read = async (from) => { const page = await http.request(search(from)); const found = scriptObject(page.text, 'phApp.ddo')?.eagerLoadRefineSearch; return { status: page.status, total: found?.totalHits, jobs: found?.data?.jobs ?? [] }; };
-    const top = await read(0);
-    console.log(`${source.id}: list ${jobs.length}, own search ${top.total} (status ${top.status}, ${top.jobs.length} on the page) ${search(0)}`);
-    if (!only.has(source.id) || !top.total) continue;
-    const ids = new Set(jobs.map((j) => String(j.url).split('/job/')[1].split('/')[0].toUpperCase()));
-    const seen = new Map(); let empty = 0;
-    for (const j of top.jobs) seen.set(String(j.jobId ?? j.reqId).toUpperCase(), j);
-    for (let from = top.jobs.length; from < top.total + 10 && empty < 2; from += 10) {
-      const page = await read(from); if (!page.jobs.length) empty += 1;
-      for (const j of page.jobs) seen.set(String(j.jobId ?? j.reqId).toUpperCase(), j);
-    }
-    const missing = [...seen].filter(([id]) => !ids.has(id)); const extra = [...ids].filter((id) => !seen.has(id));
-    console.log(`  search gave ${seen.size} different jobs; ${missing.length} are not in the list; ${extra.length} in the list are not in the search`);
-    for (const [id, j] of missing) console.log(`  MISSING ${id} | ${j.title} | ${j.country} | ${j.cityStateCountry ?? j.location} | posted ${j.postedDate} | created ${j.dateCreated} | ${j.jobSeqNo}`);
-    console.log(`  EXTRA ${extra.slice(0, 40).join(' ')}`);
-  } catch (e) { console.log(`${source.id}: ${e.message}`); }
+const turns = hostTurns();
+for (const [id, wanted] of [['cencora-careers', ['R2621809', 'R2618586', 'R2614511', 'R2617445', 'R2619710', 'R2621473', 'R2619700', 'R2619729', 'R2620398']], ['cvs-careers', []], ['thermo-careers', []], ['humana-careers', []]]) {
+  const source = sourcesOf(loadRegistry()).find((s) => s.id === id);
+  const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1000, system: 'phenom', turns });
+  const start = source.options.sitemap; console.log(id, JSON.stringify(source.options).slice(0, 400));
+  const robots = await http.request(new URL('/robots.txt', start).href).catch((e) => ({ text: e.message })); console.log('ROBOTS', robots.text.slice(0, 1500).replace(/\r?\n/g, ' / '));
+  const queue = [start]; const seen = new Set(); let all = [];
+  while (queue.length && seen.size < 60) {
+    const url = queue.shift(); if (seen.has(url)) continue; seen.add(url);
+    const page = await http.request(url); const locs = [...page.text.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)/g)].map((m) => m[1].trim());
+    console.log(`  ${url}: status ${page.status}, ${page.text.length} letters, ${locs.length} addresses, first ${locs[0]?.slice(0, 120)}`);
+    if (/<sitemapindex/i.test(page.text)) queue.push(...locs); else all.push(...locs);
+  }
+  const jobs = all.filter((u) => /\/job\//.test(u)); const ids = jobs.map((u) => u.split('/job/')[1].split('/')[0]);
+  console.log(`  ${all.length} addresses, ${jobs.length} jobs, ${new Set(ids).size} different numbers; places ${JSON.stringify(Object.fromEntries(Object.entries(jobs.reduce((n, u) => { const k = u.split('/job/')[0]; n[k] = (n[k] ?? 0) + 1; return n; }, {}))))}`);
+  for (const w of wanted) console.log(`  ${w}: ${all.filter((u) => u.includes(w)).join(' ') || 'nowhere'}`);
 }
