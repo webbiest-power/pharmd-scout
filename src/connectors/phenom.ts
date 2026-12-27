@@ -62,8 +62,12 @@ async function ask(context: ConnectorContext, { from = 0, words = '', only = {},
   const found = parseJsonBody<Record<string, any>>(response, 'The job list').refineSearch;
   if (typeof found?.totalHits !== 'number' || !Array.isArray(found.data?.jobs)) throw new HttpError('temporary', 'The job list came back in an unexpected form');
   const categories = asList<any>(found.data.aggregations).find((facet) => facet?.field === 'category')?.value;
-  return { total: found.totalHits, jobs: found.data.jobs, categories: categories && typeof categories === 'object' ? categories : {} };
+  return { total: found.totalHits, jobs: found.data.jobs.map(needed), categories: categories && typeof categories === 'object' ? categories : {} };
 }
+
+/** An answer holds far more about each job than the app needs, and a long list has to fit in memory. */
+const KEPT = ['jobSeqNo', 'jobId', 'reqId', 'title', 'postedDate', 'multi_location', 'cityStateCountry', 'location', 'country', ...WORK_TYPE_FIELDS];
+const needed = (job: Record<string, any> | null): Record<string, any> => Object.fromEntries(KEPT.filter((field) => job?.[field] != null).map((field) => [field, job![field]]));
 
 /** Every job behind one question, a page at a time. */
 async function readAll(context: ConnectorContext, first: Answer, question: Question, into: Map<string, Record<string, any>>): Promise<void> {
