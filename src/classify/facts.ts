@@ -98,7 +98,8 @@ export function readTravel(segments: Segment[]): Travel | null {
     // A checklist of physical demands: "Travel regularly from the office to various work sites: Rarely".
     if (/\bfrom\s+(?:the\s+)?office\s+to\s+(?:various|other)\b|\bsite[- ]to[- ]site\b/i.test(segment.text)) continue;
     const after = under ? /(\d{1,3})\s?%/.exec(segment.text) : /\btravel\w*\b[^.;]{0,90}?(\d{1,3})\s?%/i.exec(segment.text) ?? /(\d{1,3})\s?%[^.;%]{0,40}\btravel/i.exec(segment.text);
-    const span = /(\d{1,3})\s?%?\s?(?:-|–|to)\s?(\d{1,3})\s?%/.exec(segment.text);
+    // "20% to 30%", and "at least 30% and as high as 50% during busy periods".
+    const span = /(\d{1,3})\s?%?\s?(?:-|–|to|(?:and|but|or)\s+(?:as\s+(?:high|much)\s+as|up\s+to))\s?(\d{1,3})\s?%/.exec(segment.text);
     const maxPercent = span ? Number(span[2]) : after ? Number(after[1]) : null;
     if (!best || (best.maxPercent === null && maxPercent !== null)) best = { text: clip(segment.text, HOW_MUCH_TRAVEL.test(segment.text) ? HOW_MUCH_TRAVEL : /\btravel\w*/i, /\d{1,3}\s?%/).text, maxPercent };
   }

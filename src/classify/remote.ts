@@ -47,6 +47,7 @@ const REMOTE_JOB = [
   /\b(?:flexibility|ability|option|opportunity)\s+to\s+(?:telecommute|telework|work\s+(?:remotely|from\s+home|at\s+home))\b/i,
   /\btelecommut(?:e|ing)\b\W{0,3}(?:from|anywhere|within)\b/i,
   /\bbased\s+remotely\b/i,
+  /\b(?:can|may|able\s+to)\s+be\s+(?:supported|performed|done|worked|filled|staffed)\s+(?:fully\s+)?remotely\b/i,
   /#\s?LI[-_ ]?remote\b/i,
 ];
 /** "Previous experience working remotely" is about the applicant's past, not about this job. */
@@ -94,11 +95,15 @@ const NEAR_OFFICE = /\b(?:if|for\s+(?:all\s+)?(?:hires|employees|candidates|thos
 /** "People who live near one of our offices are encouraged to work hybrid" and "remote, unless you live near our site, where we work hybrid". */
 const NEAR_SITE_HYBRID = /\b(?:if|unless|hires?|employees|candidates?|applicants?|those|people)\b[^.]{0,120}\b(?:near|close\s+to|within|commut\w+)\b[^.]{0,120}\b(?:offices?|sites?|campus|locations?)\b[^.]{0,120}\bhybrid\b/i;
 /** "Hybrid model (T, W, TH) for employees residing within 50 miles of the corporate office." */
-const HYBRID_IF_NEAR = /\bhybrid\b[^.]{0,80}\bfor\s+(?:employees|candidates|applicants|hires|those|team\s+members|anyone|people)\b[^.]{0,60}\b(?:within|near|miles|commut\w+)\b/i;
+const HYBRID_IF_NEAR = /\bhybrid\b[^.]{0,80}\bfor\s+(?:employees|candidates|applicants|hires|those|team\s+members|anyone|people)\b[^.]{0,60}\b(?:within|near|miles|commut\w+)\b|\bhybrid\b[^.]{0,40}\bif\s+(?:you\s+)?(?:are\s+)?(?:located|living|live|residing|reside|based)\b[^.]{0,30}\b(?:within|near)\b/i;
+/** "Open to remote work locations but require hybrid work if located within 50 miles of an office" says both in one sentence. */
+const REMOTE_UNLESS_NEAR = /\bopen\s+to\s+remote\b[^.;]{0,60}\b(?:but|unless|except)\b[^.;]{0,120}\b(?:within|near|commut\w+)\b/i;
 /** "Primarily remote" is not fully remote. */
 const MOSTLY_REMOTE = /\b(?:role|position|job|opportunity|schedule|work|this)\b[^.;]{0,30}\b(?:is|are|will\s+be)\s+(?:an?\s+)?(?:primarily|mostly|mainly|largely|predominantly|partially|partly)\s+(?:an?\s+)?(?:remote|virtual|work[- ]from[- ]home|home[- ]based)\b/i;
 /** Training, meetings or visits on site now and then. */
 const ONSITE_AT_TIMES = /\b(?:on-?site|in[- ]person|face-to-face|in\s+(?:the|our)\s+office)\b[^.;]{0,90}\b(?:training|onboarding|orientation|quarterly|annual(?:ly)?|twice\s+(?:a|per)\s+year|meetings?|from\s+time\s+to\s+time|as\s+(?:needed|required|business)|occasional(?:ly)?|periodic(?:ally)?)\b|\b(?:training|onboarding|orientation|quarterly|annual|occasional|periodic)\b[^.;]{0,50}\b(?:on-?site|in[- ]person|face-to-face)\b/i;
+/** "Eligible to work from home but must be available to go on-site as needed." */
+const ONSITE_ON_CALL = /\bmust\b[^.;]{0,40}\b(?:available|able|willing|prepared)\s+to\s+(?:go|come|report|work|be|travel|commute)\b[^.;]{0,30}\b(?:on-?site|in[- ]person|(?:in|into|to)\s+(?:the|our|an)\s+(?:\w+\s+)?office)\b[^.;]{0,30}\b(?:as|when|if|whenever)\s+(?:needed|required|requested|necessary)\b/i;
 const NOT_A_VISIT = /\binterview|\bvirtual(?:ly)?\s+(?:and|or)\s+in[- ]person|\bin[- ]person\s+(?:and|or|\/)\s*(?:virtual|remote)/i;
 /** The posting leaves the door open to remote work without promising it. */
 const REMOTE_CONSIDERED = /\b(?:remote|virtual|work(?:ing)?[- ]from[- ]home|telecommut\w+)\b[^.;]{0,60}\b(?:will|may|can|could|would)\s+(?:also\s+)?be\s+considered\b|\b(?:will|may|can|would)\s+(?:also\s+)?consider\b[^.;]{0,60}\b(?:remote|virtual|work[- ]from[- ]home)\b/i;
@@ -139,10 +144,11 @@ export function readRemote(title: string, locations: string[], workType: string 
   const titleRemote = REMOTE_WORD.test(title) && !/\bremote\s+(?:patient|monitoring|sensing|access)\b/i.test(title);
   // "Three days in the office, two days working from home" is a hybrid statement, not a remote one.
   const remoteText = segments.filter((segment) => REMOTE_JOB.some((rule) => rule.test(segment.text.replace(PAST_EXPERIENCE, ' '))) && !NOT_THIS_JOB.test(segment.text) && !rulesOutRemote(segment.text) && !HYBRID.test(segment.text) && !setsOfficeDays(segment.text));
+  const unlessNear = readable.filter((segment) => REMOTE_UNLESS_NEAR.test(segment.text));
   const strong: Excerpt[] = [
     ...remoteLabels,
     ...(titleRemote ? [{ text: title, from: 'title' as const }] : []),
-    ...remoteText.map(describe),
+    ...[...remoteText, ...unlessNear].map(describe),
   ];
 
   const refused = readable.find((segment) => rulesOutRemote(segment.text));
@@ -153,12 +159,13 @@ export function readRemote(title: string, locations: string[], workType: string 
   const place = readPlace(title, locations, readable.filter((segment) => !ifNearby.includes(segment)), strong);
   // "If you live near our office, come in twice a week" is only a side note when the job is open to people elsewhere.
   // "If you live near our office you can telecommute with one visit a month" is the whole arrangement.
-  const elsewhere = place.scope === 'nationwide' || remoteText.some((segment) => !ifNearby.includes(segment));
+  const elsewhere = place.scope === 'nationwide' || unlessNear.length > 0 || remoteText.some((segment) => !ifNearby.includes(segment));
   const officeIfNearby = elsewhere ? ifNearby[0]?.text ?? null : null;
   const mandatory = (segment: Segment) => !elsewhere || !ifNearby.includes(segment);
 
   const hybrid: Excerpt[] = [
-    ...(/\bhybrid\b/i.test(title) ? [{ text: title, from: 'title' as const }] : []),
+    // "Senior Pharmacist (Hybrid/Remote)" is settled by the sentence that says who comes in.
+    ...(/\bhybrid\b/i.test(title) && !(titleRemote && officeIfNearby) ? [{ text: title, from: 'title' as const }] : []),
     ...labels.filter((label) => HYBRID_LABEL.test(label.text)),
     ...readable.filter((segment) => mandatory(segment) && (HYBRID.test(segment.text) || setsOfficeDays(segment.text) || ifNearby.includes(segment))).map(describe),
     ...segments.filter((segment) => HYBRID_TAG.test(segment.text)).map(describe),
@@ -218,6 +225,8 @@ export function readRemote(title: string, locations: string[], workType: string 
   }
   const mostly = readable.find((segment) => MOSTLY_REMOTE.test(segment.text));
   if (mostly) return { ...base, status: 'unsure', evidence: dedupe([describe(mostly), ...evidence]).slice(0, 4), reason: 'The posting says the job is mostly remote, not fully remote' };
+  const onCall = readable.find((segment) => mandatory(segment) && ONSITE_ON_CALL.test(segment.text));
+  if (onCall) return { ...base, status: 'unsure', evidence: dedupe([describe(onCall), ...evidence]).slice(0, 4), reason: 'You must be able to come on site when needed' };
   return { ...base, status: 'remote', evidence, reason: 'The employer states the job is remote' };
 }
 

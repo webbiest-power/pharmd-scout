@@ -41,6 +41,7 @@ describe('degree status', () => {
     const director = await read('# Required\n- Five years of clinical experience, including working with professionals at different levels as teammates (e.g., RNs, PharmDs, etc.).\n- Unrestricted active license to practice medicine', { ...remote, title: 'Medical Director' });
     assert.equal(director.decision, 'exclude');
     assert.equal((await read('# Qualifications\n- Open to PharmDs, PhDs and MDs', remote)).degree.status, 'Accepted');
+    assert.equal((await read('# Qualifications\n- Doctorate level degree such as PharmDs or PhDs', remote)).degree.status, 'Accepted');
   });
   for (const [text, status, views] of degreeCases) {
     test(text.split('\n').at(-1)!.slice(2), async () => {
@@ -146,8 +147,20 @@ describe('remote work', () => {
     const turned = await read(`${pharmd}This role operates in a hybrid model (T,W,TH) for employees residing within 50 miles of the corporate office.\nThis is an office-based or remote position.`, { locations: ['Home, PA'], workTypeLabel: 'Remote (TELECOMMUTE)' });
     assert.equal(turned.decision, 'publish');
     assert.match(turned.remote.officeIfNearby!, /50 miles/);
+    const both = await read(`${pharmd}Open to remote work locations but require hybrid work if located within 50 miles of an office location`, { title: 'Senior Specialist (Hybrid/Remote)', locations: ['Pittsburgh, PA, United States'] });
+    assert.deepEqual([both.decision, both.remote.officeIfNearby !== null, both.evidence.remote.some((item) => item.from === 'description')], ['publish', true, true]);
+    assert.notEqual((await read(pharmd, { title: 'Senior Specialist (Hybrid/Remote)', locations: ['Pittsburgh, PA, United States'] })).decision, 'publish');
     // Without a word about people elsewhere, it is the whole arrangement.
     assert.notEqual((await read(`${pharmd}If you reside near Schaumburg, IL, you will enjoy the flexibility to telecommute with 1 office visit per month.`, { locations: ['Schaumburg, Illinois', 'Remote'] })).decision, 'publish');
+  });
+  test('coming on site when needed, and a field role that can be supported remotely, wait for a decision', async () => {
+    const onCall = await read(`${pharmd}**This position is eligible to work from home but must be available to go on-site as needed**`, { workTypeLabel: 'Remote', locations: ['Remote - California'] });
+    assert.deepEqual([onCall.decision, onCall.reasons], ['review', ['You must be able to come on site when needed']]);
+    const field = await read(`${pharmd}This position is preferred to be based in our Billerica, MA facility but as a field-based role is able to be supported remotely.`, { locations: ['Billerica, Massachusetts, United States'] });
+    assert.deepEqual([field.decision, field.reasons], ['review', ['The posting may describe a field-based role']]);
+  });
+  test('the highest travel share counts', async () => {
+    assert.equal((await read(`${pharmd}Willingness to travel frequently (at least 30% and as high as 50% during busy periods).`, { locations: ['Remote - US'] })).travel?.maxPercent, 50);
   });
   test('a sentence that rules out remote work outweighs a yes/no field', async () => {
     assert.equal((await read(`${pharmd}***This is not a remote position, this is an in-clinic role***`, { workTypeLabel: 'Remote: yes', locations: ['Jacksonville, Florida'] })).decision, 'exclude');
