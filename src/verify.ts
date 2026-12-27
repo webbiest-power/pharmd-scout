@@ -1,4 +1,4 @@
-import { applyLink, systemRecord } from './connectors/sitemap.ts';
+import { applyLink, readVisible, systemRecord } from './connectors/sitemap.ts';
 import type { Connector, ConnectorContext, LinkCheck, PostingIdentity } from './connectors/types.ts';
 import { findJobPosting, pageHeading, pageText } from './html.ts';
 import { HttpError } from './http.ts';
@@ -55,7 +55,8 @@ export async function checkLink(context: ConnectorContext, connector: Connector,
     const verdict = judgePage(posting, response);
     if (verdict.state !== 'open') return verdict;
     // Without a hiring system to ask, the page itself has to show this job and a way to apply.
-    const showsJob = Boolean(findJobPosting(response.text)) || pageHeading(response.text).toLowerCase() === posting.title.trim().toLowerCase();
+    const visibleTitle = findJobPosting(response.text) ? null : readVisible(context, response.text, posting.url)?.title ?? pageHeading(response.text);
+    const showsJob = visibleTitle === null || visibleTitle.toLowerCase() === posting.title.trim().toLowerCase();
     if (!showsJob) return { ...verdict, state: 'retry', note: 'The page loaded without this job on it' };
     const { applyPattern } = context.source.options as { applyPattern?: string };
     const canApply = applyPattern

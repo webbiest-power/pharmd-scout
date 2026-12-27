@@ -5,6 +5,8 @@ export type HttpErrorKind = 'robots' | 'blocked' | 'temporary' | 'not_allowed_ho
 export class HttpError extends Error {
   kind: HttpErrorKind;
   status: number | null;
+  /** The site has asked to be left alone, so nothing else is requested from it in this scan. */
+  leaveAlone = false;
   constructor(kind: HttpErrorKind, message: string, status: number | null = null) {
     super(message);
     this.name = 'HttpError';
@@ -40,8 +42,12 @@ export interface HostTurns {
   last: Map<string, Promise<void>>;
   /** Hosts that asked for proof of being human. They are left alone for the rest of the scan. */
   guarded: Set<string>;
+  /** How often each site, or group of sites, refused in a row. */
+  refusals: Map<string, number>;
 }
-export const hostTurns = (): HostTurns => ({ nextSlot: new Map(), robots: new Map(), last: new Map(), guarded: new Set() });
+export const hostTurns = (): HostTurns => ({ nextSlot: new Map(), robots: new Map(), last: new Map(), guarded: new Set(), refusals: new Map() });
+/** After this many refusals in a row, a site and the sites it shares a system with are left alone until the next scan. */
+const REFUSALS = 5;
 
 /** "cigna.wd5.myworkdayjobs.com" belongs to "myworkdayjobs.com", a hiring system many employers share. */
 const systemOf = (host: string): string => host.split('.').slice(-2).join('.');
@@ -59,6 +65,8 @@ export interface PoliteOptions {
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
   turns?: HostTurns;
+  /** Career sites run by the same company share one queue and one pace, because it counts their visitors together. */
+  system?: string;
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -84,6 +92,7 @@ export class PoliteClient implements HttpClient {
       sleep: wait,
       now: Date.now,
       turns: hostTurns(),
+      system: '',
       ...options,
     };
     this.#turns = this.#options.turns;
@@ -177,6 +186,10 @@ export class PoliteClient implements HttpClient {
           this.#turns.guarded.add(target.host);
           throw this.#guard(target.host)!;
         }
+        const { refusals } = this.#turns;
+        const queue = this.#queue(target.host);
+        if (response.status === 403 || response.status === 429) refusals.set(queue, (refusals.get(queue) ?? 0) + 1);
+        else if (response.ok) refusals.delete(queue);
         if (response.status !== 429 && response.status < 500) return response;
         await response.body?.cancel();
         lastError = new HttpError('temporary', `${target.host} answered ${response.status}`, response.status);
@@ -184,7 +197,7 @@ export class PoliteClient implements HttpClient {
         if (retryAfter > 120) break;
         const pause = retryAfter > 0 ? retryAfter * 1000 : 1500 * 2 ** (attempt - 1);
         // When a host asks for a break, every employer on that host waits, not only this one.
-        this.#turns.nextSlot.set(target.host, Math.max(this.#turns.nextSlot.get(target.host) ?? 0, this.#options.now() + pause));
+        this.#turns.nextSlot.set(queue, Math.max(this.#turns.nextSlot.get(queue) ?? 0, this.#options.now() + pause));
         if (attempt < attempts) await sleep(pause);
       } catch (error) {
         if (error instanceof HttpError) throw error;
@@ -197,12 +210,19 @@ export class PoliteClient implements HttpClient {
     throw lastError ?? new HttpError('temporary', `Could not reach ${target.host}`);
   }
 
+  #queue(host: string): string {
+    return this.#options.system || host;
+  }
+
   #guard(host: string): HttpError | null {
-    const { guarded } = this.#turns;
-    if (guarded.has(host)) return new HttpError('blocked', `${host} asks visitors to prove they are human, so the app leaves it alone`);
+    const { guarded, refusals } = this.#turns;
     const system = systemOf(host);
     const others = [...guarded].filter((name) => systemOf(name) === system).length;
-    return others >= GUARDED_SYSTEM ? new HttpError('blocked', `Other sites on ${system} ask visitors to prove they are human, so this one was not tried`) : null;
+    const reason = guarded.has(host) ? `${host} asks visitors to prove they are human, so the app leaves it alone`
+      : others >= GUARDED_SYSTEM ? `Other sites on ${system} ask visitors to prove they are human, so this one was not tried`
+      : (refusals.get(this.#queue(host)) ?? 0) >= REFUSALS ? `${host} stopped answering the app${this.#options.system ? ', like other sites of the same kind' : ''}. It is left alone until the next scan`
+      : null;
+    return reason ? Object.assign(new HttpError('blocked', reason), { leaveAlone: true }) : null;
   }
 
   /** Waits until the request before this one has been answered and the pause is over. Call the result when answered. */
@@ -211,11 +231,12 @@ export class PoliteClient implements HttpClient {
     const { nextSlot, last } = this.#turns;
     let done!: () => void;
     const mine = new Promise<void>((resolve) => { done = resolve; });
-    const before = last.get(host);
-    last.set(host, mine);
+    const queue = this.#queue(host);
+    const before = last.get(queue);
+    last.set(queue, mine);
     await before;
-    const start = Math.max(now(), nextSlot.get(host) ?? 0);
-    nextSlot.set(host, start + Math.max(minDelayMs, (robots.crawlDelaySeconds ?? 0) * 1000));
+    const start = Math.max(now(), nextSlot.get(queue) ?? 0);
+    nextSlot.set(queue, start + Math.max(minDelayMs, (robots.crawlDelaySeconds ?? 0) * 1000));
     if (start > now()) await sleep(start - now());
     return done;
   }

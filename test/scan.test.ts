@@ -388,6 +388,41 @@ describe('career sites read from a sitemap', () => {
   });
 });
 
+describe('a site that stops answering halfway', () => {
+  test('known matches are checked first, so they stay in the list', async () => {
+    const host = 'careers.example.org';
+    const db = testDb({ employers: [{ id: 'pageco', name: 'Page Company', sources: [{ id: 'pageco-pages', connector: 'sitemap', careersUrl: `https://${host}/`, method: 'test', hosts: [host], options: { sitemaps: [`https://${host}/sitemap.xml`], jobUrlPattern: '/job/', idPattern: '/(\\d+)$', system: 'shared' } }] }] });
+    let pages = [1001];
+    let left = Infinity;
+    const opened: string[] = [];
+    const makeClient = () => new PoliteClient({
+      allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {}, system: 'shared',
+      fetchImpl: (async (input: URL) => {
+        const { pathname } = new URL(String(input));
+        if (pathname === '/robots.txt') return new Response('');
+        if (pathname === '/sitemap.xml') return new Response(`<urlset>${pages.map((id) => `<url><loc>https://${host}/job/manager/${id}</loc></url>`).join('')}</urlset>`);
+        opened.push(pathname);
+        left -= 1;
+        if (left < 0) return new Response('', { status: 403 });
+        const id = pathname.split('/').at(-1);
+        return new Response(`<script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Manager', datePosted: '2026-12-24', identifier: `Q-${id}`, description: PHARMD_REQUIRED, jobLocationType: 'TELECOMMUTE', jobLocation: { address: { addressRegion: 'Ohio', addressCountry: 'US' } } })}</script><a>Apply</a>`);
+      }) as unknown as typeof fetch,
+    });
+    await runScan(db, null as any, '2026-12-25T15:00:00Z', { makeClient });
+    assert.equal(feedAt(db).length, 1);
+    // Two days later the site answers twice and then refuses everything.
+    pages = Array.from({ length: 30 }, (_, index) => 2000 + index).concat(1001);
+    left = 2;
+    opened.length = 0;
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient });
+    assert.equal(opened[0], '/job/manager/1001');
+    assert.ok(feedAt(db).some((job) => job.requisitionId === 'Q-1001'));
+    assert.equal(latest(db).status, 'partial');
+    assert.match(latest(db).coverage_note, /refused access/);
+    assert.ok(opened.length <= 8, `asked ${opened.length} times`);
+  });
+});
+
 describe('what the front page is told', () => {
   test('an employer with several career sites is counted once, and its brand is shown on the job', async () => {
     const source = (id: string, brand?: string) => ({ id, connector: 'workday', careersUrl: 'https://careers.example.org/', method: 'test', hosts: [HOST], options: { host: HOST, tenant: 'testco', site: 'Careers' }, brand });

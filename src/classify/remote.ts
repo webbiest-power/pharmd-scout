@@ -58,7 +58,7 @@ const NOT_THIS_JOB = /\b(?:remote\s+(?:patients?|monitoring|sites?|teams?|employ
 
 /** "Remote is not an option for this position." */
 const RULES_OUT_REMOTE =
-  /\bremote(?:\s+(?:work(?:ing)?|employment|status|arrangements?|options?|candidates?|applicants?))?\s+(?:is|are|will)\s*(?:not|never|n['’]t)\b|\b(?:is|are)\s*(?:not|n['’]t)\s+(?:an?\s+)?(?:(?:fully|100\s?%)\s+)?(?:remote|work[- ]from[- ]home)\b(?!\s+(?:patient|monitoring))|\bno\s+remote\s+(?:work|options?|candidates?|applicants?)\b|\bnot\s+(?:be\s+)?(?:available|eligible|open)\s+(?:for|to|as)\s+(?:an?\s+)?(?:fully\s+)?remote\b|\bremote\s*:\s*no\b/i;
+  /\bremote(?:\s+(?:work(?:ing)?|employment|status|arrangements?|options?|candidates?|applicants?))?\s+(?:is|are|will)\s*(?:not|never|n['’]t)\b|\b(?:is|are)\s*(?:not|n['’]t)\s+(?:an?\s+)?(?:(?:fully|100\s?%)\s+)?(?:remote|work[- ]from[- ]home)\b(?!\s+(?:patient|monitoring))|\bno\s+remote\s+(?:work|options?|candidates?|applicants?)\b|\bnot\s+(?:be\s+)?(?:available|eligible|open)\s+(?:for|to|as)\s+(?:an?\s+)?(?:fully\s+)?remote\b|\bremote\s*:\s*no\b|\bnot\s+(?:be\s+(?:done|performed|worked)\s+)?(?:from|at)\s+(?:your\s+|the\s+)?home\b/i;
 /** "Remote work is not available in California" leaves out one state, not remote work. */
 const rulesOutRemote = (text: string): boolean => RULES_OUT_REMOTE.test(text) && statesIn(text).length === 0;
 
@@ -129,6 +129,7 @@ export function readRemote(title: string, locations: string[], workType: string 
     ...remoteText.map(describe),
   ];
 
+  const refused = readable.find((segment) => rulesOutRemote(segment.text));
   const nearby =
     readable.find(
       ({ text }) => NEAR_SITE_HYBRID.test(text) || (NEAR_OFFICE.test(text) && NEAR_PLACE.test(text) && (setsOfficeDays(text) || /\b(?:required|expected|must|minimum)\b/i.test(text))),
@@ -169,6 +170,7 @@ export function readRemote(title: string, locations: string[], workType: string 
   const labelsShown = strong.filter((item) => item.from === 'location label').slice(2);
   const evidence = dedupe(strong.filter((item) => !labelsShown.includes(item))).sort((a, b) => weight(a) - weight(b)).slice(0, 4);
 
+  if (refused && remoteLabels.length === 0 && !titleRemote) return { ...base, status: 'not remote', evidence: [describe(refused)], reason: 'The posting rules out remote work' };
   if (hybrid.length > 0 || onsite.length > 0) {
     const against = dedupe([...hybrid, ...onsite]);
     // The employer's work type field settles it, then the title and labels. One sentence against another does not,
@@ -224,7 +226,7 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
     const text = segment.text;
     if (segment.section === 'pay' || /\b(?:pay|salary|compensation|wage)\s+(?:range|transparency|scale)|\blicen[sc]/i.test(text)) continue;
     // "Associates who live in Illinois get a payment for their internet" is about money, not about who may apply.
-    if ((GETS_PAID_BACK.test(text) || ABOUT_PAY.test(text)) && !/\b(?:must|only|required)\b/i.test(text)) continue;
+    if ((GETS_PAID_BACK.test(text) || ABOUT_PAY.test(text) || /\bfor\s+more\s+information\b/i.test(text)) && !/\b(?:must|only|required)\b/i.test(text)) continue;
     // "The United States or Puerto Rico" is the whole country, not one island.
     const named = statesIn(text).filter((state) => state !== 'PR' || !namesTheCountry(text));
     if (named.length > 0 && EXCLUDES.test(text) && PEOPLE_SUBJECT.test(text)) {

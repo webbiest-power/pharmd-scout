@@ -1,4 +1,4 @@
-import { countryName } from '../classify/places.ts';
+import { ABROAD, countryName, placeKind } from '../classify/places.ts';
 import type { Posted } from '../dates.ts';
 import { addDays, parseEmployerDate, UNDATED } from '../dates.ts';
 import { decodeEntities, findJobPosting, htmlToBlocks, pageHeading, pageText, scriptObject, tidy } from '../html.ts';
@@ -16,6 +16,8 @@ import { asList, PostingGone, textOrNull } from './types.ts';
  * date and job text ("visible"), the page itself is read instead.
  */
 interface VisibleRules {
+  /** The title is the line right before the first line that matches this. Without it, the main heading is the title. */
+  titleBefore?: string;
   requisition: string;
   posted: string;
   location?: string;
@@ -162,36 +164,39 @@ export function applyLink(options: Record<string, any>, html: string, requisitio
 }
 
 /** Reads the job from what the page shows, for sites that leave out the search-engine data. */
-function readVisible(context: ConnectorContext, html: string, url: string): RawPosting | null {
+export function readVisible(context: ConnectorContext, html: string, url: string): RawPosting | null {
   const rules = context.source.options.visible as VisibleRules | undefined;
   if (!rules) return null;
   const lines = htmlToBlocks(html);
-  const find = (pattern: string | undefined): string | null => {
+  let from = lines.findIndex((line) => new RegExp(rules.start, 'i').test(line.text));
+  const find = (pattern: string | undefined, within = lines): string | null => {
     if (!pattern) return null;
-    for (const line of lines) {
+    for (const line of within) {
       const match = new RegExp(pattern, 'i').exec(line.text);
       if (match) return tidy(match[1] ?? match[0]);
     }
     return null;
   };
   const requisitionId = find(rules.requisition);
-  const title = pageHeading(html);
-  let from = lines.findIndex((line) => new RegExp(rules.start, 'i').test(line.text));
+  const top = rules.titleBefore ? lines.findIndex((line) => new RegExp(rules.titleBefore!, 'i').test(line.text)) : -1;
+  const title = top > 0 ? tidy(lines[top - 1]!.text) : pageHeading(html);
   if (!requisitionId || !title || from < 0) return null;
   while (rules.skip && lines[from + 1] && new RegExp(rules.skip, 'i').test(lines[from + 1]!.text)) from += 1;
   const until = lines.findIndex((line, index) => index > from && new RegExp(rules.end, 'i').test(line.text));
   const facts = (rules.facts ?? []).map((pattern) => find(pattern)).filter((fact): fact is string => fact !== null);
   const body = lines.slice(from + 1, until < 0 ? undefined : until);
   const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const location = find(rules.location);
-  const country = find(rules.country);
+  // Places and job types count only above the job text. "Location: remote" further down is part of the text.
+  const above = lines.slice(0, from + 1);
+  const location = find(rules.location, above);
+  const country = find(rules.country, above);
   return {
     requisitionId, title, url,
     descriptionHtml: [...facts.map((fact) => `<p>${escape(fact)}</p>`), ...body.map((line) => (line.kind === 'heading' ? `<h3>${escape(line.text)}</h3>` : line.kind === 'bullet' ? `<li>${escape(line.text)}</li>` : `<p>${escape(line.text)}</p>`))].join(''),
     locations: [location, location ? null : country].filter((label): label is string => Boolean(label)),
     countries: country ? [country] : [],
     workTypeLabel: null,
-    employmentLabel: find(rules.employment),
+    employmentLabel: find(rules.employment, above),
     posted: parseEmployerDate(find(rules.posted), context.timeZone),
     closesOn: null,
     open: null,
@@ -284,7 +289,7 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     descriptionHtml: markup + extra,
     locations: [...new Set([...labels, ...eligible.map((name) => `Applicants in ${name}`)].filter(Boolean))],
     // Some sites print "Remote" where the country belongs.
-    countries: [...new Set(places.map((place) => place.country).filter((name): name is string => Boolean(name) && !HOME.test(name!)))],
+    countries: [...new Set(places.map((place) => place.country ?? (context.source.options.namesEveryState && place.label && placeKind(place.label) !== 'us' ? ABROAD : null)).filter((name): name is string => Boolean(name) && !HOME.test(name!)))],
     workTypeLabel: record?.workType ?? workTypeOf(printed(onPage?.workType)) ?? (remote ? 'Remote (TELECOMMUTE)' : null),
     employmentLabel: printed(onPage?.employment) ?? (asList(data.employmentType).map(String).join(', ') || null),
     // A few sites stamp every job with the current time. Those dates are not posting dates.

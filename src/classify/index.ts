@@ -75,9 +75,6 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   const licenses = readLicense(segments);
   const pharmacyDegrees = readPharmacyDegree(segments);
   const remote = readRemote(posting.title, posting.locations, posting.workTypeLabel, segments, { weakRemoteLabels: options.weakRemoteLabels });
-  const stated = readCountry(posting.countries, posting.locations, segments);
-  // "Remote in Arizona or New Mexico" is in the U.S., even when the location label only says "Remote".
-  const country = stated === 'unclear' && remote.states.length > 0 ? 'us' : stated;
   const travel = readTravel(segments);
 
   const sureDegrees = degrees.filter((finding) => finding.sure && finding.status !== 'Not required' && finding.status !== 'Unspecified');
@@ -92,6 +89,9 @@ export async function classify(posting: PostingText, options: ClassifyOptions = 
   const license = mergeLicense(licenses.filter((finding) => finding.sure));
   const second = license.status === 'Required' && license.timing === 'at hire' ? laterLicense(segments) : null;
   if (second) license.anotherLater = true;
+  // "Remote in Arizona or New Mexico" and "Tennessee pharmacist license required" are in the U.S., even when the label only says "Remote".
+  const stated = readCountry(posting.countries, posting.locations, segments);
+  const country = stated === 'unclear' && remote.states.length + license.states.length > 0 ? 'us' : stated;
   const state: Draft = {
     posting, segments, remote, country, travel,
     titleHas: titleSaysPharmacist(posting.title),

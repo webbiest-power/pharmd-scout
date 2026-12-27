@@ -48,7 +48,7 @@ export function stateOfOffice(label: string): string | null {
   const parts = label.split(',').map((part) => part.trim());
   const leading = /^([A-Z]{2})\s*-/.exec(parts[0]!)?.[1];
   if (leading && leading in STATES) return leading;
-  for (const part of parts.slice(0, 2)) {
+  for (const part of parts) {
     const [first] = statesInLabel(part);
     if (first) return first;
   }
@@ -73,9 +73,13 @@ export function countryName(value: string): string {
   return /^[A-Z]{2}$/.test(code) ? REGIONS.of(code) ?? value.trim() : value.trim();
 }
 
+/** Stands in for the country when a site names the state for every U.S. job and this job has none. */
+export const ABROAD = 'Outside the country';
+
 /** True for the name or code of a country other than the U.S. */
 const isForeignCountry = (value: string): boolean => {
   const name = countryName(value).toLowerCase();
+  if (name === ABROAD.toLowerCase()) return true;
   return (COUNTRIES.has(name) && !AMERICAN_AREAS.has(name)) || /\bchin(?:a|ese)\b/i.test(name);
 };
 

@@ -7,7 +7,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { compareWithKey, sampleJobs } from '../src/audit.ts';
-import { placeKind, statesIn } from '../src/classify/places.ts';
+import { ABROAD, countryKind, placeKind, stateOfOffice, statesIn } from '../src/classify/places.ts';
 import { ashby, greenhouse, lever, oracle, smartrecruiters } from '../src/connectors/boards.ts';
 import { readJobPage, sitemap } from '../src/connectors/sitemap.ts';
 import type { ConnectorContext } from '../src/connectors/types.ts';
@@ -80,6 +80,28 @@ describe('web client', () => {
     await ask('careers.elsewhere.example');
     assert.equal(asked.length, 4);
   });
+  test('sites run by the same company share one pace, and five refusals in a row end the visit for all of them', async () => {
+    const waits: number[] = [];
+    const turns = hostTurns();
+    let refuse = false;
+    let asked = 0;
+    const client = (host: string, system: string) => make(async (url: URL) => {
+      if (url.pathname !== '/robots.txt') asked += 1;
+      return new Response('', { status: refuse && url.pathname !== '/robots.txt' ? 403 : 200 });
+    }, { allowedHosts: [host], turns, system, minDelayMs: 1000, now: () => 0, sleep: async (ms: number) => void waits.push(ms) });
+    const [one, two, other] = [client('jobs.one.example', 'shared'), client('jobs.two.example', 'shared'), client('jobs.other.example', '')];
+    await one.request('https://jobs.one.example/1');
+    await two.request('https://jobs.two.example/1');
+    assert.deepEqual(waits, [1000, 2000, 3000]);
+    refuse = true;
+    for (let page = 1; page <= 5; page += 1) assert.equal((await one.request(`https://jobs.one.example/${page}`)).status, 403);
+    asked = 0;
+    for (const visit of [one.request('https://jobs.one.example/6'), two.request('https://jobs.two.example/2')]) {
+      await assert.rejects(visit, (error: HttpError) => error.leaveAlone && error.kind === 'blocked' && /left alone until the next scan/.test(error.message));
+    }
+    assert.equal(asked, 0);
+    assert.equal((await other.request('https://jobs.other.example/1')).status, 403);
+  });
 });
 
 describe('places', () => {
@@ -90,6 +112,8 @@ describe('places', () => {
     assert.deepEqual(statesIn('West Virginia and Washington, DC'), ['DC', 'WV']);
   });
   test('labels', () => {
+    assert.deepEqual([ABROAD, 'CA', 'IN', 'UK', 'US', 'PR'].map(countryKind), ['foreign', 'foreign', 'foreign', 'foreign', 'us', 'us']);
+    assert.deepEqual(['San Juan, San Juan, Puerto Rico', 'Mason, OH, United States'].map(stateOfOffice), ['PR', 'OH']);
     assert.equal(placeKind('Taiwan - Taipei'), 'foreign');
     assert.equal(placeKind('Work At Home-Arizona'), 'us');
     for (const label of ['Home', '3 Locations', 'Remote', 'North America - Any Site']) assert.equal(placeKind(label), 'unclear');
@@ -247,12 +271,17 @@ describe('other hiring systems', () => {
     // "Remote: No" says nothing about what the job is instead.
     assert.equal(readJobPage(c, html.replace('Worker Location: Remote', 'Worker Location: No'), 'https://careers.example.org/job/x/y/1/2', '2').workTypeLabel, null);
   });
+  test('when a site names the state of every U.S. job, a place without one is abroad', () => {
+    const page = (town: string) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'T', description: '<p>x</p>', jobLocation: [{ address: { addressLocality: town } }] })}</script>`;
+    const read = (town: string) => readJobPage(context({ namesEveryState: true }, {}), page(town), 'https://careers.example.org/job/1', '1').countries;
+    assert.deepEqual([read('Mettawa, IL'), read('Bucharest, Bucharest')], [[], [ABROAD]]);
+  });
   test('a page without job data is read from its visible lines, up to the second Apply button', () => {
-    const visible = { requisition: '^Job Number:\\s*(\\d+)', posted: '^Date Posted:\\s*([\\d/]+)', location: '^Location:\\s*(.+)', country: '^Country:\\s*(.+)', employment: '^Type:\\s*(.+)', start: '^Type:', end: '^Apply$' };
-    const lines = ['Apply', 'Job Number: 20192900', 'Country: United States', 'Date Posted: 12/17/2026', 'Type: Part time', 'Work Schedule: PRN', 'Active pharmacy license(s) in state of residence.', 'Apply', 'Pharmacy Technician, Dublin'];
-    const detail = readJobPage(context({ visible }, {}), `<h1>PRN Pharmacist, Remote</h1>${lines.map((line) => `<p>${line}</p>`).join('')}`, 'https://careers.example.org/job/1', null);
+    const visible = { titleBefore: '^Apply$', requisition: '^Job Number:\\s*(\\d+)', posted: '^Date Posted:\\s*([\\d/]+)', location: '^Location:\\s*(.+)', country: '^Country:\\s*(.+)', employment: '^Type:\\s*(.+)', start: '^Type:', end: '^Apply$' };
+    const lines = ['PRN Pharmacist, Remote', 'Apply', 'Job Number: 20192900', 'Country: United States', 'Date Posted: 12/17/2026', 'Type: Part time', 'Work Schedule: PRN', 'Active pharmacy license(s) in state of residence.', 'Location: not from this line', 'Apply', 'Pharmacy Technician, Dublin'];
+    const detail = readJobPage(context({ visible }, {}), `<h1>A heading inside the job text</h1>${lines.map((line) => `<p>${line}</p>`).join('')}`, 'https://careers.example.org/job/1', null);
     assert.deepEqual([detail.requisitionId, detail.title, detail.posted.on, detail.locations, detail.countries, detail.employmentLabel], ['20192900', 'PRN Pharmacist, Remote', '2026-12-17', ['United States'], ['United States'], 'Part time']);
-    assert.equal(detail.descriptionHtml, '<p>Work Schedule: PRN</p><p>Active pharmacy license(s) in state of residence.</p>');
+    assert.equal(detail.descriptionHtml, '<p>Work Schedule: PRN</p><p>Active pharmacy license(s) in state of residence.</p><p>Location: not from this line</p>');
   });
 });
 

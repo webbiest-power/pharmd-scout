@@ -66,6 +66,19 @@ describe('wording from real remote and office statements', () => {
     const bare = await read(`${pharmd}This is a Remote/Work-From-Home role.\nMust Reside in New Mexico or in Arizona`, { countries: [], locations: ['Remote'], title: 'Clinical Pharmacist (Remote in Arizona or New Mexico)' });
     assert.deepEqual([bare.decision, bare.country, bare.remote.states], ['publish', 'us', ['AZ', 'NM']]);
   });
+  test('"requires you to work within our pharmacy and not from your home" beats talk of remote order entry', async () => {
+    const { decision, reasons } = await read(`${pharmd}This position requires you to work within our licensed pharmacy and not from your home.\nJoin our remote pharmacy team. Remote order entry and evaluation.`, { title: 'Pharmacist 7on/7off Overnight', locations: ['Stafford, TX'] });
+    assert.deepEqual([decision, reasons], ['exclude', ['The posting rules out remote work']]);
+  });
+  test('a pharmacist license from a named state settles the country of a bare "Remote"', async () => {
+    const licensed = await read('# Requirements\n- PharmD or BS in Pharmacy\n- Active Tennessee pharmacist license required', { title: 'Clinical Pharmacist - TN License Required', countries: [], locations: ['Remote'] });
+    assert.deepEqual([licensed.decision, licensed.country], ['publish', 'us']);
+    assert.equal((await read(pharmd, { countries: [], locations: ['Remote'] })).country, 'unclear');
+  });
+  test('pay printed as a minimum and a maximum under two headings', async () => {
+    const { pay } = await read(`${pharmd}This is a remote role.\n# Pay Range Minimum:\n$108,600.00\n# Pay Range Maximum:\n$184,200.00`);
+    assert.deepEqual([pay?.min, pay?.max, pay?.unit], [108600, 184200, 'year']);
+  });
   test('travel under its own heading counts, and a checklist of physical demands does not', async () => {
     const { travel } = await read(`${pharmd}# Travel Requirement:\n0% - 25%\n# Physical demands\nTravel regularly from the office to various work sites or from site-to-site: Rarely`);
     assert.deepEqual([travel?.maxPercent, travel?.text], [25, '0% - 25%']);

@@ -38,6 +38,7 @@ const RANGE = new RegExp(String.raw`${AMOUNT}\s*(?:usd|per\s+hour|\/\s?(?:hr|hou
 const ONLY_A_RANGE = new RegExp(String.raw`^\s*\$${AMOUNT.slice(3)}\s*(?:-|–|—|to)\s*${AMOUNT}\s*$`, 'i');
 const FOR_PHARMACISTS = /\bpharmacists?\b|\br\.?\s?ph\.?s?\b|\bpharm\.?\s?ds?\b/i;
 const FOR_THIS_JOB = /\b(?:this|the)\s+(?:specific\s+)?(?:position|role|job)\b|\boffering\s+range\b/i;
+const ONLY_AN_AMOUNT = /^\W*\$\s?\d[\d,]*(?:\.\d{1,2})?\W*$/;
 const PAY_WORDS = /\b(?:pay|salary|salaries|compensation|hourly|wage|base|rate|annual(?:ly)?|per\s+(?:hour|year)|usd)\b/i;
 
 /** Reads the pay range the employer published. Bonuses, equity and relocation amounts are ignored. */
@@ -59,6 +60,13 @@ export function readPay(segments: Segment[]): Pay | null {
       if (min <= max && sane) found.push({ min, max, unit, text: clip(segment.text, new RegExp(RANGE.source, 'i')).text, sentence: `${alone ? `${segments[index - 1]!.text} ` : ''}${segment.text}` });
     }
   }
+  // "Pay Range Minimum:" and "Pay Range Maximum:" as two headings with an amount under each.
+  const under = (word: RegExp): number | null => {
+    const segment = segments.find(({ heading, text }) => heading && /\b(?:pay|salary|compensation)\b/i.test(heading) && word.test(heading) && ONLY_AN_AMOUNT.test(text));
+    return segment ? Number(segment.text.replace(/[^\d.]/g, '')) : null;
+  };
+  const [least, most] = [under(/\bmin(?:imum)?\b/i), under(/\bmax(?:imum)?\b/i)];
+  if (found.length === 0 && least !== null && most !== null && least >= 7 && least <= most) return { min: least, max: most, unit: most < 400 ? 'hour' : 'year', text: `$${least} - $${most}` };
   if (found.length === 0) return null;
   // "$34-$37 for RNs, $50-$52 for RPhs": use the pharmacists' line. "For this position" beats a company-wide average.
   const best = [FOR_PHARMACISTS, FOR_THIS_JOB].map((words) => found.filter((pay) => words.test(pay.sentence))).find((some) => some.length > 0) ?? found;
