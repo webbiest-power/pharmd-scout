@@ -195,12 +195,14 @@
             ],
             "jobUrlPattern": "^https://[^/]+/[^/]+/job/[0-9A-F]{16,}/?$",
             "idPattern": "/job/([0-9A-F]+)",
+            "system": "careers-cloud",
             "dated": true,
             "onPage": {
               "requisition": "Job Reference:\\s*(JR\\d+)"
             }
           },
-          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 3000
         }
       ]
     },
@@ -554,9 +556,11 @@
             ],
             "jobUrlPattern": "/job/J?\\d+",
             "idPattern": "/job/(J?\\d+)",
+            "system": "careers-cloud",
             "dated": true
           },
-          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 3000
         }
       ]
     },
@@ -2602,13 +2606,15 @@
             ],
             "jobUrlPattern": "/job/\\d+",
             "idPattern": "/job/(\\d+)",
+            "system": "careers-cloud",
             "newestFirst": true,
             "datesAreNotReal": true,
             "onPage": {
               "workType": "^Remote\\s*\\n\\s*(Yes|No)$"
             }
           },
-          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer."
+          "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
+          "minDelayMs": 3000
         }
       ]
     },

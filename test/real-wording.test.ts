@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { classify, type Classification, type PostingText } from '../src/classify/index.ts';
 import { clip, EXCERPT_WORDS } from '../src/classify/excerpt.ts';
+import { worthReading } from '../src/classify/semantic.ts';
 import { readJobPage } from '../src/connectors/sitemap.ts';
 import type { ConnectorContext, PostingIdentity } from '../src/connectors/types.ts';
 import { readWorkdayDetail } from '../src/connectors/workday.ts';
@@ -34,6 +35,30 @@ describe('wording from real qualifications', () => {
   test('a license due after a residency starts is not needed at hire', async () => {
     const { license } = await read('# Minimum Requirements:\n- Pharmacy Licensure in any US State (within 90 days of residency start)');
     assert.deepEqual([license.status, license.scope, license.timing], ['Required', 'any state', 'after hire']);
+  });
+});
+
+describe('what the first live search got wrong', () => {
+  test('sentences that only sound like pharmacy are not compared by meaning', () => {
+    for (const line of ['Pharmacy experience.', 'Associate degree and 6 years of sales experience within pharmaceutical, biotech or medical device industries', 'Doctorate degree and 2 years of patient services, and/or access and reimbursement, experience', 'Must be a licensed pharmacy technician in Florida', 'College degree preferred or equivalent pharmacy benefit management experience', 'PhD in Pharmacology, Neuroscience or a related field', 'Nursing, CHES or other clinical licensure and clinical practices experience in a clinical role']) assert.equal(worthReading(line), false, line);
+    for (const line of ['Graduation from an ACPE-accredited professional pharmacy program', 'Registered with the New Jersey Board of Pharmacy', 'Clinical doctorate with a background in drug therapy management', 'Must be a licensed healthcare professional such as a pharmacist or nurse practitioner']) assert.equal(worthReading(line), true, line);
+  });
+  test('a license named only in the title', async () => {
+    const { decision, license, country } = await read('# Requirements\n- Doctor of Pharmacy (PharmD) or equivalent advanced degree and be a licensed Pharmacist', { title: 'Clinical Pharmacist (TX License Required)', locations: ['Remote', 'Corporate'], countries: [] });
+    assert.deepEqual([decision, country, license.status, license.states], ['publish', 'us', 'Required', ['TX']]);
+  });
+});
+
+describe('a doctoral degree in pharmacy without the letters PharmD', () => {
+  const degreeOf = async (line: string) => { const { decision, degree } = await read(`# Requirements\n- ${line}`, { title: 'Director, HEOR (Remote)', locations: ['Ridgefield, CT'] }); return [decision, degree.status]; };
+  test('counts when it stands next to medicine or nursing', async () => {
+    assert.deepEqual(await degreeOf('PhD in relevant discipline orDoctoral degree from an accredited institution in a clinical discipline (e.g. medicine, pharmacy, nursing) andformal training in HEOR'), ['publish', 'Accepted']);
+    assert.deepEqual(await degreeOf('Terminal degree in a health science (medicine, pharmacy) preferred'), ['publish', 'Preferred']);
+  });
+  test('waits for a person when it may be a research degree, and a postdoctoral post is not a degree', async () => {
+    assert.deepEqual(await degreeOf('Preferred: Master’s Degree or Doctoral Degree (e.g., PhD) in pharmacy, life sciences or chemistry'), ['review', 'Unspecified']);
+    assert.deepEqual(await degreeOf('Doctorate in chemistry, pharmacy or biology'), ['review', 'Unspecified']);
+    assert.deepEqual(await degreeOf('Postdoctoral training in a clinical pharmacy lab'), ['exclude', 'Unspecified']);
   });
 });
 

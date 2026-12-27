@@ -73,10 +73,11 @@ function renderSummary(jobs, data) {
   const found = total - missed;
   const period = filters.seen ? 'the undated list' : PERIOD[filters.days];
   const { lastScan } = data.meta;
-  const nothingRead = lastScan.finishedAt && noListRead(data.meta);
+  const readAt = lastScan.finishedAt ?? lastScan.cutOffAt;
+  const nothingRead = readAt && noListRead(data.meta);
   $('headline').textContent =
     total === 0 && nothingRead ? 'No employer could be read'
-    : total === 0 && !lastScan.finishedAt ? 'The first scan is not done yet'
+    : total === 0 && !readAt ? 'The first scan is not done yet'
     : total === 0 ? `No matching jobs from ${period}`
     : missed === 0 ? `${plural(total, 'job')} from ${period}`
     : missed === total ? `A title search misses ${total === 1 ? 'this job' : total === 2 ? 'both of these jobs' : `all ${total} of these jobs`}`
@@ -102,10 +103,11 @@ function renderSummary(jobs, data) {
   const lines = [];
   if (data.offline) lines.push(`You are offline. These jobs were saved ${timeLabel(data.savedAt)} and their links have not been checked since.`);
   else if (lastScan.running) lines.push('A scan is running now.');
-  if (!lastScan.finishedAt) lines.push('Likely matches show within minutes. Reading every job can take a few hours the first time.');
-  else if (!data.offline) lines.push(`${lastScan.byHand ? 'Copied by hand' : nothingRead ? 'Last tried' : 'Checked'} ${timeLabel(lastScan.finishedAt)}.`);
+  if (!readAt) lines.push('Likely matches show within minutes. Reading every job can take a few hours the first time.');
+  else if (lastScan.cutOffAt && !data.offline) lines.push(`Read so far: ${timeLabel(lastScan.cutOffAt)}. The full lists are still being read, so more jobs can show up.`);
+  else if (!data.offline) lines.push(`${lastScan.byHand ? 'Copied by hand' : nothingRead ? 'Last tried' : 'Checked'} ${timeLabel(readAt)}.`);
   if (nothingRead) lines.push('No list has been read, so this says nothing about open jobs. The app will try again by itself.');
-  else if (lastScan.finishedAt) {
+  else if (readAt) {
     const { employers } = data.meta;
     if (lastScan.failed.length > 0) lines.push(`Could not read ${named(lastScan.failed, employers)}. They may still have jobs for you.`);
     if (lastScan.waiting?.length > 0) lines.push(`${named(lastScan.waiting, employers)} ${lastScan.waiting.length === 1 ? 'is' : 'are'} not scanned yet.`);
@@ -120,7 +122,7 @@ function renderCoverage({ lastScan, employers }) {
   const groups = [['Partly read', lastScan.partial], ['Could not be read', lastScan.failed], ['Not scanned yet', lastScan.waiting ?? []]];
   const known = new Set(groups.flatMap(([, names]) => names));
   groups.unshift(['Fully read', employers.filter((name) => !known.has(name))]);
-  $('coverage').hidden = !lastScan.finishedAt || !groups.slice(1).some(([, names]) => names.length > FEW);
+  $('coverage').hidden = !(lastScan.finishedAt ?? lastScan.cutOffAt) || !groups.slice(1).some(([, names]) => names.length > FEW);
   $('coverage-lists').replaceChildren(...groups.filter(([, names]) => names.length > 0).map(([label, names]) => h('div', {}, h('dt', {}, `${label} (${names.length})`), h('dd', {}, names.join(', ')))));
 }
 

@@ -1,4 +1,4 @@
-import { employerLabel, h, quotes, timeLabel } from './view.js';
+import { dayLabel, employerLabel, h, quotes, timeLabel } from './view.js';
 
 const $ = (id) => document.getElementById(id);
 const preview = globalThis.SCOUT_PREVIEW ?? null;
@@ -75,8 +75,10 @@ const GROUPS = [
   ['Could not be read', ['failed', 'blocked']],
   ['Partly read', ['partial']],
   ['Fully read', ['complete']],
+  ['Likely jobs checked, full list still to come', ['started']],
   ['Not scanned yet', ['never']],
 ];
+const stateOf = (source) => source.last_status ?? (source.first_look ? 'started' : 'never');
 /** Short lists of problems start open. Long ones start closed, so what needs a decision stays near the top. */
 const PROBLEMS = ['Could not be read', 'Partly read'];
 const FEW = 5;
@@ -98,12 +100,12 @@ function namesByIndustry(sources) {
 function sourceGroups(sources) {
   const seen = new Set();
   return GROUPS.map(([name, states]) => {
-    const mine = sources.filter((source) => states.includes(source.last_status ?? 'never'));
+    const mine = sources.filter((source) => states.includes(stateOf(source)));
     // An employer with several career sites is counted once, in the group that needs the most attention.
     const employers = new Set(mine.map((source) => source.employer).filter((employer) => !seen.has(employer)));
     for (const employer of employers) seen.add(employer);
     if (mine.length === 0) return null;
-    const waiting = states.includes('never');
+    const waiting = states.includes('never') || states.includes('started');
     const shown = waiting ? mine.filter((source) => employers.has(source.employer)) : mine;
     if (shown.length === 0) return null;
     const box = h('details', { class: 'group', open: opened[name] ?? (PROBLEMS.includes(name) && shown.length <= FEW) },
@@ -132,9 +134,10 @@ function reviewLabel(item) {
     }
   };
   return h('li', { class: 'job' },
-    h('div', { class: 'job-top' }, h('span', { class: 'employer' }, item.employer), h('span', { class: 'posted' }, `Requisition ${item.requisition_id ?? 'not stated'}`)),
+    h('div', { class: 'job-top' }, h('span', { class: 'employer' }, item.employer), h('span', { class: 'posted' }, item.posted_on ? `Posted ${dayLabel(item.posted_on)}` : 'Date not stated')),
     h('div', { class: 'job-body' },
       h('h3', { class: 'job-title' }, h('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer' }, item.title)),
+      h('p', { class: 'hint' }, `Requisition ${item.requisition_id ?? 'not stated'}`),
       h('p', { class: 'miss' }, result.reasons.join('. ')),
       quotes([...result.evidence.qualification.slice(0, 2), ...result.evidence.remote.slice(0, 3)], (entry) => entry.proves ?? ''),
       preview ? null : h('div', {},
@@ -159,9 +162,9 @@ let timer;
 function render(data) {
   $('owner').hidden = false;
   $('sign-in').hidden = true;
-  const { running, finishedAt, byHand } = data.scan;
+  const { running, finishedAt, cutOffAt, byHand } = data.scan;
   const when = byHand ? `These jobs were copied by hand ${timeLabel(finishedAt)}. The app has not scanned by itself since.` : `Last scan finished ${timeLabel(finishedAt)}.`;
-  $('status-note').textContent = running ? 'A scan is running. This page updates by itself.' : finishedAt ? `${when} ${data.aiReview ? 'AI review is on.' : 'AI review is off, so unclear jobs wait for you.'}` : 'No scan has finished yet.';
+  $('status-note').textContent = running ? 'A scan is running. This page updates by itself.' : cutOffAt ? `Read so far: ${timeLabel(cutOffAt)}. The rest of the lists is still being read.` : finishedAt ? `${when} ${data.aiReview ? 'AI review is on.' : 'AI review is off, so unclear jobs wait for you.'}` : 'No scan has finished yet.';
   $('scan-all').disabled = running;
   $('sources').replaceChildren(...sourceGroups(data.sources.filter((source) => source.enabled)));
   $('review').replaceChildren(...(data.review.length > 0 ? data.review.map(reviewLabel) : [nothing('Nothing is waiting.')]));
