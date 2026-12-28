@@ -1374,7 +1374,8 @@
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
             "placePattern": "/job/([^/]+)/",
-            "pages": "/search-jobs?p={page}"
+            "pages": "/search-jobs?p={page}",
+            "printsDate": "day first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
