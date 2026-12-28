@@ -85,6 +85,28 @@ const ORDERS = {
 
 export const applyFilters = (jobs, filters, today) => jobs.filter((job) => matches(job, filters, today)).sort(ORDERS[filters.sort] ?? byNewest);
 
+const dayName = (day, weekday) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday, ...(weekday === 'long' ? { month: 'short', day: 'numeric' } : {}), timeZone: 'UTC' });
+
+/**
+ * Why a short period has no jobs: how much was read from those days, how that compares with the days before, and when
+ * the newest job that fits was posted. `instead` is the shortest period that does have one.
+ */
+export function whyEmpty(days, { readByDay, newestOn = null }, today) {
+  const back = (count) => new Date(Date.parse(`${today}T12:00:00Z`) - count * 86_400_000).toISOString().slice(0, 10);
+  const count = (number) => number.toLocaleString('en-US');
+  const read = Object.entries(readByDay ?? {}).filter(([day]) => ageInDays(day, today) <= days).reduce((total, [, jobs]) => total + jobs, 0);
+  const lines = [];
+  if (readByDay && read === 0) lines.push('The app has not read any job from these days yet.');
+  else if (read > 0) lines.push(`The app read ${count(read)} ${read === 1 ? 'job' : 'jobs'} of any kind posted since ${dayName(back(days), 'long')}. None ${read === 1 ? 'fits' : 'fit'}.`);
+  if (newestOn) lines.push(`The newest one that fits is from ${dayName(newestOn, 'long')}.`);
+  const week = [6, 5, 4, 3, 2, 1, 0].map(back);
+  return {
+    lines,
+    byDay: read > 0 && days < 7 ? `Jobs read, by posting day: ${week.map((day) => `${dayName(day, 'short')} ${count(readByDay[day] ?? 0)}`).join(', ')}.` : '',
+    instead: newestOn ? [7, 30].find((period) => period > days && ageInDays(newestOn, today) <= period) ?? null : null,
+  };
+}
+
 /** Counts each job once, however many views it fits. */
 export function summarize(jobs) {
   const missed = jobs.filter((job) => !job.titleSaysPharmacist);
