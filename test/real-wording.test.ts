@@ -445,6 +445,7 @@ describe('wording a second app read better', () => {
     for (const line of [
       'If you will be working at home occasionally or permanently, the internet connection must be fast.', 'You will work from home and occasionally travel to meetings.', 'Fully remote, 40 hours, four days per week.',
       'Works in an office environment and uses a computer.', 'Work from your home office daily.', 'Lead weekly on-site meetings with clients.', 'Training is remote for the first two weeks.',
+      'You will work at home 5 days per week.', 'Supports clients that work in an office.', 'We meet at our campus each quarter.', 'You may work from home or from any of our offices.', 'Associates who work remotely follow our data security policy.',
     ]) assert.equal((await judge(['PharmD required.', 'This is a fully remote position.', line])).decision, 'publish', line);
   });
   test('a rule only for people who live near an office is a warning, not a reason to leave the job out', async () => {
