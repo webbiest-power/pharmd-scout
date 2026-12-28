@@ -1,4 +1,4 @@
-# Searches employers' own job sites four times a day and puts the list on a free web page.
+# Searches employers' own job sites about every six hours and puts the list on a free web page.
 # Needs a public repository, and Settings > Pages > Source set to "GitHub Actions".
 name: Find jobs
 
@@ -9,9 +9,10 @@ on:
   push:
     branches: [main]
     paths: ['config/**', 'src/**', 'web/**', '.github/workflows/find-jobs.yml']
-  # Times are in UTC. An odd minute avoids the rush at the start of each hour.
+  # GitHub often starts these hours late and leaves some out. So it asks every two hours, and the search itself
+  # checks whether the last one is about six hours old. If not, the run ends right away.
   schedule:
-    - cron: '23 4,10,16,22 * * *'
+    - cron: '23 */2 * * *'
 
 permissions:
   contents: read
@@ -58,14 +59,17 @@ jobs:
       # Exit code 2 means some employers could not be read. The page says which, so the search goes on.
       - name: Search for up to 20 minutes
         id: first
-        run: npm run -s scan -- --minutes 20 || [ $? -eq 2 ]
-      - run: npm run -s site
-      - uses: actions/upload-pages-artifact@v5
+        run: npm run -s scan -- --minutes 20 ${{ github.event_name == 'schedule' && '--if-due' || '' }} || [ $? -eq 2 ]
+      - if: steps.first.outputs.skip != 'true'
+        run: npm run -s site
+      - if: steps.first.outputs.skip != 'true'
+        uses: actions/upload-pages-artifact@v5
         with:
           name: first-look
           path: site
       - name: Put the list online
         id: page
+        if: steps.first.outputs.skip != 'true'
         uses: actions/deploy-pages@v5
         with:
           artifact_name: first-look
@@ -105,7 +109,7 @@ jobs:
           artifact_name: full-list
 
       - name: Keep what was read for the next search
-        if: always()
+        if: always() && steps.first.outputs.skip != 'true'
         uses: actions/cache/save@v6
         with:
           path: data

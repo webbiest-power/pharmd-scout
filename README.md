@@ -6,7 +6,7 @@ It is set up for 132 employers: insurers, pharmacy benefit managers, drug makers
 
 ## Free ways to run it
 
-- **GitHub.** Runs by itself four times a day and gives you a web page that opens on your phone. Your computer can stay off. The page and the code are public. It reads 83 of the 132 employers.
+- **GitHub.** Searches by itself about every six hours and gives you a web page that opens on your phone. Your computer can stay off. The page and the code are public. It reads 83 of the 132 employers.
 - **Your own computer.** Free, private, and has every feature. It searches only while the computer is on. It may also reach the other 49 employers. That has not been tried yet.
 
 ## Run it free on GitHub
@@ -25,6 +25,7 @@ Good to know:
 
 - Anyone with the address can open the page. It asks search engines not to list it. The only thing it shows about you is your GitHub name in the address.
 - The time of the last search is at the top of the page. A job can close between two searches.
+- GitHub often starts scheduled searches hours late and leaves some out. So it checks every two hours whether one is due. Most of those runs end within a minute.
 - Unclear jobs are listed under Sources, but you cannot show or drop them there. On this version everyone can open Sources. A private page needs a server.
 - The app keeps what it has read in GitHub's cache. If GitHub clears that, the next searches build it again, and "first seen" dates start over.
 - To change the employer list, edit `config/employers.json` on GitHub. A search starts when you save. If one is already running, yours starts after it.

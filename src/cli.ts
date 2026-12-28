@@ -9,12 +9,14 @@ import { insert, one, openDb, run } from './db.ts';
 import { publishedJobs, reviewQueue, sourceStatus, today } from './feed.ts';
 import { loadRegistry, syncRegistry } from './registry.ts';
 import { classifyPosting, cutOff, scan, ScanBusy } from './scan.ts';
+import { whatIsDue } from './worker.ts';
 
 const HELP = `PharmD Scout commands
 
   npm run scan                              Scan every employer now
   npm run scan -- --source prime-workday    Scan one source
   npm run scan -- --minutes 20              Stop after 20 minutes. The same command continues later
+  npm run scan -- --if-due                  Do nothing unless the last search is about six hours old or was cut off
   npm run cli -- status                     Show the last scan of each source
   npm run cli -- jobs [--days 30] [--view hidden]   List matches with links
   npm run cli -- review                     Show jobs that need a person to decide
@@ -32,7 +34,7 @@ const HELP = `PharmD Scout commands
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
-    source: { type: 'string', multiple: true }, max: { type: 'string' }, minutes: { type: 'string' }, days: { type: 'string' }, view: { type: 'string' }, note: { type: 'string' }, by: { type: 'string' },
+    source: { type: 'string', multiple: true }, max: { type: 'string' }, minutes: { type: 'string' }, 'if-due': { type: 'boolean' }, days: { type: 'string' }, view: { type: 'string' }, note: { type: 'string' }, by: { type: 'string' },
     degree: { type: 'string' }, views: { type: 'string' }, size: { type: 'string' }, seed: { type: 'string' }, at: { type: 'string' }, out: { type: 'string' },
   },
 });
@@ -46,6 +48,12 @@ switch (command) {
   case 'scan':
   case 'links': {
     syncRegistry(db, loadRegistry());
+    // GitHub starts scheduled searches hours late and drops some. So it asks often, and this decides. An hour early is fine.
+    if (values['if-due'] && whatIsDue(db, new Date(Date.now() + 3_600_000), 0)?.kind !== 'scan') {
+      if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'skip=true\n');
+      print('The last search is recent enough. Nothing to do yet.');
+      break;
+    }
     const minutes = Number(values.minutes ?? 0);
     if (!(minutes >= 0)) throw new Error('--minutes needs a number, such as 20');
     const limit = minutes === 0 ? undefined : setTimeout(() => {

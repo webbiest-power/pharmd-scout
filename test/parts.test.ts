@@ -580,6 +580,40 @@ describe('a scan that was cut off', () => {
       rmSync(folder, { recursive: true, force: true });
     }
   });
+  test('on GitHub, a scheduled run only searches when the last search is about six hours old or was cut off', async () => {
+    const silent = createServer();
+    silent.on('connect', () => {}); // Never answers, so a search that does start is stopped by its time limit.
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    const address = `http://127.0.0.1:${(silent.address() as AddressInfo).port}`;
+    const folder = mkdtempSync(join(tmpdir(), 'scout-due-'));
+    const output = join(folder, 'output');
+    const file = join(folder, 'scout.db');
+    const answer = async (hoursAgo: number, status: string) => {
+      const db = openDb(file);
+      const started = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+      run(db, 'DELETE FROM source_scans');
+      run(db, 'DELETE FROM scans');
+      run(db, "INSERT INTO scans(trigger, started_at, finished_at, status) VALUES ('cli', ?, ?, ?)", started, started, status);
+      db.close();
+      writeFileSync(output, '');
+      const child = spawn('npm run -s scan -- --source prime-workday --minutes 0.04 --if-due', {
+        shell: true, cwd: ROOT,
+        env: { ...process.env, DATABASE_PATH: file, GITHUB_OUTPUT: output, HTTPS_PROXY: address, https_proxy: address, NO_PROXY: '', no_proxy: '' },
+      });
+      assert.equal(await new Promise((resolve) => child.on('close', resolve)), 0);
+      return readFileSync(output, 'utf8').trim();
+    };
+    try {
+      assert.equal(await answer(2, 'finished'), 'skip=true');
+      assert.equal(await answer(4.8, 'finished_with_problems'), 'skip=true');
+      assert.equal(await answer(5.2, 'finished_with_problems'), 'more=true', 'due');
+      assert.equal(await answer(0.5, 'interrupted'), 'more=true', 'the rest is still to be read');
+    } finally {
+      silent.closeAllConnections();
+      silent.close();
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
   test('is read from the start when it is too old', async () => {
     const db = testDb();
     const site = new FakeWorkday([]);

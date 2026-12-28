@@ -49,7 +49,7 @@ const page = onePage({
   const { h } = view;
   const { builtAt, repository } = globalThis.SCOUT_PREVIEW;
   const search = repository ? h('a', { href: \`\${repository}/actions/workflows/find-jobs.yml\`, target: '_blank', rel: 'noopener noreferrer' }, 'Start a search on GitHub') : null;
-  if (search) document.getElementById('status-note').after(h('p', {}, 'Searches run by themselves four times a day. ', search.cloneNode(true), '.'));
+  if (search) document.getElementById('status-note').after(h('p', {}, 'Searches run by themselves about every six hours. ', search.cloneNode(true), '.'));
   const days = Math.floor((Date.now() - Date.parse(builtAt)) / 86_400_000);
   if (days >= 2) document.querySelector('#app .summary').after(h('p', { class: 'notice' }, \`This list is \${days} days old, so some jobs may have closed. \`, search ? [search, '.'] : ''));
 
