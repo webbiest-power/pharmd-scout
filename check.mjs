@@ -1,68 +1,47 @@
-// How many jobs of any kind employers posted on each of the last days, and which of them mention a pharmacist or a PharmD.
-// The app's own rules are only printed next to each find. They never decide what is listed here.
-import { all, openDb } from './src/db.ts';
+// Why the newest jobs on some lists cannot be opened, and how current two other lists are.
 import { loadRegistry, sourcesOf } from './src/registry.ts';
-import { connectors } from './src/connectors/index.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, htmlToBlocks } from './src/html.ts';
-import { classify } from './src/classify/index.ts';
-import { placeKind } from './src/classify/places.ts';
-import { isEmployerHost } from './src/registry.ts';
-const part = process.env.PART; const SINCE = '2026-12-24'; const TODAY = '2026-12-27';
+import { findJobPosting, pageText } from './src/html.ts';
+import { closureNotice } from './src/notices.ts';
+import { systemRecord } from './src/connectors/sitemap.ts';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const PHARM = /pharm\.?\s?-?ds?\b|doctor(?:ate)? (?:of|in) pharmacy|pharmacists?\b|\brph\b|\br\.\s?ph\b|pharmacy (?:degree|license|licensure)/i;
-const db = openDb();
-const names = Object.fromEntries(all(db, 'SELECT id, name FROM employers').map((r) => [r.id, r.name]));
-const show = async (where, employer, p) => {
-  const text = `${p.title}\n${p.description}`;
-  const result = await classify({ employer, title: p.title, description: p.description, locations: p.locations, countries: p.countries, workTypeLabel: p.workTypeLabel, employmentLabel: p.employmentLabel }, { semantic: null, ai: null });
-  console.log(`\nFIND ${where} | ${employer} | ${p.title} | posted ${p.postedOn} | ${p.locations.join('; ').slice(0, 120)} | label ${p.workTypeLabel ?? '-'} | app says ${result.decision}: ${result.reasons.join(' / ').slice(0, 200)} | ${p.url}`);
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  for (const l of lines.filter((l) => PHARM.test(l)).slice(0, 4)) { const at = l.search(PHARM); console.log(`   rx: ${l.slice(Math.max(0, at - 90), at + 110)}`); }
-  for (const l of lines.filter((l) => /remote|hybrid|telecommut|work (?:from|at) home|on-?site|virtual/i.test(l)).slice(0, 4)) { const at = l.search(/remote|hybrid|telecommut|work (?:from|at) home|on-?site|virtual/i); console.log(`   where: ${l.slice(Math.max(0, at - 80), at + 120)}`); }
-};
-if (part === 'saved') {
-  const last = all(db, 'SELECT MAX(last_seen_at) AS at FROM postings')[0].at; console.log(`SAVED data up to ${last}`);
-  for (const r of all(db, "SELECT posted_on, COUNT(*) AS n, SUM(CASE WHEN closed_at IS NULL THEN 1 ELSE 0 END) AS open FROM postings WHERE posted_on >= '2026-12-07' GROUP BY 1 ORDER BY 1")) console.log(`DAY ${r.posted_on} ${r.n} jobs read, ${r.open} still open`);
-  for (const r of all(db, "SELECT employer_id, SUM(posted_on='2026-12-21') a, SUM(posted_on='2026-12-22') b, SUM(posted_on='2026-12-23') c, SUM(posted_on='2026-12-24') d, SUM(posted_on='2026-12-25') e, SUM(posted_on='2026-12-26') f, SUM(posted_on='2026-12-27') g, SUM(posted_on='2026-12-28') h, SUM(posted_on IS NULL) u, COUNT(*) n, MAX(posted_on) m FROM postings GROUP BY 1 ORDER BY 1")) console.log(`EMPLOYER ${names[r.employer_id]} | 21:${r.a} 22:${r.b} 23:${r.c} 24:${r.d} 25:${r.e} 26:${r.f} 27:${r.g} 28:${r.h} | no date ${r.u} | all ${r.n} | newest ${r.m}`);
-  for (const r of all(db, "SELECT c.decision, COUNT(*) n FROM postings p JOIN classifications c ON c.posting_id=p.id WHERE p.posted_on IS NULL GROUP BY 1")) console.log(`NO DATE ${r.decision} ${r.n}`);
-  let n = 0;
-  for (const r of all(db, 'SELECT * FROM postings WHERE posted_on >= ? ORDER BY posted_on DESC, employer_id', SINCE)) {
-    if (!PHARM.test(`${r.title}\n${r.description}`)) continue; n += 1;
-    await show('saved', names[r.employer_id], { title: r.title, description: r.description, locations: JSON.parse(r.locations), countries: JSON.parse(r.countries), workTypeLabel: r.work_type_label, employmentLabel: r.employment_label, postedOn: r.posted_on, url: r.url });
-  }
-  console.log(`SAVED finds ${n}`);
-} else {
-  const turns = hostTurns(); const sources = sourcesOf(loadRegistry()).filter((s) => s.enabled && !['workday', 'smartrecruiters'].includes(s.connector) && (part === 'phenom') === (s.connector === 'phenom'));
-  const known = new Set(all(db, "SELECT source_id, key FROM listings WHERE disposition IN ('read','old','non_us','gone')").map((r) => `${r.source_id} ${r.key}`));
-  const started = Date.now(); const MINUTES = 38;
-  const work = async (given) => {
-    const source = { ...given, hosts: [...given.hosts] }; const name = names[source.employerId] ?? source.employerId;
-    const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: source.minDelayMs ?? 1000, turns, system: source.options.system ?? '' });
-    const context = { source, http, today: TODAY, timeZone: 'America/New_York', windowDays: 30, allowLink: (url) => { const { host } = new URL(url); if (isEmployerHost(host) && !source.hosts.includes(host)) source.hosts.push(host); } };
+const turns = hostTurns(); const sources = sourcesOf(loadRegistry()); const part = process.env.PART;
+const client = (s) => new PoliteClient({ allowedHosts: s.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: s.minDelayMs ?? 1000, turns, system: s.options.system ?? '' });
+const slug = (title) => title.replace(/[^\p{L}\p{N}—]+/gu, '-').replace(/^-+|-+$/g, '') || 'job';
+if (part === 'phenom') {
+  for (const id of ['humana-careers', 'merck-careers', 'sutter-careers', 'nyp-careers', 'trinity-careers', 'corewell-careers', 'abbott-careers', 'lilly-careers', 'cvs-careers', 'cigna-careers']) {
+    const s = sources.find((x) => x.id === id); const http = client(s); const base = s.options.site; const { origin, pathname } = new URL(base); const [, country, language] = pathname.split('/');
     try {
-      const outcome = await connectors[source.connector].list(context);
-      const dated = outcome.jobs.filter((j) => j.posted.on); const byDay = {}; for (const j of dated) if (j.posted.on >= '2026-12-19') byDay[j.posted.on.slice(5)] = (byDay[j.posted.on.slice(5)] ?? 0) + 1;
-      const fresh = outcome.jobs.filter((j) => !known.has(`${source.id} ${j.key}`) && (!j.posted.on || j.posted.on >= SINCE) && (j.posted.atLeastDaysOld ?? 0) < 5);
-      console.log(`LIST ${source.id} | ${name} | ${outcome.jobs.length} jobs, site says ${outcome.reportedTotal}, complete ${outcome.complete} | by day ${JSON.stringify(Object.fromEntries(Object.entries(byDay).sort()))} | not read by the app yet ${fresh.length}`);
-      const turn = (j) => (/remote|virtual|home|nationwide|telework/i.test(`${j.title} ${j.locationText} ${j.url}`) ? 0 : 1);
-      let read = 0, abroad = 0, recent = 0, finds = 0, failed = 0, left = 0;
-      for (const j of fresh.sort((a, b) => turn(a) - turn(b))) {
-        if (placeKind(j.locationText) === 'foreign') { abroad += 1; continue; }
-        if (Date.now() - started > MINUTES * 60000 || read >= 700) { left += 1; continue; }
-        try {
-          const raw = await connectors[source.connector].detail(context, j); read += 1; const postedOn = raw.posted.on ?? j.posted.on;
-          if (postedOn && postedOn < SINCE) continue; recent += 1;
-          const p = { title: raw.title || j.title, description: blocksToText(htmlToBlocks(raw.descriptionHtml)), locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel, postedOn, url: raw.url };
-          if (PHARM.test(`${p.title}\n${p.description}`)) { finds += 1; await show('fresh', name, p); }
-        } catch (e) { failed += 1; if (failed <= 2) console.log(`   ${source.id}: ${e.message}`); if (e.leaveAlone) break; }
+      const body = { lang: `${language}_${country}`, country, deviceType: 'desktop', siteType: 'external', pageName: 'search-results', pageId: 'page20', ddoKey: 'refineSearch', jobs: true, counts: true, all_fields: ['category'], selected_fields: {}, keywords: '', from: 0, size: 100, sort: { order: 'desc', field: 'dateCreated' }, sortBy: '', subsearch: '', global: true, clearAll: false, jdsource: 'facets', isSliderEnable: false, locationData: {} };
+      const answer = JSON.parse((await http.request(`${origin}/widgets`, { method: 'POST', accept: 'application/json', json: body, maxBytes: 60000000 })).text).refineSearch;
+      const jobs = answer.data.jobs.filter((j) => String(j.postedDate ?? '').slice(0, 10) >= '2026-12-24' || String(j.dateCreated ?? '').slice(0, 10) >= '2026-12-26').slice(0, 14);
+      console.log(`\nSITE ${id} total ${answer.totalHits}, newest created ${answer.data.jobs[0]?.dateCreated}, looking at ${jobs.length}; fields: ${Object.keys(jobs[0] ?? {}).join(',')}`);
+      for (const j of jobs) {
+        const key = s.options.addressHas === 'sequence' ? j.jobSeqNo : j.jobId ?? j.reqId;
+        const tries = [...new Set([`${base}/job/${key}/${slug(j.title)}`, `${base}/job/${j.jobSeqNo}/${slug(j.title)}`])]; const said = [];
+        for (const url of tries) {
+          try {
+            const page = await http.request(url); const posting = findJobPosting(page.text); const record = systemRecord(page.text);
+            said.push(`${page.status} ${page.finalUrl === url ? 'same' : page.finalUrl} data ${posting ? posting.datePosted : 'none'} record ${record ? `${record.posted} open ${record.open}` : 'none'} notice ${(closureNotice(pageText(page.text)) ?? '-').slice(0, 70)} size ${page.text.length}`);
+            if (posting) break;
+          } catch (e) { said.push(e.message); }
+        }
+        console.log(`JOB ${j.title.slice(0, 70)} | id ${j.jobId} req ${j.reqId} seq ${j.jobSeqNo} | posted ${j.postedDate} created ${j.dateCreated} updated ${j.dateUpdated ?? j.lastModified ?? '-'} | ${j.cityState ?? j.location ?? j.country} | remote ${j.remote ?? j.remoteType ?? j.workLocationType ?? '-'} | ${tries[0]}\n    ${said.join('\n    ')}`);
       }
-      if (fresh.length) console.log(`FRESH ${source.id} | opened ${read}, posted since Dec 24 ${recent}, mention pharmacy credentials ${finds}, abroad ${abroad}, failed ${failed}, not opened ${left}`);
-    } catch (e) { console.log(`LIST ${source.id} | ${name} | failed: ${e.message}`); }
-  };
-  if (part === 'phenom') {
-    // Newest first at the sites the app has not read in full.
-    const waiting = ['cvs', 'ascension', 'ssm', 'trinity', 'corewell', 'thermo', 'abbott'];
-    for (const s of sources.sort((a, b) => Number(waiting.some((w) => b.id.includes(w))) - Number(waiting.some((w) => a.id.includes(w))))) await work(s);
-  } else { const queue = [...sources]; await Promise.all(Array.from({ length: 8 }, async () => { for (let s = queue.shift(); s; s = queue.shift()) await work(s); })); }
+    } catch (e) { console.log(`SITE ${id} failed ${e.message}`); }
+  }
+} else if (part === 'lists') {
+  for (const id of ['commonspirit-careers', 'kaiser-careers', 'walgreens-careers', 'uhg-careers', 'elevance-careers', 'geisinger-careers', 'iqvia-careers']) {
+    const s = sources.find((x) => x.id === id); const http = client(s);
+    try {
+      const first = await http.request(s.options.sitemaps[0], { maxBytes: 60000000 }); let text = first.text;
+      const parts = [...text.matchAll(/<sitemap\b[^>]*>[\s\S]*?<loc>\s*([^<]+?)\s*<\/loc>[\s\S]*?<\/sitemap>/gi)].map((m) => m[1]); for (const p of parts.slice(0, 12)) text += (await http.request(p, { maxBytes: 60000000 })).text;
+      const isJob = new RegExp(s.options.jobUrlPattern, 'i'); const entries = [...text.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/gi)].map((m) => ({ url: /<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/i.exec(m[1])?.[1] ?? '', at: /<lastmod>\s*([^<]+?)\s*<\/lastmod>/i.exec(m[1])?.[1] ?? '-' })).filter((e) => isJob.test(e.url));
+      const days = {}; for (const e of entries) days[e.at.slice(0, 10)] = (days[e.at.slice(0, 10)] ?? 0) + 1;
+      console.log(`\nSITEMAP ${id} ${entries.length} jobs, ${parts.length} parts; last changed ${JSON.stringify(Object.fromEntries(Object.entries(days).sort().slice(-9)))}`);
+      const number = (u) => Number(/(\d{3,})\D*$/.exec(u)?.[1] ?? 0); const newest = [...entries].sort((a, b) => number(b.url) - number(a.url));
+      for (const e of [...newest.slice(0, 6), ...[...entries].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4)]) { const page = await http.request(e.url); const posting = findJobPosting(page.text); console.log(`  ${posting?.datePosted ?? 'no data'} | changed ${e.at} | page ${(/(?:date\s+posted|posted(?:\s+on)?|post date)\W{0,12}[\w/, ]{4,24}/i.exec(pageText(page.text)) ?? ['-'])[0].replace(/\s+/g, ' ')} | ${posting?.title ?? '-'} | ${e.url}`); }
+      for (const path of ['/search-jobs', '/search-jobs?orderby=date', '/en/search-jobs']) { try { const page = await http.request(new URL(path, s.options.sitemaps[0]).href, { maxBytes: 20000000 }); const total = /data-total-results="(\d+)"/i.exec(page.text)?.[1] ?? /(\d[\d,]*)\s+(?:jobs|results|openings)/i.exec(pageText(page.text))?.[1]; const links = [...new Set([...page.text.matchAll(/href="([^"]+)"/g)].map((m) => new URL(m[1].replace(/&amp;/g, '&'), page.finalUrl).href).filter((u) => isJob.test(u)))]; console.log(`  SEARCH ${path} ${page.status} says ${total} jobs, shows ${links.length}, not in the sitemap ${links.filter((u) => !entries.some((e) => e.url === u)).length}; highest number shown ${Math.max(0, ...links.map(number))} against ${number(newest[0]?.url ?? '')}`); break; } catch (e) { console.log(`  SEARCH ${path}: ${e.message}`); } }
+    } catch (e) { console.log(`SITEMAP ${id} failed ${e.message}`); }
+  }
 }
