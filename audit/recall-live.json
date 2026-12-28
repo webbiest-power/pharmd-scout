@@ -1,44 +1,66 @@
 {
- "checkedAt": "2026-12-27T23:53:00Z",
- "listFrom": "2026-12-27T23:50:48.656Z",
- "note": "Cigna and Cencora posted 41 jobs on December 21. Claude read all of them on the employers’ sites, whatever the title. Two fit, and the app shows both. The day and the employers were chosen before the first live list was online, but both jobs were already known to fit, so this is a weak test. Widened to a week, it was 3 of 3 from 155 jobs.",
- "before": {
-  "listFrom": "2026-12-27T21:02:00Z",
-  "reviewed": 41,
-  "eligible": 2,
-  "found": 1,
-  "eligibleHiddenTitle": 2,
-  "foundHiddenTitle": 1,
-  "missed": [
-   {
-    "requisitionId": "R2619655",
-    "title": "Infusion Managing Consultant",
-    "employer": "Cencora",
-    "url": "https://careers.cencora.com/us/en/job/R2619655/Infusion-Managing-Consultant",
-    "cause": "Its page had not been opened yet. The first look picked pages by words in their address, and this title has none of them."
-   }
-  ]
- },
- "after": {
-  "reviewed": 41,
-  "eligible": 2,
-  "found": 2,
-  "eligibleHiddenTitle": 2,
-  "foundHiddenTitle": 2,
-  "missed": [],
-  "extra": []
- },
- "week": {
-  "days": [
-   "2026-12-20",
-   "2026-12-26"
-  ],
-  "reviewed": 155,
-  "eligible": 3,
-  "found": 3,
-  "eligibleHiddenTitle": 3,
-  "foundHiddenTitle": 3,
-  "missed": [],
-  "extra": []
- }
+  "checkedAt": "2026-12-27T23:53:00Z",
+  "listFrom": "2026-12-27T23:50:48.656Z",
+  "note": "Cigna and Cencora posted 41 jobs on December 21. Claude read all of them on the employers’ sites, whatever the title. Two fit, and the app shows both. The day and the employers were chosen before the first live list was online, but both jobs were already known to fit, so this is a weak test. Widened to a week, it was 3 of 3 from 155 jobs.",
+  "before": {
+    "listFrom": "2026-12-27T21:02:00Z",
+    "reviewed": 41,
+    "eligible": 2,
+    "found": 1,
+    "eligibleHiddenTitle": 2,
+    "foundHiddenTitle": 1,
+    "missed": [
+      {
+        "requisitionId": "R2619655",
+        "title": "Infusion Managing Consultant",
+        "employer": "Cencora",
+        "url": "https://careers.cencora.com/us/en/job/R2619655/Infusion-Managing-Consultant",
+        "cause": "Its page had not been opened yet. The first look picked pages by words in their address, and this title has none of them."
+      }
+    ]
+  },
+  "after": {
+    "reviewed": 41,
+    "eligible": 2,
+    "found": 2,
+    "eligibleHiddenTitle": 2,
+    "foundHiddenTitle": 2,
+    "missed": [],
+    "extra": []
+  },
+  "week": {
+    "days": [
+      "2026-12-20",
+      "2026-12-26"
+    ],
+    "reviewed": 155,
+    "eligible": 3,
+    "found": 3,
+    "eligibleHiddenTitle": 3,
+    "foundHiddenTitle": 3,
+    "missed": [],
+    "extra": []
+  },
+  "later": "This check did not catch a bug that came to light later the same evening. At 27 career sites, new jobs were skipped for a day or more, until the site had added the data the app reads. The app now reads them right away. Claude opened the 56 jobs that were still affected. None was a match. Two of the 74 posting dates were wrong as well and are corrected.",
+  "newJobs": {
+    "checkedAt": "2026-12-28T01:33:00Z",
+    "careerSites": 27,
+    "pagesWithoutSearchData": 56,
+    "openedAfterFix": 56,
+    "matches": 0,
+    "postingDatesCorrected": [
+      {
+        "employer": "Geisinger",
+        "title": "Retail Pharmacist-Mail Order",
+        "from": "2026-11-30",
+        "to": "2026-11-23"
+      },
+      {
+        "employer": "ICON",
+        "title": "Scientific Lead (Medical Communications) – Immunology/Inflammation",
+        "from": "2026-12-09",
+        "to": "2026-12-07"
+      }
+    ]
+  }
 }

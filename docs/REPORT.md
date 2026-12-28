@@ -6,13 +6,13 @@ December 27, 2026
 
 - The app runs for free on GitHub. The live page is https://webbiest-power.github.io/pharmd-scout/
 - It is set to search by itself four times a day. That schedule had not started a search yet when this was written. The lists so far came from searches that started when the code was updated.
-- At 6:50 PM New York time on December 27 it showed 74 matching jobs from 28 employers, all posted in the last 30 days. 13 were from the last 7 days.
-- A title search for "pharmacist" would miss 52 of the 74, and 9 of the 13.
+- At 8:33 PM New York time on December 27 it showed 73 matching jobs from 27 employers, all posted in the last 30 days. 13 were from the last 7 days.
+- A title search for "pharmacist" would miss 52 of the 73, and 9 of the 13.
 - "Can users trust the results?" passed 13 of 13. "What did we miss?" found 2 of 2 after fixes and 1 of 2 before. Both samples are small.
-- The improvements from a second app went online at 7:23 PM. Both checks were repeated on that list with the same results, and not one of the 74 cards had changed.
+- A bug found that evening kept brand-new jobs off the list for a day or more at 27 career sites. It is fixed, and it had not hidden a match so far. See "The empty days" below.
 - This is not every job that fits. 49 of the 132 employers cannot be read from GitHub, and the first full read of the others was still going on when this was written.
 
-The live page changes with every search. The lists below are a copy from 6:50 PM New York time on December 27.
+The live page changes with every search. The lists below are a copy from 8:33 PM New York time on December 27.
 
 ## Matches, hidden jobs first
 
@@ -70,7 +70,7 @@ The live page changes with every search. The lists below are a copy from 6:50 PM
   https://careers.amgen.com/en/job/washington-d-c/scientific-associate-director-project-toxicologist/87/99510277760
 - Scientific Director, Medical Communications, Precision Medicine Group. PharmD accepted. Anywhere in the U.S. Posted Dec 11.
   https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6281782004
-- Scientific Lead (Medical Communications) – Immunology/Inflammation, ICON. PharmD accepted. Anywhere in the U.S. Posted Dec 9.
+- Scientific Lead (Medical Communications) – Immunology/Inflammation, ICON. PharmD accepted. Anywhere in the U.S. Posted Dec 7.
   https://careers.iconplc.com/job/rochester/scientific-lead-medical-communications-immunology-inflammation/3784/47573421312
 - Scientific Specialist - Medical Communications, Parexel. PharmD accepted. Anywhere in the U.S. Posted Dec 7.
   https://jobs.parexel.com/en/job/united-states/scientific-specialist-medical-communications/877/104317364032
@@ -137,7 +137,7 @@ The live page changes with every search. The lists below are a copy from 6:50 PM
 - Associate Medical Director - Market Access Marketing, Precision Medicine Group. PharmD preferred. Anywhere in the U.S. Posted Nov 30.
   https://job-boards.greenhouse.io/precisionmedicinegroup/jobs/6274694004
 
-### Posted 8 to 30 days ago, title says "pharmacist" (18)
+### Posted 8 to 30 days ago, title says "pharmacist" (17)
 
 - Clinical Pharmacist Strategy Lead, Humana. PharmD required. Anywhere in the U.S. Posted Dec 16, last day Jan 8.
   https://careers.humana.com/us/en/job/R-438636/Clinical-Pharmacist-Strategy-Lead
@@ -173,10 +173,8 @@ The live page changes with every search. The lists below are a copy from 6:50 PM
   https://jobs.cardinalhealth.com/search/jobdetails/prn-pharmacist-remote/928a656a-62d6-4018-a602-4aeee583d52c
 - Clinical Pharmacist Telepharmacy, CommonSpirit Health. License or pharmacist title, PharmD not named. California only. Posted Dec 10.
   https://www.commonspirit.careers/job/chicago/clinical-pharmacist-telepharmacy/35300/104451115712
-- Retail Pharmacist-Mail Order, Geisinger. License or pharmacist title, PharmD not named. Remote, states not stated. Posted Nov 30.
-  https://jobs.geisinger.org/job/harrisburg/retail-pharmacist-mail-order/12064/103685049936
 
-### Unclear, not shown in the list (37)
+### Unclear, not shown in the list (38)
 
 - Vice President, Strategic Pharma Partnerships & CDx Growth - Leica Biosystems, Danaher. The posting describes office or hybrid work, but says remote will be considered. Travel of up to 50% may mean a field-based role.
   https://jobs.danaher.com/global/en/job/DANAGLOBALR1323573EXTERNALENGLOBAL/Vice-President-Strategic-Pharma-Partnerships-CDx-Growth-Leica-Biosystems
@@ -242,6 +240,8 @@ The live page changes with every search. The lists below are a copy from 6:50 PM
   https://jobs.parexel.com/en/job/united-states/senior-patient-safety-project-lead-fsp/877/104394292352
 - Sr. Business Growth Pharmacist (MID), McKesson. The posting says remote in one place and office or hybrid in another.
   https://careers.mckesson.com/en/job/texas/sr-business-growth-pharmacist-mid/733/104396972160
+- Risk Mananger, Thermo Fisher Scientific. A pharmacy degree is named, but not the PharmD itself.
+  https://jobs.thermofisher.com/global/en/job/R-01375113/Risk-Mananger
 - Associate Director, Medical Affairs Training and Development, Alzheimer's Disease, Eisai. The posting may describe a field-based role.
   https://careers.eisai.com/us/en/job/R4304/Associate-Director-Medical-Affairs-Training-and-Development-Alzheimer-s-Disease
 - MTM Clinical Pharmacist, Cencora. The posting says the job is mostly remote, not fully remote.
@@ -255,94 +255,94 @@ The live page changes with every search. The lists below are a copy from 6:50 PM
 
 ## What was read
 
-83 of 132 employers can be read from GitHub's computers. What the app had read by 6:50 PM New York time on December 27:
+83 of 132 employers can be read from GitHub's computers. What the app had read by 8:33 PM New York time on December 27:
 
-- Abbott: likely jobs read, full list still to come
-- AbbVie: full list read, 1,787 listed, 978 read in full, 809 skipped as too old or outside the U.S., 23 s, 1 match
-- Amgen: full list read, 1,340 listed, 1,158 read in full, 182 skipped as too old or outside the U.S., 39 s, 7 matches
+- Abbott: full list read, 2,025 listed, 632 read in full, 1,393 skipped as too old or outside the U.S., 3 min
+- AbbVie: full list read, 1,787 listed, 978 read in full, 809 skipped as too old or outside the U.S., 24 s, 1 match
+- Amgen: full list read, 1,340 listed, 1,158 read in full, 182 skipped as too old or outside the U.S., 81 s, 7 matches
 - Ascension: likely jobs read, full list still to come
-- Astellas: full list read, 58 listed, 58 read in full, 65 s
-- AstraZeneca: full list read, 808 listed, 615 read in full, 193 skipped as too old or outside the U.S., 2 min
-- Baptist Health South Florida: partly read, 1,554 listed, 718 read in full, 833 skipped as too old or outside the U.S., 1 still to read, 1 page failed, 6 min
-- Baxter: full list read, 518 listed, 323 read in full, 195 skipped as too old or outside the U.S., 28 s
-- BD: full list read, 983 listed, 585 read in full, 398 skipped as too old or outside the U.S., 20 s
+- Astellas: full list read, 58 listed, 58 read in full, 2 min
+- AstraZeneca: full list read, 794 listed, 603 read in full, 191 skipped as too old or outside the U.S., 2 min
+- Baptist Health South Florida: full list read, 1,554 listed, 695 read in full, 859 skipped as too old or outside the U.S., 72 s
+- Baxter: full list read, 518 listed, 323 read in full, 195 skipped as too old or outside the U.S., 19 s
+- BD: full list read, 983 listed, 585 read in full, 398 skipped as too old or outside the U.S., 15 s
 - Blink Health: full list read, 72 listed, 21 read in full, 51 skipped as too old or outside the U.S., 1 s
 - Blue Cross Blue Shield of Massachusetts: full list read, 43 listed, 17 read in full, 26 skipped as too old or outside the U.S., 45 s
-- Boehringer Ingelheim: full list read, 894 listed, 894 read in full, 66 s, 1 match
+- Boehringer Ingelheim: full list read, 894 listed, 894 read in full, 69 s, 1 match
 - BridgeBio Pharma: full list read, 70 listed, 21 read in full, 49 skipped as too old or outside the U.S., 1 s, 1 match
-- Cardinal Health: full list read, 784 listed, 508 read in full, 276 skipped as too old or outside the U.S., 44 s, 2 matches
-- CareSource: full list read, 125 listed, 72 read in full, 53 skipped as too old or outside the U.S., 22 s
-- Cedars-Sinai: full list read, 914 listed, 259 read in full, 654 skipped as too old or outside the U.S., 2 min
+- Cardinal Health: full list read, 784 listed, 508 read in full, 276 skipped as too old or outside the U.S., 50 s, 2 matches
+- CareSource: full list read, 125 listed, 72 read in full, 53 skipped as too old or outside the U.S., 44 s
+- Cedars-Sinai: full list read, 912 listed, 259 read in full, 653 skipped as too old or outside the U.S., 35 s
 - Celea Therapeutics: full list read, 6 listed, 0 read in full, 6 skipped as too old or outside the U.S., 0 s
-- Cencora: full list read, 986 listed, 212 read in full, 774 skipped as too old or outside the U.S., 2 min, 4 matches
-- Clover Health: full list read, 50 listed, 12 read in full, 38 skipped as too old or outside the U.S., 2 s, 2 matches
+- Cencora: full list read, 983 listed, 212 read in full, 771 skipped as too old or outside the U.S., 2 min, 4 matches
+- Clover Health: full list read, 50 listed, 12 read in full, 38 skipped as too old or outside the U.S., 3 s, 2 matches
 - CommonSpirit Health: full list read, 6,022 listed, 1,656 read in full, 4,366 skipped as too old or outside the U.S., 2 min, 3 matches
-- Corewell Health: likely jobs read, full list still to come
-- CSL: partly read, 1,262 listed, 839 read in full, 422 skipped as too old or outside the U.S., 1 still to read, 1 page failed, 12 s
+- Corewell Health: full list read, 2,070 listed, 905 read in full, 1,165 skipped as too old or outside the U.S., 2 min
+- CSL: partly read, 1,262 listed, 839 read in full, 422 skipped as too old or outside the U.S., 1 still to read, 1 page failed, 20 s
 - CVS Health: likely jobs read, full list still to come
-- Danaher: full list read, 1,477 listed, 309 read in full, 1,168 skipped as too old or outside the U.S., 2 min
-- Dianthus Therapeutics: full list read, 7 listed, 4 read in full, 3 skipped as too old or outside the U.S., 1 s
-- Duke Health: full list read, 884 listed, 344 read in full, 539 skipped as too old or outside the U.S., 66 s
+- Danaher: full list read, 1,476 listed, 309 read in full, 1,167 skipped as too old or outside the U.S., 2 min
+- Dianthus Therapeutics: full list read, 7 listed, 4 read in full, 3 skipped as too old or outside the U.S., 0 s
+- Duke Health: full list read, 884 listed, 345 read in full, 539 skipped as too old or outside the U.S., 79 s
 - Eisai: full list read, 50 listed, 13 read in full, 37 skipped as too old or outside the U.S., 43 s
 - Elevance Health: full list read, 255 listed, 246 read in full, 9 skipped as too old or outside the U.S., 2 min, 2 matches
-- Eli Lilly: full list read, 799 listed, 289 read in full, 510 skipped as too old or outside the U.S., 2 min, 8 matches
+- Eli Lilly: full list read, 800 listed, 290 read in full, 510 skipped as too old or outside the U.S., 2 min, 8 matches
 - EMD Serono: full list read, 948 listed, 203 read in full, 745 skipped as too old or outside the U.S., 2 min
 - Fortrea: full list read, 321 listed, 45 read in full, 276 skipped as too old or outside the U.S., 83 s
-- Geisinger: full list read, 1,297 listed, 434 read in full, 863 skipped as too old or outside the U.S., 14 s, 1 match
+- Geisinger: full list read, 1,295 listed, 436 read in full, 859 skipped as too old or outside the U.S., 18 s, 1 match
 - GoldenScript: full list read, 2 listed, 0 read in full, 2 skipped as too old or outside the U.S., 0 s
-- GSK: full list read, 842 listed, 200 read in full, 642 skipped as too old or outside the U.S., 2 min
-- Health Care Service Corporation: full list read, 186 listed, 100 read in full, 86 skipped as too old or outside the U.S., 33 s, 1 match
+- GSK: full list read, 842 listed, 200 read in full, 642 skipped as too old or outside the U.S., 3 min
+- Health Care Service Corporation: full list read, 186 listed, 100 read in full, 86 skipped as too old or outside the U.S., 53 s, 1 match
 - Hello Heart: full list read, 35 listed, 9 read in full, 26 skipped as too old or outside the U.S., 1 s
-- Highmark Health: full list read, 1,796 listed, 728 read in full, 1,067 skipped as too old or outside the U.S., 74 s, 4 matches
-- Humana: likely jobs read, full list still to come
-- ICON: full list read, 920 listed, 690 read in full, 230 skipped as too old or outside the U.S., 13 s, 1 match
+- Highmark Health: full list read, 1,796 listed, 728 read in full, 1,067 skipped as too old or outside the U.S., 2 min, 4 matches
+- Humana: full list read, 2,307 listed, 861 read in full, 1,446 skipped as too old or outside the U.S., 7 min, 3 matches
+- ICON: full list read, 920 listed, 690 read in full, 230 skipped as too old or outside the U.S., 14 s, 1 match
 - Imagine Pediatrics: full list read, 9 listed, 4 read in full, 5 skipped as too old or outside the U.S., 1 s
 - Inizio, Inizio Medical: full list read, 12 listed, 0 read in full, 12 skipped as too old or outside the U.S., 0 s
 - Interra Health: full list read, 4 listed, 4 read in full, 0 s
-- IQVIA: full list read, 3,120 listed, 1,739 read in full, 1,381 skipped as too old or outside the U.S., 43 s, 2 matches
-- Jazz Pharmaceuticals: full list read, 63 listed, 21 read in full, 42 skipped as too old or outside the U.S., 13 s
-- Judi Health: full list read, 51 listed, 12 read in full, 39 skipped as too old or outside the U.S., 1 s
-- Kaiser Permanente: full list read, 3,104 listed, 1,380 read in full, 1,724 skipped as too old or outside the U.S., 85 s, 1 match
+- IQVIA: full list read, 3,120 listed, 1,739 read in full, 1,381 skipped as too old or outside the U.S., 48 s, 2 matches
+- Jazz Pharmaceuticals: full list read, 63 listed, 21 read in full, 42 skipped as too old or outside the U.S., 22 s
+- Judi Health: full list read, 51 listed, 12 read in full, 39 skipped as too old or outside the U.S., 2 s
+- Kaiser Permanente: full list read, 3,104 listed, 1,380 read in full, 1,724 skipped as too old or outside the U.S., 2 min, 1 match
 - Komodo Health: full list read, 21 listed, 5 read in full, 16 skipped as too old or outside the U.S., 0 s
-- Labcorp: full list read, 1,622 listed, 1,622 read in full, 42 s
+- Labcorp: full list read, 1,622 listed, 1,622 read in full, 43 s
 - Magellan Health: full list read, 410 listed, 138 read in full, 272 skipped as too old or outside the U.S., 2 min
 - Mayo Clinic: full list read, 1,458 listed, 517 read in full, 941 skipped as too old or outside the U.S., 2 min
-- McKesson: full list read, 696 listed, 332 read in full, 364 skipped as too old or outside the U.S., 39 s, 2 matches
-- Merck: full list read, 275 listed, 196 read in full, 78 skipped as too old or outside the U.S., 2 min
-- Molina Healthcare: full list read, 382 listed, 210 read in full, 172 skipped as too old or outside the U.S., 27 s
-- NewYork-Presbyterian: full list read, 292 listed, 238 read in full, 54 skipped as too old or outside the U.S., 21 s
+- McKesson: full list read, 696 listed, 332 read in full, 364 skipped as too old or outside the U.S., 54 s, 2 matches
+- Merck: full list read, 278 listed, 200 read in full, 78 skipped as too old or outside the U.S., 2 min
+- Molina Healthcare: full list read, 382 listed, 210 read in full, 172 skipped as too old or outside the U.S., 35 s
+- NewYork-Presbyterian: full list read, 293 listed, 239 read in full, 54 skipped as too old or outside the U.S., 24 s
 - Northwestern Medicine: full list read, 1,434 listed, 641 read in full, 793 skipped as too old or outside the U.S., 10 s
-- Novo Nordisk: full list read, 640 listed, 640 read in full, 53 s
-- Ochsner Health: full list read, 1,741 listed, 417 read in full, 1,324 skipped as too old or outside the U.S., 6 s
+- Novo Nordisk: full list read, 640 listed, 640 read in full, 39 s
+- Ochsner Health: full list read, 1,741 listed, 417 read in full, 1,324 skipped as too old or outside the U.S., 11 s
 - Omada Health: full list read, 23 listed, 5 read in full, 18 skipped as too old or outside the U.S., 0 s
-- Organon: full list read, 107 listed, 14 read in full, 93 skipped as too old or outside the U.S., 38 s
+- Organon: full list read, 104 listed, 14 read in full, 90 skipped as too old or outside the U.S., 38 s
 - Oscar Health: full list read, 160 listed, 48 read in full, 112 skipped as too old or outside the U.S., 1 s
 - Parexel: full list read, 259 listed, 123 read in full, 136 skipped as too old or outside the U.S., 2 min, 4 matches
 - Precision Medicine Group: full list read, 127 listed, 21 read in full, 106 skipped as too old or outside the U.S., 2 s, 3 matches
-- Remix Therapeutics: full list read, 9 listed, 3 read in full, 6 skipped as too old or outside the U.S., 1 s
-- Rightway: full list read, 30 listed, 14 read in full, 16 skipped as too old or outside the U.S., 1 s
-- Roche: full list read, 1,233 listed, 123 read in full, 1,110 skipped as too old or outside the U.S., 2 min
-- Roche, Flatiron Health: full list read, 39 listed, 21 read in full, 18 skipped as too old or outside the U.S., 2 s, 1 match
-- Roche, Genentech: full list read, 291 listed, 180 read in full, 111 skipped as too old or outside the U.S., 4 min
+- Remix Therapeutics: full list read, 9 listed, 3 read in full, 6 skipped as too old or outside the U.S., 0 s
+- Rightway: full list read, 30 listed, 14 read in full, 16 skipped as too old or outside the U.S., 2 s
+- Roche: full list read, 1,226 listed, 123 read in full, 1,103 skipped as too old or outside the U.S., 2 min
+- Roche, Flatiron Health: full list read, 39 listed, 21 read in full, 18 skipped as too old or outside the U.S., 1 s, 1 match
+- Roche, Genentech: full list read, 291 listed, 180 read in full, 111 skipped as too old or outside the U.S., 5 min
 - Roivant Sciences, Immunovant: full list read, 11 listed, 4 read in full, 7 skipped as too old or outside the U.S., 1 s
 - Roivant Sciences, Pulmovant: full list read, 3 listed, 1 read in full, 2 skipped as too old or outside the U.S., 0 s
-- RxSense: full list read, 3 listed, 1 read in full, 2 skipped as too old or outside the U.S., 1 s
-- Sanofi: full list read, 980 listed, 456 read in full, 524 skipped as too old or outside the U.S., 11 s
-- Sharp HealthCare: full list read, 444 listed, 132 read in full, 312 skipped as too old or outside the U.S., 6 s
-- Shields Health Solutions: full list read, 80 listed, 26 read in full, 54 skipped as too old or outside the U.S., 3 s, 4 matches
+- RxSense: full list read, 3 listed, 1 read in full, 2 skipped as too old or outside the U.S., 2 s
+- Sanofi: full list read, 980 listed, 456 read in full, 524 skipped as too old or outside the U.S., 13 s
+- Sharp HealthCare: full list read, 444 listed, 132 read in full, 312 skipped as too old or outside the U.S., 7 s
+- Shields Health Solutions: full list read, 80 listed, 26 read in full, 54 skipped as too old or outside the U.S., 4 s, 4 matches
 - Skyhawk Therapeutics: full list read, 3 listed, 3 read in full, 0 s
 - SmithRx: full list read, 10 listed, 6 read in full, 4 skipped as too old or outside the U.S., 1 s
-- SSM Health: likely jobs read, full list still to come
-- Sun Pharma: full list read, 305 listed, 305 read in full, 17 s
-- Sutter Health: likely jobs read, full list still to come
-- Takeda: full list read, 920 listed, 480 read in full, 440 skipped as too old or outside the U.S., 45 s, 2 matches
-- The Cigna Group: full list read, 450 listed, 140 read in full, 310 skipped as too old or outside the U.S., 2 min, 1 match
-- Thermo Fisher Scientific: likely jobs read, full list still to come
+- SSM Health: full list read, 2,035 listed, 896 read in full, 1,139 skipped as too old or outside the U.S., 2 min
+- Sun Pharma: full list read, 305 listed, 305 read in full, 19 s
+- Sutter Health: full list read, 1,377 listed, 774 read in full, 603 skipped as too old or outside the U.S., 88 s
+- Takeda: full list read, 920 listed, 480 read in full, 440 skipped as too old or outside the U.S., 69 s, 2 matches
+- The Cigna Group: full list read, 451 listed, 141 read in full, 310 skipped as too old or outside the U.S., 2 min, 1 match
+- Thermo Fisher Scientific: full list read, 3,076 listed, 736 read in full, 2,340 skipped as too old or outside the U.S., 2 min, 3 matches
 - Trinity Health: likely jobs read, full list still to come
-- UCB: full list read, 349 listed, 64 read in full, 285 skipped as too old or outside the U.S., 37 s
-- UnitedHealth Group: full list read, 6,488 listed, 2,980 read in full, 3,508 skipped as too old or outside the U.S., 69 s, 6 matches
+- UCB: full list read, 349 listed, 64 read in full, 285 skipped as too old or outside the U.S., 36 s
+- UnitedHealth Group: full list read, 6,486 listed, 2,979 read in full, 3,507 skipped as too old or outside the U.S., 86 s, 6 matches
 - Vytalize Health: full list read, 8 listed, 0 read in full, 8 skipped as too old or outside the U.S., 0 s
-- Walgreens: partly read, 500 listed, 500 read in full, 40 s
+- Walgreens: partly read, 500 listed, 500 read in full, 46 s
 
 "Read in full" counts pages opened in this or an earlier search. Pages that have not changed are not opened again. The time is for the last search of that site only.
 
@@ -399,6 +399,44 @@ The list held 13 jobs, fewer than 20, so every one was checked. Each was opened 
 
 Record: `audit/trust-live.json`. Both checks used the same saved search.
 
+## The empty days
+
+On the evening of December 27 the filters for 24 and 48 hours showed no jobs. The holiday weekend was the reason. Looking into it also brought a bug to light that kept brand-new jobs off the list.
+
+The holiday: Friday was Christmas, then came the weekend. The app had read these jobs of any kind, by the day they were posted:
+
+- Friday, Dec 18: 1,878
+- Saturday, Dec 19: 157
+- Sunday, Dec 20: 211
+- Monday, Dec 21: 2,178
+- Tuesday, Dec 22: 2,537
+- Wednesday, Dec 23: 1,885
+- Thursday, Dec 24: 1,080
+- Friday, Dec 25: 158
+- Saturday, Dec 26: 221
+- Sunday, Dec 27: 152
+
+- None of the jobs on the list was posted on a Saturday or Sunday, in any week.
+- About 340 of the jobs from December 25 to 27 were at Walgreens, nearly all in stores. At CVS Health, 7 of more than 17,000 open jobs had one of these dates.
+- Claude went through every job posted since December 24 that names a pharmacist or a PharmD, at every employer that can be read. None from December 25 to 27 fit. Two Danaher jobs from December 27 are unclear, because they only say that remote work may be possible. Labcorp and Novo Nordisk give no dates, and Walgreens shows only part of its list.
+
+The bug: 27 career sites, among them CVS Health, Cigna, Humana, Merck and Eli Lilly, put a new job online a day or more before they add the data the app was reading. Until then the app took a hidden "this job has been filled" text on those pages at its word and skipped the job.
+
+- Fixed: the app now reads the hiring system's own record, which is on the page as soon as the job is listed. On 78 pages that had both, the two held the same text, except for one list of skills.
+- Claude opened the 56 jobs that were still affected between 8:00 and 8:33 PM. All of them could be read, and none asked for a pharmacist or a PharmD.
+- Check 1 had not caught this, because it looked at a day almost a week back.
+
+Posting dates: at nine career sites some pages print an earlier posting day than the data behind them. The app now takes the earlier one. 2 of the 74 dates changed. A Geisinger job turned out to be older than 30 days and left the list.
+
+When a short period is empty, the page now says how many jobs were read from those days and when the newest one that fits was posted.
+
+By hand, in a normal browser, Claude also looked at the job searches of 9 employers the app cannot read: Arkansas Blue Cross, BlueCross BlueShield of Tennessee, Centene, Devoted Health, Horizon, Pfizer (first page only), Premier, Prime Therapeutics and Syneos Health (first page only). None showed a pharmacist or PharmD job from the last 3 days. Centene and Devoted Health do have older remote pharmacist jobs that are not on the list. Two were opened and fit:
+
+- Clinical Formulary Pharmacist, Centene. Pharmacist license, and a bachelor's degree or PharmD in pharmacy. Posted about Dec 22. The page gives December 29 as the end date and said "1 day left to apply" on the evening of December 27.
+  https://centene.wd5.myworkdayjobs.com/en-US/Centene_External/job/Remote-FL/Clinical-Formulary-Pharmacist_1672752-1
+- Clinical Pharmacist, Clinical Pharmacy Programs, Devoted Health. License in one of ten listed states, and later in at least five. Posted about Dec 10.
+  https://devoted.wd1.myworkdayjobs.com/en-US/Devoted/job/Remote-USA/Clinical-Pharmacist---Clinical-Pharmacy-Programs_R4015
+
 ## What the live search changed
 
 The first live lists were read against the employers' pages. What was wrong and is now fixed:
@@ -411,7 +449,7 @@ The first live lists were read against the employers' pages. What was wrong and 
 - Held back, now shown with a warning: jobs at McKesson and Highmark Health that are hybrid only for people near an office.
 - After a change of rules, jobs already online kept their old cards until their employer's turn came. Every search now checks the jobs already online first, and tests their links.
 
-Every card was also read next to its posting: PharmD, license, where you can live, pay, travel, hours, office rules and the last day to apply. At first 56 of 73 were fully right. After the fixes, 74 of 74 were. Record: `audit/cards-live.json`.
+Every card was also read next to its posting: PharmD, license, where you can live, pay, travel, hours, office rules and the last day to apply. At first 56 of 73 were fully right. After the fixes, 74 of 74 were. Two posting dates were corrected later that evening, see "The empty days". Record: `audit/cards-live.json`.
 
 ## Compared with a second app
 
@@ -438,13 +476,13 @@ The new sentence rules were tried on 10,833 saved postings that mention pharmacy
 A title search for "pharmacist" would miss:
 
 - Last 7 days: 9 of 13. PharmD required 2, accepted 2, preferred 5.
-- Last 30 days: 52 of 74. PharmD required 4, accepted 20, preferred 28.
+- Last 30 days: 52 of 73. PharmD required 4, accepted 20, preferred 28.
 
 "Not named" means the job asks for the license only.
 
 ## Automated tests
 
-271 of 271 pass. They cover how jobs are judged, dates, duplicates, closed pages, repeat scans, scans that were cut off, robots.txt, filters, the server and the free web page. Test jobs are made up, live only in memory and never reach the app.
+276 of 276 pass. They cover how jobs are judged, dates, duplicates, closed pages, repeat scans, scans that were cut off, robots.txt, filters, the server and the free web page. Test jobs are made up, live only in memory and never reach the app.
 
 A load test read 49,000 made-up jobs in 109 seconds and used 332 to 452 MB of memory.
 

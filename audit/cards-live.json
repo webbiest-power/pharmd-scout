@@ -1,102 +1,103 @@
 {
- "what": "Every card of the last 30 days was read next to its posting: PharmD, license, where you can live, pay, travel, hours, office rules and the last day to apply.",
- "before": {
-  "listFrom": "2026-12-27T22:47:00Z",
-  "cards": 73,
-  "right": 56,
-  "wrong": [
-   {
-    "employer": "Clover Health",
-    "title": "Clinical Pharmacist, Behavioral Health",
-    "what": "PharmD and license: both are required, the card said they were not named"
-   },
-   {
-    "employer": "Clover Health",
-    "title": "Clinical Pharmacist, Part D Interventions",
-    "what": "PharmD and license: both are required, the card said they were not named"
-   },
-   {
-    "employer": "Ascension",
-    "title": "Senior Director Infusion Pharmacy Operations",
-    "what": "License: required, the card said it was not stated"
-   },
-   {
-    "employer": "Cardinal Health",
-    "title": "PRN Pharmacist, Remote",
-    "what": "License: a list of ten states was missing. The last day to apply was missing too"
-   },
-   {
-    "employer": "Eli Lilly",
-    "title": "Sr. Director - ExploR&D Regulatory Writing and Capabilities",
-    "what": "Where: open across the U.S., the card named three states with offices"
-   },
-   {
-    "employer": "CommonSpirit Health",
-    "title": "Clinical Pharmacist Telepharmacy",
-    "what": "Where: California only, the card said it was not stated"
-   },
-   {
-    "employer": "AbbVie",
-    "title": "Senior Manager, Regulatory Affairs US Advertising and Promotion - Immunology - Remote",
-    "what": "Where: not stated, the card said anywhere in the U.S."
-   },
-   {
-    "employer": "Parexel",
-    "title": "Scientific Specialist Medical Communications (Dec 16)",
-    "what": "Pay: missing"
-   },
-   {
-    "employer": "Parexel",
-    "title": "Scientific Specialist - Medical Communications (Dec 7)",
-    "what": "Pay: missing"
-   },
-   {
-    "employer": "Roche",
-    "title": "Associate, Clinical Content - Flatiron Assist Content",
-    "what": "Travel: a health benefit was read as travel for the job"
-   },
-   {
-    "employer": "UnitedHealth Group",
-    "title": "CEO, CPS Solutions",
-    "what": "Office rule for people near Minneapolis or Washington, D.C.: missing"
-   },
-   {
-    "employer": "CVS Health",
-    "title": "Clinical Pharmacist - Medicaid Prior Authorization",
-    "what": "Last day to apply: missing"
-   },
-   {
-    "employer": "CVS Health",
-    "title": "Lead Director, Payer Relations",
-    "what": "Last day to apply: missing"
-   },
-   {
-    "employer": "The Cigna Group",
-    "title": "Managed Care Resident - Remote - Express Scripts (Health Plans)",
-    "what": "Last day to apply: missing"
-   },
-   {
-    "employer": "Cardinal Health",
-    "title": "Scientist III, Medical Writing (Urology)",
-    "what": "Last day to apply: missing"
-   },
-   {
-    "employer": "Humana",
-    "title": "Clinical Pharmacist Strategy Lead",
-    "what": "Last day to apply: missing"
-   },
-   {
-    "employer": "ICON",
-    "title": "Scientific Lead (Medical Communications) – Immunology/Inflammation",
-    "what": "Where: remote anywhere in the U.S., the card said the states were not stated"
-   }
-  ]
- },
- "after": {
-  "listFrom": "2026-12-27T23:50:48.656Z",
-  "cards": 74,
-  "right": 74,
-  "wrong": [],
-  "how": "The 17 corrected cards and the one new card were compared with their postings again. The other 56 had not changed."
- }
+  "what": "Every card of the last 30 days was read next to its posting: PharmD, license, where you can live, pay, travel, hours, office rules and the last day to apply.",
+  "before": {
+    "listFrom": "2026-12-27T22:47:00Z",
+    "cards": 73,
+    "right": 56,
+    "wrong": [
+      {
+        "employer": "Clover Health",
+        "title": "Clinical Pharmacist, Behavioral Health",
+        "what": "PharmD and license: both are required, the card said they were not named"
+      },
+      {
+        "employer": "Clover Health",
+        "title": "Clinical Pharmacist, Part D Interventions",
+        "what": "PharmD and license: both are required, the card said they were not named"
+      },
+      {
+        "employer": "Ascension",
+        "title": "Senior Director Infusion Pharmacy Operations",
+        "what": "License: required, the card said it was not stated"
+      },
+      {
+        "employer": "Cardinal Health",
+        "title": "PRN Pharmacist, Remote",
+        "what": "License: a list of ten states was missing. The last day to apply was missing too"
+      },
+      {
+        "employer": "Eli Lilly",
+        "title": "Sr. Director - ExploR&D Regulatory Writing and Capabilities",
+        "what": "Where: open across the U.S., the card named three states with offices"
+      },
+      {
+        "employer": "CommonSpirit Health",
+        "title": "Clinical Pharmacist Telepharmacy",
+        "what": "Where: California only, the card said it was not stated"
+      },
+      {
+        "employer": "AbbVie",
+        "title": "Senior Manager, Regulatory Affairs US Advertising and Promotion - Immunology - Remote",
+        "what": "Where: not stated, the card said anywhere in the U.S."
+      },
+      {
+        "employer": "Parexel",
+        "title": "Scientific Specialist Medical Communications (Dec 16)",
+        "what": "Pay: missing"
+      },
+      {
+        "employer": "Parexel",
+        "title": "Scientific Specialist - Medical Communications (Dec 7)",
+        "what": "Pay: missing"
+      },
+      {
+        "employer": "Roche",
+        "title": "Associate, Clinical Content - Flatiron Assist Content",
+        "what": "Travel: a health benefit was read as travel for the job"
+      },
+      {
+        "employer": "UnitedHealth Group",
+        "title": "CEO, CPS Solutions",
+        "what": "Office rule for people near Minneapolis or Washington, D.C.: missing"
+      },
+      {
+        "employer": "CVS Health",
+        "title": "Clinical Pharmacist - Medicaid Prior Authorization",
+        "what": "Last day to apply: missing"
+      },
+      {
+        "employer": "CVS Health",
+        "title": "Lead Director, Payer Relations",
+        "what": "Last day to apply: missing"
+      },
+      {
+        "employer": "The Cigna Group",
+        "title": "Managed Care Resident - Remote - Express Scripts (Health Plans)",
+        "what": "Last day to apply: missing"
+      },
+      {
+        "employer": "Cardinal Health",
+        "title": "Scientist III, Medical Writing (Urology)",
+        "what": "Last day to apply: missing"
+      },
+      {
+        "employer": "Humana",
+        "title": "Clinical Pharmacist Strategy Lead",
+        "what": "Last day to apply: missing"
+      },
+      {
+        "employer": "ICON",
+        "title": "Scientific Lead (Medical Communications) – Immunology/Inflammation",
+        "what": "Where: remote anywhere in the U.S., the card said the states were not stated"
+      }
+    ]
+  },
+  "after": {
+    "listFrom": "2026-12-27T23:50:48.656Z",
+    "cards": 74,
+    "right": 74,
+    "wrong": [],
+    "how": "The 17 corrected cards and the one new card were compared with their postings again. The other 56 had not changed."
+  },
+  "dates": "Later that evening, posting dates were compared with the day printed on the page, where the page prints one. 2 of 74 were too recent, at Geisinger (Nov 23, not Nov 30) and ICON (Dec 7, not Dec 9). Both are corrected, and the Geisinger job is now older than 30 days."
 }

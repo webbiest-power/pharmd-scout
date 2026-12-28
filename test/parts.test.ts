@@ -401,6 +401,9 @@ describe('filters', () => {
     assert.deepEqual(why.lines, ['The app read 518 jobs of any kind posted since Friday, Dec 25. None fit.', 'The newest one that fits is from Thursday, Dec 24.']);
     assert.equal(why.byDay, 'Jobs read, by posting day: Mon 0, Tue 0, Wed 1,609, Thu 1,007, Fri 157, Sat 216, Sun 143.');
     assert.equal(why.instead, 7);
+    // Unclear jobs from those days are not kept quiet.
+    const unclear = (unclearByDay: Record<string, number>) => whyEmpty(2, { readByDay, unclearByDay, newestOn: '2026-12-24' }, '2026-12-27').lines[1];
+    assert.deepEqual([unclear({ '2026-12-27': 2, '2026-12-24': 1 }), unclear({ '2026-12-26': 1 }), unclear({ '2026-12-24': 1 })], ['2 are unclear. You find them under Sources.', 'One is unclear. You find it under Sources.', 'The newest one that fits is from Thursday, Dec 24.']);
     // Nothing read from those days is another answer than nothing that fits.
     assert.deepEqual(whyEmpty(1, { readByDay: { '2026-12-10': 5 }, newestOn: '2026-12-10' }, '2026-12-27'), { lines: ['The app has not read any job from these days yet.', 'The newest one that fits is from Thursday, Dec 10.'], byDay: '', instead: 30 });
     // An older saved copy does not know what was read, so nothing is claimed.

@@ -27,6 +27,7 @@
     section('What did it miss?',
       h('p', { class: `verdict${recall.after.found === recall.after.eligible ? '' : ' open'}` }, `${recall.after.found} of ${recall.after.eligible} found`),
       h('p', {}, recall.note),
+      recall.later && h('p', {}, recall.later),
       h('dl', { class: 'facts long' },
         fact('Jobs read', `${key.jobs.length}, every job both employers posted that day`),
         fact('Before fixes', `${recall.before.found} of ${recall.before.eligible} found`),

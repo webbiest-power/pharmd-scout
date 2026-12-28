@@ -89,15 +89,18 @@ const dayName = (day, weekday) => new Date(`${day}T12:00:00Z`).toLocaleDateStrin
 
 /**
  * Why a short period has no jobs: how much was read from those days, how that compares with the days before, and when
- * the newest job that fits was posted. `instead` is the shortest period that does have one.
+ * the newest job that fits was posted. `instead` is the shortest period that does have one. Only pages that show unclear
+ * jobs to everyone pass on how many there are.
  */
-export function whyEmpty(days, { readByDay, newestOn = null }, today) {
+export function whyEmpty(days, { readByDay, unclearByDay, newestOn = null }, today) {
   const back = (count) => new Date(Date.parse(`${today}T12:00:00Z`) - count * 86_400_000).toISOString().slice(0, 10);
   const count = (number) => number.toLocaleString('en-US');
-  const read = Object.entries(readByDay ?? {}).filter(([day]) => ageInDays(day, today) <= days).reduce((total, [, jobs]) => total + jobs, 0);
+  const within = (byDay) => Object.entries(byDay ?? {}).filter(([day]) => ageInDays(day, today) <= days).reduce((total, [, jobs]) => total + jobs, 0);
+  const [read, unclear] = [within(readByDay), within(unclearByDay)];
   const lines = [];
   if (readByDay && read === 0) lines.push('The app has not read any job from these days yet.');
   else if (read > 0) lines.push(`The app read ${count(read)} ${read === 1 ? 'job' : 'jobs'} of any kind posted since ${dayName(back(days), 'long')}. None ${read === 1 ? 'fits' : 'fit'}.`);
+  if (unclear > 0) lines.push(`${unclear === 1 ? 'One is' : `${count(unclear)} are`} unclear. You find ${unclear === 1 ? 'it' : 'them'} under Sources.`);
   if (newestOn) lines.push(`The newest one that fits is from ${dayName(newestOn, 'long')}.`);
   const week = [6, 5, 4, 3, 2, 1, 0].map(back);
   return {
