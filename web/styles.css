@@ -201,6 +201,26 @@ summary { cursor: pointer; font-weight: 650; padding: .6rem 0; }
 .plain-list { display: grid; gap: .5rem; list-style: disc; padding-left: 1.1rem; }
 #report { padding-bottom: 1rem; }
 
+/* On a phone the jobs matter more than the header: the pages sit next to the name, and the bar chart goes. */
+@media (max-width: 33.99rem) {
+  .capsule { display: none; }
+  .capsule-key { margin-top: .4rem; }
+  .vial:has(.preview-nav) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-inline: 1rem; }
+  .vial:has(.preview-nav) > .wrap { width: auto; margin: 0; }
+  .vial:has(.preview-nav) .brand { gap: .45rem; font-size: 1.0625rem; }
+  .vial:has(.preview-nav) .brand img { width: 30px; height: 30px; }
+  .preview-nav { display: flex; gap: 0; padding: 0; }
+  .preview-nav button { padding-inline: .45rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: .9375rem; }
+  .preview-nav button[aria-current] { background: transparent; border-bottom-color: var(--ink); color: var(--ink); font-weight: 750; }
+}
+@media (max-width: 23.99rem) {
+  .vial:has(.preview-nav) .brand { gap: .35rem; font-size: 1rem; }
+  .vial:has(.preview-nav) .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .preview-nav button { padding-inline: .3rem; }
+  .list-tools { column-gap: .4rem; font-size: .9375rem; }
+  .list-tools .switch { gap: .45rem; }
+  .sort select { padding-inline: .35rem .1rem; }
+}
 @media (min-width: 34rem) {
   .actions { grid-template-columns: auto auto; justify-content: start; }
   .job-body, .job-top { padding-inline: 1.25rem; }

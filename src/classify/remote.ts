@@ -95,7 +95,7 @@ const flat = (text: string): string => text.replace(/\b([A-Z])\.\s?(?=[A-Z]\.)/g
 const REGULAR_ATTENDANCE = /\b(?:must|required|expected|attend|work|report|be|come|spend)\b[^.;]{0,60}\b(?:on[- ]?(?:site|campus)|(?:in|at|to|from)\s+(?:our\s+|the\s+|an?\s+|your\s+)?(?:\w+\s+){0,2}(?:office|headquarters|hq|campus|facility))\b[^.;]{0,30}\b(?:weekly|monthly|(?:every|each)\s+(?:other\s+)?(?:week|month|day)|daily|(?:once|twice|three\s+times)\s+(?:a|per|each)\s+(?:week|month)|(?:mon|tues|wednes|thurs|fri)days?)\b/i;
 const ELSEWHERE = /\bhome\s+office\b|\b(?:clients?|customers?|patients?|(?<!team\s)members?|providers?|vendors?|sponsors?|stores?)\b/i;
 /** "Remote work is limited to one day per week", "work from home up to two days". */
-const REMOTE_DAYS = new RegExp(String.raw`\b(?:remote(?:ly)?(?:\s+work(?:ing)?)?|work(?:ing)?\s+(?:from|at)\s+home|wfh|telecommut\w+|telework\w*)(?:\s+\w+){0,2}\s+(?:limited\s+to|up\s+to|only|(?:a\s+)?maximum\s+of)\s+${NUMBER}\s*(?:\(\d\)\s*)?days?\b|\b(?:remotely|(?:from|at)\s+home)\s+${NUMBER}\s*(?:\(\d\)\s*)?days?\s+(?:a|per|each|every|\/)\s*week\b`, 'i');
+const REMOTE_DAYS = new RegExp(String.raw`\b(?:remote(?:ly)?(?:\s+work(?:ing)?)?|work(?:ing)?\s+(?:from|at)\s+home|wfh|telecommut\w+|telework\w*)(?:\s+\w+){0,2}\s+(?:limited\s+to|up\s+to|only|(?:a\s+)?maximum\s+of)\s+${NUMBER}\s*(?:\(\d\)\s*)?days?\b|\b(?:remotely|(?:from|at)\s+home)\s+(?:[1-4]|one|two|three|four)\s*(?:\(\d\)\s*)?days?\s+(?:a|per|each|every|\/)\s*week\b`, 'i');
 /** "Required to adhere to company in-office policies." */
 const OFFICE_POLICY = /\b(?:adhere|follow|comply|subject)\b[^.;]{0,60}\bin[- ]office\b[^.;]{0,30}\b(?:polic(?:y|ies)|requirements?|expectations?|schedules?)\b/i;
 /** A set share of time or number of days in an office, however it is worded. */
@@ -209,7 +209,7 @@ export function readRemote(title: string, locations: string[], workType: string 
   const onsite: Excerpt[] = [
     ...(ONSITE_LABEL.test(title) ? [{ text: title, from: 'title' as const }] : []),
     ...labels.filter((label) => ONSITE_LABEL.test(label.text)),
-    ...readable.filter((segment) => mandatory(segment) && (ONSITE.test(segment.text) || rulesOutRemote(segment.text) || (WORK_IN_OFFICE.test(segment.text) && !OPTIONAL.test(segment.text)))).map(describe),
+    ...readable.filter((segment) => mandatory(segment) && (ONSITE.test(segment.text) || rulesOutRemote(segment.text) || (WORK_IN_OFFICE.test(segment.text) && !OPTIONAL.test(segment.text) && !ELSEWHERE.test(segment.text)))).map(describe),
     ...segments.filter((segment) => ONSITE_TAG.test(segment.text)).map(describe),
   ];
   const field: Excerpt[] = [
