@@ -101,7 +101,8 @@
               "facts": [
                 "Travel:\\s.+"
               ]
-            }
+            },
+            "printsDate": "month first"
           },
           "minDelayMs": 1000,
           "notes": "robots.txt closes /search-jobs/, so the site's search is never used. Job numbers in the address rise over time, so the newest are read first and a scan stops once pages are older than 30 days. Applications open on the employer's Taleo site, which is linked but never visited. Checked 2026-12-27."
@@ -189,7 +190,8 @@
             "dated": true,
             "onPage": {
               "requisition": "Job Reference:\\s*(JR\\d+)"
-            }
+            },
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 3000
@@ -604,7 +606,8 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -1314,7 +1317,8 @@
             "onPage": {
               "places": "\\bLOCATION:\\s*(.+?)\\s+WORK LOCATION TYPE:",
               "workType": "\\bWORK LOCATION TYPE:\\s*(.+?)\\s+DATE POSTED"
-            }
+            },
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2291,7 +2295,8 @@
             "placePattern": "/job/([^/]+)/",
             "onPage": {
               "places": "^(Remote, USA)\\b"
-            }
+            },
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -2482,7 +2487,8 @@
             "placePattern": "/job/([^/]+)/",
             "onPage": {
               "workType": "^Remote Working\\s*\\n\\s*(.+)"
-            }
+            },
+            "printsDate": "day first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3332,7 +3338,8 @@
               "facts": [
                 "Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+"
               ]
-            }
+            },
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3361,7 +3368,8 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000
@@ -3423,7 +3431,8 @@
             "jobUrlPattern": "/job/[^/]+/[^/]+/\\d+/\\d+",
             "idPattern": "/(\\d+)/?$",
             "newestFirst": true,
-            "placePattern": "/job/([^/]+)/"
+            "placePattern": "/job/([^/]+)/",
+            "printsDate": "month first"
           },
           "notes": "Checked December 27, 2026 from GitHub's computers: the site's rules file allows reading its job pages, and its public list and job pages answer.",
           "minDelayMs": 1000

@@ -42,6 +42,7 @@ const page = onePage({
   site.today = new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   site.jobs = site.jobs.filter((job) => !(job.closesOn && !job.closesEstimated && job.closesOn < site.today) && !(job.postedOn && filter.ageInDays(job.postedOn, site.today) > 30));
   site.meta.monthTotal = site.jobs.filter((job) => job.postedOn).length;
+  site.meta.newestOn = site.jobs.map((job) => job.postedOn).filter(Boolean).sort().at(-1) ?? null;
 }`,
   after: `${reportPage()}
 {

@@ -22,7 +22,8 @@ import { judgePage } from '../src/verify.ts';
 import { ScanBusy } from '../src/scan.ts';
 import { one, openDb, run, setMeta } from '../src/db.ts';
 import { whatIsDue } from '../src/worker.ts';
-import { applyFilters, fromParams, openToState, summarize, toParams } from '../web/filter.js';
+import { newestOn, readByDay as readByDayOf } from '../src/feed.ts';
+import { applyFilters, fromParams, openToState, summarize, toParams, whyEmpty } from '../web/filter.js';
 import { feedAt, FakeWorkday, PHARMD_REQUIRED, runScan, TEST_REGISTRY, testDb } from './helpers.ts';
 
 describe('robots.txt', () => {
@@ -251,6 +252,33 @@ describe('other hiring systems', () => {
     const remaining = JSON.stringify([{ cityState: 'Remote, Indiana', locationId: 'REC_JOB_POST_LOC_US_Remote' }]);
     assert.deepEqual(read({ locationName: 'US, Indianapolis IN', remainingLocs: remaining }, { jobLocation: two }).locations, ['Indianapolis, Indiana, United States', 'US Remote']);
   });
+  test('a brand-new job is read from that record until the site adds its search-engine data', () => {
+    const url = 'https://careers.example.org/us/en/job/R-7/Drug-Information-Lead';
+    const record = (job: object) => `<h2>We're sorry… the job you are trying to apply for has been filled.</h2><script>phApp.ddo = ${JSON.stringify({ jobDetail: { data: { job: {
+      title: 'Drug Information Lead', jobId: 'R-7', reqId: 'MN466', postedDate: '2026-12-27T00:00:00.000+0000', type: 'Full time', description: '<p>PharmD required.</p><ul><li>This role is fully remote.</li></ul>', applyUrl: 'https://jobs.example/apply', postingStatus: 'OPEN',
+      multi_location: [{ city: 'Raleigh', state: 'North Carolina', country: 'United States of America' }, { city: 'Remote', state: 'Illinois', cityState: 'Remote, Illinois', locationName: 'Remote, Illinois', country: 'United States of America' }], ...job } } } })};</script>`;
+    const read = (job: object = {}) => readJobPage(context({}, {}), record(job), url, 'R-7');
+    const detail = read();
+    assert.deepEqual([detail.requisitionId, detail.title, detail.posted.on, detail.employmentLabel, detail.open], ['R-7', 'Drug Information Lead', '2026-12-27', 'Full time', null]);
+    assert.deepEqual([detail.locations, detail.countries], [['Raleigh, North Carolina, United States of America', 'Remote, Illinois'], ['United States of America']]);
+    assert.equal(detail.descriptionHtml, '<p>PharmD required.</p><ul><li>This role is fully remote.</li></ul>');
+    // Some sites name one place outside the list.
+    assert.deepEqual(read({ multi_location: null, city: 'Miami', state: 'Florida', country: 'USA' }).locations, ['Miami, Florida, USA']);
+    // The Apply link of such a page passes the test. Another job at the same address does not, and a page without a record is closed.
+    const judge = (text: string) => judgePage({ requisitionId: 'R-7', title: 'Drug Information Lead', url, listingKey: 'R-7' }, { status: 200, finalUrl: url, text }).state;
+    assert.deepEqual([judge(record({})), judge(record({ jobId: 'R-8', title: 'Store Manager' })), judge(record({ postingStatus: 'CLOSED' })), judge(record({ title: null }))], ['open', 'mismatch', 'closed', 'closed']);
+    assert.throws(() => readJobPage(context({}, {}), record({ title: null }), url, 'R-7'), /Closure notice/);
+  });
+  test('the posting day printed on the page beats a later day in its search-engine data', () => {
+    const read = (printed: string, printsDate?: string) => readJobPage(context({ printsDate }, {}), `<h1>Pharmacist</h1><p>${printed}</p><script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Pharmacist', datePosted: '2026-12-23', identifier: 'A1', description: '<p>License required</p>' })}</script>`, 'https://careers.example.org/job/1', null).posted.on;
+    assert.equal(read('Date posted: 12/04/2026 Overtime status', 'month first'), '2026-12-04');
+    assert.equal(read('DATE POSTED: Dec. 22, 2026', 'month first'), '2026-12-22');
+    assert.equal(read('Posting Date</p><p>12/16/2026', 'month first'), '2026-12-16');
+    assert.equal(read('Date posted 07/12/2026', 'day first'), '2026-12-07');
+    // A later day is a refresh, and sites the registry does not name are left as they are.
+    assert.equal(read('Date posted: 12/26/2026', 'month first'), '2026-12-23');
+    assert.deepEqual([read('Date posted: 12/04/2026'), read('No date here', 'month first')], ['2026-12-23', '2026-12-23']);
+  });
   test('the hidden "has been filled" panel on such pages closes nothing, but the record and visible notices do', () => {
     const identity = { requisitionId: 'R-1', title: 'Medical Writer', url: 'https://careers.example.org/us/en/job/R-1/Medical-Writer', listingKey: 'R-1' };
     const judge = (text: string) => judgePage(identity, { status: 200, finalUrl: identity.url, text }).state;
@@ -366,6 +394,18 @@ describe('filters', () => {
     const in_ = (sort: string) => applyFilters(jobs.map((job) => (job.requisitionId === 'R-3' ? { ...job, closesOn: '2026-12-30' } : job)), { days: 30, sort }, '2026-12-27').map((job) => job.requisitionId);
     assert.deepEqual([in_('newest'), in_('hidden'), in_('pay')[0], in_('closing')[0]], [['R-1', 'R-2', 'R-3'], ['R-2', 'R-3', 'R-1'], 'R-1', 'R-3']);
     assert.deepEqual(in_('anything else'), in_('newest'));
+  });
+  test('an empty short period says what was read and when the newest job that fits was posted', () => {
+    const readByDay = { '2026-12-18': 1528, '2026-12-23': 1609, '2026-12-24': 1007, '2026-12-25': 157, '2026-12-26': 216, '2026-12-27': 143, '2026-12-28': 2 };
+    const why = whyEmpty(2, { readByDay, newestOn: '2026-12-24' }, '2026-12-27');
+    assert.deepEqual(why.lines, ['The app read 518 jobs of any kind posted since Friday, Dec 25. None fit.', 'The newest one that fits is from Thursday, Dec 24.']);
+    assert.equal(why.byDay, 'Jobs read, by posting day: Mon 0, Tue 0, Wed 1,609, Thu 1,007, Fri 157, Sat 216, Sun 143.');
+    assert.equal(why.instead, 7);
+    // Nothing read from those days is another answer than nothing that fits.
+    assert.deepEqual(whyEmpty(1, { readByDay: { '2026-12-10': 5 }, newestOn: '2026-12-10' }, '2026-12-27'), { lines: ['The app has not read any job from these days yet.', 'The newest one that fits is from Thursday, Dec 10.'], byDay: '', instead: 30 });
+    // An older saved copy does not know what was read, so nothing is claimed.
+    assert.deepEqual(whyEmpty(1, {}, '2026-12-27'), { lines: [], byDay: '', instead: null });
+    assert.deepEqual([readByDayOf(db, new Date('2026-12-27T15:00:00Z')), newestOn(jobs)], [{ '2026-12-10': 1, '2026-12-22': 1, '2026-12-26': 1 }, '2026-12-26']);
   });
   test('filters survive a trip through a web address, and junk is ignored', () => {
     const filters = { ...fromParams(new URLSearchParams()), days: 30, state: 'NJ', types: ['PRN', 'Part time'], hideTitle: true, sort: 'closing' };

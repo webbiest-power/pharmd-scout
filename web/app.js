@@ -1,4 +1,4 @@
-import { applyFilters, DEFAULTS, fromParams, summarize, toParams } from './filter.js';
+import { applyFilters, DEFAULTS, fromParams, summarize, toParams, whyEmpty } from './filter.js';
 import { h, jobLabel, listOf, shortTime, STATES, timeLabel } from './view.js';
 
 const $ = (id) => document.getElementById(id);
@@ -187,8 +187,18 @@ function render(data) {
   $('empty').hidden = jobs.length > 0;
   if (jobs.length === 0) {
     const longer = !filters.seen && filters.days < 30;
-    const waiting = data.jobs.length === 0 && (!data.meta.lastScan.finishedAt || noListRead(data.meta));
-    $('empty').replaceChildren(
+    const { lastScan } = data.meta;
+    const waiting = data.jobs.length === 0 && (!(lastScan.finishedAt ?? lastScan.cutOffAt) || noListRead(data.meta));
+    // Only the period keeps the list empty. Then the page says what was read, and when the newest job was posted.
+    const onlyDays = !waiting && !filters.seen && activeCount() === 0 && !filters.q && filters.view === 'all' && !filters.hideTitle;
+    const why = onlyDays ? whyEmpty(filters.days, data.meta, data.today) : null;
+    if (why) {
+      $('empty').replaceChildren(
+        h('h2', {}, `Nothing that fits was posted in ${PERIOD[filters.days]}`),
+        ...[...why.lines, why.byDay].filter(Boolean).map((line) => h('p', {}, line)),
+        ...(why.instead ? [h('button', { type: 'button', class: 'solid', onclick: () => change({ days: why.instead }) }, `Show ${PERIOD[why.instead]}`)] : []),
+      );
+    } else $('empty').replaceChildren(
       h('h2', {}, waiting ? 'No jobs to show yet' : filters.seen ? 'Every job has a posting date' : 'Nothing fits these choices'),
       h('p', {}, waiting ? 'Jobs appear here as soon as an employer’s list has been read.' : filters.seen ? 'Jobs appear here only when the employer gives no date.' : longer ? 'Look further back, or clear your filters.' : 'Clear a filter to see more.'),
       ...(waiting ? [] : [

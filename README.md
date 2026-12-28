@@ -143,6 +143,8 @@ One SQLite file. The full schema, with comments, is `db/schema.sql`.
 ## Known limits
 
 - Employers give a date, not a time, so "24 hours" means today or yesterday.
+- Few jobs are posted on weekends and holidays, so "24 hours" and "48 hours" can be empty. The page then says how many jobs of any kind were read from those days, and when the newest one that fits was posted.
+- Some sites print a posting day on the page that is older than the one in the data they publish for search engines. The older day counts (`printsDate` in the employer list).
 - A scan opens at most 4,000 descriptions per employer. The rest wait for the next scan and the employer is marked partly scanned.
 - If an employer changes its site, that source fails and says so on the status page.
 - Each scan compares how many jobs a site says it has with how many it showed, where the site gives a total. A list that stops at a round number, such as 500, counts as partly read.

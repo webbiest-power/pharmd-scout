@@ -521,7 +521,7 @@ describe('a list that is cut short', () => {
 
 describe('careers sites built on Phenom', () => {
   const host = 'careers.example.org';
-  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string; onPage?: string[] }
+  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string; onPage?: string[]; /** The page has no search-engine data yet. */ brandNew?: boolean }
   /** Behaves like the real ones: jobs that share a posting day trade places between pages, and nothing past the limit is shown. */
   class FakePhenom {
     jobs: Entry[];
@@ -561,8 +561,9 @@ describe('careers sites built on Phenom', () => {
       if (!job) return new Response('', { status: 404 });
       this.opened.push(job.id);
       const posting = { '@type': 'JobPosting', title: job.title, datePosted: '2026-12-26', identifier: { value: job.id }, description: job.description ?? '<p>Runs a store.</p>', jobLocation: (job.onPage ?? places(job)).map((place) => ({ address: { addressLocality: place.split(', ')[0], addressRegion: place.split(', ')[1], addressCountry: 'US' } })) };
-      const record = { jobDetail: { data: { job: { title: job.title, postedDate: `${job.posted}T00:00:00.000+0000`, remote: job.label, reqId: job.id } } } };
-      return new Response(`<h1>${job.title}</h1><script type="application/ld+json">${JSON.stringify(posting)}</script><script>phApp.ddo = ${JSON.stringify(record)};</script><a>Apply Now</a>`);
+      const record = { jobDetail: { data: { job: { title: job.title, postedDate: `${job.posted}T00:00:00.000+0000`, remote: job.label, reqId: job.id, description: posting.description, multi_location: places(job).map((place) => ({ city: place.split(', ')[0], state: place.split(', ')[1], country: job.country ?? 'United States' })) } } } };
+      const data = job.brandNew ? '' : `<script type="application/ld+json">${JSON.stringify(posting)}</script>`;
+      return new Response(`<h1>${job.brandNew ? 'Careers' : job.title}</h1><h2>We're sorry… the job you are trying to apply for has been filled.</h2>${data}<script>phApp.ddo = ${JSON.stringify(record)};</script><a>Apply Now</a>`);
     };
     client = () => new PoliteClient({ allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {}, fetchImpl: this.fetch as unknown as typeof fetch });
   }
@@ -616,6 +617,34 @@ describe('careers sites built on Phenom', () => {
     await runScan(db, null as any, undefined, { makeClient: site.client });
     assert.equal(latest(db).status, 'partial');
     assert.match(latest(db).coverage_note, /has 40 jobs and showed 33/);
+  });
+  test('a job is found on the day it goes up, before its page has search-engine data, and stays one job afterwards', async () => {
+    const job = pharmacy(1, { posted: '2026-12-25', brandNew: true });
+    const site = new FakePhenom([store(1), job]);
+    const db = testDb(registryFor());
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient: site.client });
+    const seen = () => feedAt(db).map((item) => [item.requisitionId, item.postedOn, item.degree.status, item.locations.join()]);
+    assert.deepEqual(seen(), [['R901', '2026-12-25', 'Required', 'Work At Home, Ohio, United States']]);
+    assert.deepEqual([latest(db).status, latest(db).details_failed], ['complete', 0]);
+    assert.equal(applyFilters(feedAt(db), { days: 2 }, '2026-12-27').length, 1);
+    // The data appears later and carries a later day. The job keeps its own.
+    job.brandNew = false;
+    await runScan(db, null as any, '2026-12-28T15:00:00Z', { makeClient: site.client });
+    assert.deepEqual(seen(), [['R901', '2026-12-25', 'Required', 'Work At Home, Ohio, United States']]);
+    assert.equal(all(db, 'SELECT id FROM postings').length, 2);
+  });
+  test('jobs an earlier version could not open are opened as soon as pages are read in a new way', async () => {
+    const site = new FakePhenom([store(1), pharmacy(1, { posted: '2026-12-26', brandNew: true })]);
+    const db = testDb(registryFor());
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient: site.client });
+    // As the version before left it: the site counts as read, the new job as gone, and the scan was cut off afterwards.
+    run(db, "UPDATE listings SET disposition = 'gone', posting_id = NULL WHERE key LIKE '%R901%'");
+    run(db, "DELETE FROM postings WHERE requisition_id = 'R901'");
+    run(db, "UPDATE classifications SET version = 'rules-14'");
+    run(db, "UPDATE scans SET status = 'interrupted'");
+    assert.equal(feedAt(db).length, 0);
+    await runScan(db, null as any, '2026-12-27T16:00:00Z', { makeClient: site.client });
+    assert.deepEqual(feedAt(db).map((item) => item.requisitionId), ['R901']);
   });
   test('some sites use their own long number in the address', async () => {
     const site = new FakePhenom([pharmacy(1)]);

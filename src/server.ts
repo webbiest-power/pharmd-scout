@@ -8,7 +8,7 @@ import { createAiReader } from './classify/ai.ts';
 import { loadSemanticMatcher } from './classify/semantic.ts';
 import { config, ROOT } from './config.ts';
 import { all, insert, one, openDb, run, stopOnSignal, type DB } from './db.ts';
-import { lastScan, publishedJobs, reviewQueue, sourceStatus, today, withoutSearchText, monthTotal } from './feed.ts';
+import { lastScan, monthTotal, newestOn, publishedJobs, readByDay, reviewQueue, sourceStatus, today, withoutSearchText } from './feed.ts';
 import { checkRegistry, loadRegistry, saveRegistry, syncRegistry, type Registry } from './registry.ts';
 import { classifyPosting, scan, ScanBusy, scanIsAlive } from './scan.ts';
 import { startWorker } from './worker.ts';
@@ -105,8 +105,9 @@ export function createApp(db: DB, log: (message: string) => void = console.log):
       return send(response, 200, { today: today(now), filters, summary: summarize(jobs), jobs: jobs.map(withoutSearchText) });
     }
     if (method === 'GET' && pathname === '/api/meta') {
+      const jobs = publishedJobs(db);
       return send(response, 200, {
-        today: today(), timeZone: config.timeZone, lastScan: lastScan(db), monthTotal: monthTotal(publishedJobs(db)), scanIntervalHours: config.scanIntervalHours, owner: isOwner(request),
+        today: today(), timeZone: config.timeZone, lastScan: lastScan(db), monthTotal: monthTotal(jobs), newestOn: newestOn(jobs), readByDay: readByDay(db), scanIntervalHours: config.scanIntervalHours, owner: isOwner(request),
         employers: all(db, 'SELECT DISTINCT e.name FROM sources s JOIN employers e ON e.id = s.employer_id WHERE s.enabled = 1 ORDER BY e.name COLLATE NOCASE').map((row) => row.name),
       });
     }

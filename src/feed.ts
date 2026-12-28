@@ -122,6 +122,13 @@ export function sourceStatus(db: DB): Row[] {
   );
 }
 
+/** How many jobs of any kind were read, by the day their employer posted them. An empty day is then seen to have been looked at. */
+export const readByDay = (db: DB, now = new Date()): Record<string, number> =>
+  Object.fromEntries(all(db, 'SELECT posted_on, COUNT(*) AS n FROM postings WHERE posted_on >= ? GROUP BY posted_on ORDER BY posted_on', addDays(today(now), -config.windowDays)).map((row) => [row.posted_on, row.n]));
+
+/** The posting day of the newest job in the feed. */
+export const newestOn = (jobs: JobCard[]): string | null => jobs.map((job) => job.postedOn).filter((day): day is string => day !== null).sort().at(-1) ?? null;
+
 /** How many jobs the feed holds without any filter, for the last 30 days. */
 export const monthTotal = (jobs: JobCard[]): number => jobs.filter((job) => job.postedOn).length;
 

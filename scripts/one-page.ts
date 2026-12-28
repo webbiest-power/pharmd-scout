@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config, ROOT } from '../src/config.ts';
 import { all, type DB } from '../src/db.ts';
-import { lastScan, monthTotal, publishedJobs, reviewQueue, sourceStatus, today, type JobCard } from '../src/feed.ts';
+import { lastScan, monthTotal, newestOn, publishedJobs, readByDay, reviewQueue, sourceStatus, today, type JobCard } from '../src/feed.ts';
 
 /**
  * Packs the app and the source page into one HTML document that needs no server.
@@ -19,7 +19,7 @@ export function pageData(db: DB, now: Date) {
   return {
     today: today(now),
     jobs,
-    meta: { lastScan: lastScan(db), employers, monthTotal: monthTotal(jobs) },
+    meta: { lastScan: lastScan(db), employers, monthTotal: monthTotal(jobs), newestOn: newestOn(jobs), readByDay: readByDay(db, now) },
     status: { sources: sourceStatus(db), review: reviewQueue(db), linkProblems: [], scan: lastScan(db), aiReview: Boolean(config.anthropicKey) },
   };
 }
