@@ -24,7 +24,8 @@ const page = onePage({
   font: `data:font/woff2;base64,${readFileSync(join(ROOT, 'web', 'fonts', 'text.woff2')).toString('base64')}`,
   tabs: tabsOf(),
   reword: READ_ONLY,
-  data: { ...data, report: reportData(), copiedAt: now.toISOString(), live: values.live ?? null },
+  // The live page's data says that it is a page of its own. This copy is not.
+  data: { ...data, site: false, report: reportData(), copiedAt: now.toISOString(), live: values.live ?? null },
   after: `${reportPage()}
 {
   const { h } = view;

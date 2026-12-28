@@ -42,13 +42,14 @@ const page = onePage({
   site.today = new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   site.jobs = site.jobs.filter((job) => !(job.closesOn && !job.closesEstimated && job.closesOn < site.today) && !(job.postedOn && filter.ageInDays(job.postedOn, site.today) > 30));
   site.meta.monthTotal = site.jobs.filter((job) => job.postedOn).length;
+  site.meta.newestOn = site.jobs.map((job) => job.postedOn).filter(Boolean).sort().at(-1) ?? null;
 }`,
   after: `${reportPage()}
 {
   const { h } = view;
   const { builtAt, repository } = globalThis.SCOUT_PREVIEW;
   const search = repository ? h('a', { href: \`\${repository}/actions/workflows/find-jobs.yml\`, target: '_blank', rel: 'noopener noreferrer' }, 'Start a search on GitHub') : null;
-  if (search) document.getElementById('status-note').after(h('p', {}, 'Searches run by themselves four times a day. ', search.cloneNode(true), '.'));
+  if (search) document.getElementById('status-note').after(h('p', {}, 'Searches run by themselves about every six hours. ', search.cloneNode(true), '.'));
   const days = Math.floor((Date.now() - Date.parse(builtAt)) / 86_400_000);
   if (days >= 2) document.querySelector('#app .summary').after(h('p', { class: 'notice' }, \`This list is \${days} days old, so some jobs may have closed. \`, search ? [search, '.'] : ''));
 

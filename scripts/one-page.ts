@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config, ROOT } from '../src/config.ts';
 import { all, type DB } from '../src/db.ts';
-import { lastScan, monthTotal, publishedJobs, reviewQueue, sourceStatus, today, type JobCard } from '../src/feed.ts';
+import { lastScan, monthTotal, newestOn, publishedJobs, readByDay, reviewQueue, sourceStatus, today, type JobCard } from '../src/feed.ts';
 
 /**
  * Packs the app and the source page into one HTML document that needs no server.
@@ -16,11 +16,14 @@ const wordsOf = (text: string): string => [...new Set(text.toLowerCase().match(/
 export function pageData(db: DB, now: Date) {
   const jobs: JobCard[] = publishedJobs(db, now).map((job) => ({ ...job, searchText: `${job.title.toLowerCase()} ${job.employer.toLowerCase()} ${(job.brand ?? '').toLowerCase()} ${wordsOf(job.searchText ?? '')}` }));
   const employers = all(db, 'SELECT DISTINCT e.name FROM sources s JOIN employers e ON e.id = s.employer_id WHERE s.enabled = 1 ORDER BY e.name COLLATE NOCASE').map((row) => row.name as string);
+  const review = reviewQueue(db);
+  const unclearByDay: Record<string, number> = {};
+  for (const { posted_on: day } of review) if (day) unclearByDay[day] = (unclearByDay[day] ?? 0) + 1;
   return {
     today: today(now),
     jobs,
-    meta: { lastScan: lastScan(db), employers, monthTotal: monthTotal(jobs) },
-    status: { sources: sourceStatus(db), review: reviewQueue(db), linkProblems: [], scan: lastScan(db), aiReview: Boolean(config.anthropicKey) },
+    meta: { lastScan: lastScan(db), employers, monthTotal: monthTotal(jobs), newestOn: newestOn(jobs), readByDay: readByDay(db, now), unclearByDay },
+    status: { sources: sourceStatus(db), review, linkProblems: [], scan: lastScan(db), aiReview: Boolean(config.anthropicKey) },
   };
 }
 
