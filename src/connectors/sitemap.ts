@@ -205,6 +205,17 @@ function placeInAddress(context: ConnectorContext, url: string): string {
   return place ? decodeURIComponent(place).split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : '';
 }
 
+/**
+ * "Date posted: 12/04/2026". Some sites put the day of the last change in their search-engine data and print the real
+ * day on the page. The registry says which, and whether the site writes the day before the month ("printsDate").
+ */
+function printedDate(context: ConnectorContext, html: string): Posted {
+  const order = context.source.options.printsDate as 'month first' | 'day first' | undefined;
+  if (!order) return UNDATED;
+  const words = /\b(?:date posted|posting date|posted on)\s*:?\s+(\d{1,2}\/\d{1,2}\/\d{4}|[a-z]{3,9}\.?\s\d{1,2},\s\d{4})/i.exec(pageText(html))?.[1];
+  return parseEmployerDate(order === 'day first' ? words?.replace(/^(\d+)\/(\d+)\//, '$2/$1/') : words, context.timeZone);
+}
+
 /** The first date an employer gives counts. A later one is a refresh. */
 const earliest = (...dates: Posted[]): Posted => dates.filter((date) => date.on).sort((a, b) => a.on!.localeCompare(b.on!))[0] ?? UNDATED;
 
@@ -275,14 +286,35 @@ const listOf = (value: unknown): any[] => {
   }
 };
 
+const recordOf = (html: string): Record<string, any> | null => {
+  const job = scriptObject(html, 'phApp.ddo')?.jobDetail?.data?.job;
+  return job && typeof job === 'object' && textOrNull(job.title) ? job : null;
+};
+
+/**
+ * What the page says about the job, in the form search engines use. Phenom sites add that form a day or more after a
+ * job goes up. Until then their own record, which the page is drawn from, holds the same text, place and number.
+ */
+export function jobData(html: string): Record<string, any> | null {
+  const data = findJobPosting(html);
+  if (data) return data;
+  const job = recordOf(html);
+  if (!job || !textOrNull(job.description)) return null;
+  const places = listOf(job.multi_location).filter((place) => place && typeof place === 'object');
+  return {
+    title: job.title, description: job.description, identifier: textOrNull(job.jobId) ?? textOrNull(job.reqId), datePosted: job.postedDate, employmentType: job.type,
+    jobLocation: (places.length > 0 ? places : [job]).map((place) => ({ address: { addressLocality: place.city, addressRegion: place.state, addressCountry: place.country } })),
+  };
+}
+
 /**
  * Careers sites built on Phenom keep the hiring system's record of the job in the page, for their own scripts.
  * It has the date the job was posted, where the search-engine data has the day the site last picked it up, and it
  * has the work type and the real location label, where the search-engine data shows a town.
  */
 export function systemRecord(html: string): SystemRecord | null {
-  const job = scriptObject(html, 'phApp.ddo')?.jobDetail?.data?.job;
-  if (!job || typeof job !== 'object' || !textOrNull(job.title)) return null;
+  const job = recordOf(html);
+  if (!job) return null;
   const remotePlaces = [job, ...listOf(job.multi_location), ...listOf(job.primaryLocs), ...listOf(job.remainingLocs)].flatMap((place) => {
     const town = textOrNull(place?.cityState) ?? textOrNull(place?.city);
     // Lilly files "US: USA Remote" under a number that ends in "US_Remote" and a made-up town, "Remote, Indiana".
@@ -300,7 +332,7 @@ export function systemRecord(html: string): SystemRecord | null {
 
 /** Reads a career page into the common shape: its JobPosting data first, else what the page shows. */
 export function readJobPage(context: ConnectorContext, html: string, url: string, knownId: string | null): RawPosting {
-  const data = findJobPosting(html);
+  const data = jobData(html);
   if (!data) {
     const visible = readVisible(context, html, url);
     if (visible) return visible;
@@ -351,7 +383,7 @@ export function readJobPage(context: ConnectorContext, html: string, url: string
     workTypeLabel: record?.workType ?? workTypeOf(printed(onPage?.workType)) ?? (remote ? 'Remote (TELECOMMUTE)' : null),
     employmentLabel: printed(onPage?.employment) ?? (asList(data.employmentType).map(String).join(', ') || null),
     // A few sites stamp every job with the current time. Those dates are not posting dates.
-    posted: context.source.options.datesAreNotReal ? UNDATED : earliest(parseEmployerDate(data.datePosted, context.timeZone), parseEmployerDate(record?.posted, context.timeZone)),
+    posted: context.source.options.datesAreNotReal ? UNDATED : earliest(parseEmployerDate(data.datePosted, context.timeZone), parseEmployerDate(record?.posted, context.timeZone), printedDate(context, html)),
     // An end date years away is a placeholder.
     closesOn: ends && ends <= addDays(context.today, 370) ? ends : null,
     open: record && !record.open ? false : null,

@@ -1,6 +1,6 @@
-import { applyLink, readVisible, systemRecord } from './connectors/sitemap.ts';
+import { applyLink, jobData, readVisible, systemRecord } from './connectors/sitemap.ts';
 import type { Connector, ConnectorContext, LinkCheck, PostingIdentity } from './connectors/types.ts';
-import { findJobPosting, pageHeading, pageText } from './html.ts';
+import { pageHeading, pageText } from './html.ts';
 import { HttpError } from './http.ts';
 import { canonicalUrl } from './identity.ts';
 import { closureNotice } from './notices.ts';
@@ -28,7 +28,7 @@ export function judgePage(posting: PostingIdentity, page: { status: number; fina
   const notice = record ? null : closureNotice(pageText(page.text));
   if (notice) return { ...base, state: 'closed', note: `Closure notice on the page: ${notice}` };
 
-  const data = findJobPosting(page.text);
+  const data = jobData(page.text);
   if (data) {
     const identifier = data.identifier && typeof data.identifier === 'object' ? data.identifier.value : data.identifier;
     const title = String(data.title ?? '').trim().toLowerCase();
@@ -55,7 +55,7 @@ export async function checkLink(context: ConnectorContext, connector: Connector,
     const verdict = judgePage(posting, response);
     if (verdict.state !== 'open') return verdict;
     // Without a hiring system to ask, the page itself has to show this job and a way to apply.
-    const visibleTitle = findJobPosting(response.text) ? null : readVisible(context, response.text, posting.url)?.title ?? pageHeading(response.text);
+    const visibleTitle = jobData(response.text) ? null : readVisible(context, response.text, posting.url)?.title ?? pageHeading(response.text);
     const showsJob = visibleTitle === null || visibleTitle.toLowerCase() === posting.title.trim().toLowerCase();
     if (!showsJob) return { ...verdict, state: 'retry', note: 'The page loaded without this job on it' };
     const { applyPattern } = context.source.options as { applyPattern?: string };
