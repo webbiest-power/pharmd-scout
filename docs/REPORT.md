@@ -423,6 +423,8 @@ On December 27 a second app, built with ChatGPT from the same request, was teste
 
 Taken over from it: how it reads those sentences, a shorter page top so the first job shows on the first phone screen, sorting, filters that go away with a tap, help to put the app on a home screen, and reading the posting's words again at every link test.
 
+Not taken over: company logos, the picture at the top, opening UnitedHealth Group's application form at every link test, and the paid server it needs. By its own estimate that server costs $29 to $34 a month for five employers.
+
 The new sentence rules were tried on 10,770 saved postings that mention pharmacy. No other job entered or left the list.
 
 ## Earlier checks, before the live search
