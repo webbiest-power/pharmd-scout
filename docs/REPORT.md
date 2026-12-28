@@ -9,6 +9,7 @@ December 27, 2026
 - At 6:50 PM New York time on December 27 it showed 74 matching jobs from 28 employers, all posted in the last 30 days. 13 were from the last 7 days.
 - A title search for "pharmacist" would miss 52 of the 74, and 9 of the 13.
 - "Can users trust the results?" passed 13 of 13. "What did we miss?" found 2 of 2 after fixes and 1 of 2 before. Both samples are small.
+- The improvements from a second app went online at 7:23 PM. Both checks were repeated on that list with the same results, and not one of the 74 cards had changed.
 - This is not every job that fits. 49 of the 132 employers cannot be read from GitHub, and the first full read of the others was still going on when this was written.
 
 The live page changes with every search. The lists below are a copy from 6:50 PM New York time on December 27.
@@ -425,7 +426,7 @@ Taken over from it: how it reads those sentences, a shorter page top so the firs
 
 Not taken over: company logos, the picture at the top, opening UnitedHealth Group's application form at every link test, and the paid server it needs. By its own estimate that server costs $29 to $34 a month for five employers.
 
-The new sentence rules were tried on 10,770 saved postings that mention pharmacy. No other job entered or left the list.
+The new sentence rules were tried on 10,833 saved postings that mention pharmacy. No other job entered or left the list.
 
 ## Earlier checks, before the live search
 
