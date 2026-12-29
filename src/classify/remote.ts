@@ -42,6 +42,7 @@ const REMOTE_JOB = [
   /\bremote\s+(?:role|position|job|opportunity|opening|work\s+(?:arrangement|location)|eligible|based|within|in|from|across|anywhere|nationwide|u\.?s)\b/i,
   /\b(?:work|working)\s+(?:remotely|from\s+home|at\s+home|virtually)\b/i,
   /\bwork\s+location(?:\s+assignment)?\s*:\s*(?:fully\s+)?(?:remote|home)\b/i,
+  /\bwork\s+location\s+is\s+(?:the\s+|an?\s+|your\s+)?(?:remote|home|virtual)\b/i,
   /\b(?:location|workplace(?:\s+type)?|work\s+(?:type|style|arrangement|model|setting))\s*:\s*(?:[\w,. ]{0,30}\b)?(?:remote|work\s+(?:from|at)\s+home|virtual)\b/i,
   /^#?\s*(?:fully\s+)?remote\b/i,
   /\b(?:flexibility|ability|option|opportunity)\s+to\s+(?:telecommute|telework|work\s+(?:remotely|from\s+home|at\s+home))\b/i,
@@ -149,6 +150,8 @@ const RESIDE = /\b(?:(?:must|need(?:s|ed)?\s+to|required\s+to|should|candidates?
 const WHOLE_COUNTRY = /\b(?:united\s+states|u\.?s\.?a?\.?|nationwide|national)\b/i;
 /** "Candidates not within a reasonable commuting distance from the posting location(s) will not be considered." */
 const COMMUTE_ONLY = /\b(?:candidates?|applicants?)\b[^.]{0,60}\bnot\s+(?:living\s+|located\s+|residing\s+)?within\b[^.]{0,40}\bcommut\w+[^.]{0,80}\bnot\s+be\s+considered\b|\bmust\s+(?:reside|live|be\s+(?:located|based))\s+within\s+(?:an?\s+)?(?:(?:reasonable|commutable|commuting)\s+)+(?:distance|range)\b/i;
+/** "From home within our authorized states" limits where you can live, even when the states are not listed. */
+const APPROVED_STATES = /\b(?:within|in|from|one\s+of)\s+(?:[\w'’]+\s+){0,3}(?:authorized|approved)\s+states\b/i;
 /** "Preference for candidates residing in Florida" is a wish, not a rule. */
 const ONLY_PREFERS = (text: string): boolean => /\b(?:prefer\w*|ideal(?:ly)?)\b/i.test(text) && !/\b(?:must|only|required)\b/i.test(text);
 /** "Indianapolis, IN; San Diego, CA; or remote (US)" lists offices next to remote work anywhere in the country. */
@@ -336,6 +339,7 @@ function readPlace(title: string, locations: string[], segments: Segment[], stro
       if (MAINLAND.test(text)) ['AK', 'HI'].forEach((state) => excluded.add(state));
       continue;
     }
+    if (named.length === 0 && APPROVED_STATES.test(text) && PEOPLE_SUBJECT.test(text)) residency ??= text;
     // A preferred time zone is reported with the working hours, not as a rule about where you live.
     const onlyHours = /\btime\s+zones?\b/i.test(text) && ONLY_PREFERS(text);
     if (RESIDE.test(text) && !onlyHours && /\b(?:time\s+zones?|miles|commut\w+|region)\b/i.test(text)) residency ??= text;

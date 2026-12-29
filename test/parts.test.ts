@@ -7,6 +7,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { compareWithKey, sampleJobs } from '../src/audit.ts';
+import { readEmployment } from '../src/classify/facts.ts';
 import { ABROAD, countryKind, placeKind, stateOfOffice, statesIn } from '../src/classify/places.ts';
 import { ashby, greenhouse, lever, oracle, smartrecruiters } from '../src/connectors/boards.ts';
 import { readJobPage, sitemap } from '../src/connectors/sitemap.ts';
@@ -14,7 +15,7 @@ import type { ConnectorContext } from '../src/connectors/types.ts';
 import { flattenFacets, pickSplit, requisitionFromPath } from '../src/connectors/workday.ts';
 import { hostTurns, HttpError, PoliteClient } from '../src/http.ts';
 import { canonicalUrl, dedupeKey } from '../src/identity.ts';
-import { checkRegistry, isEmployerHost, loadRegistry, syncRegistry } from '../src/registry.ts';
+import { checkRegistry, isEmployerHost, loadRegistry, sourcesOf, syncRegistry } from '../src/registry.ts';
 import { parseRobots } from '../src/robots.ts';
 import { config, ROOT } from '../src/config.ts';
 import { createApp } from '../src/server.ts';
@@ -308,6 +309,20 @@ describe('other hiring systems', () => {
     assert.match(detail.descriptionHtml, /<p>Salary \$66900 - \$86460 \/ year<\/p>$/);
     // "Remote: No" says nothing about what the job is instead.
     assert.equal(readJobPage(c, html.replace('Worker Location: Remote', 'Worker Location: No'), 'https://careers.example.org/job/x/y/1/2', '2').workTypeLabel, null);
+  });
+  test('Kaiser prints "Temporary" and where the work is done, and its data leaves both out', () => {
+    const options = sourcesOf(loadRegistry()).find((source) => source.id === 'kaiser-careers')!.options;
+    const data = { '@type': 'JobPosting', title: 'Pharmacist I', datePosted: '2026-12-28', description: '<p>Pharmacist License (Washington) required at hire</p>', employmentType: 'Standard' };
+    const page = (status: string, place: string) =>
+      `<h1>Pharmacist I</h1><p>${status}</p><p>Worker Location: Remote</p><p>Schedule Part-time</p><p>Scheduled Weekly Hours: 8</p><p>Date posted: 12/24/2026</p><p>${place}</p><script type="application/ld+json">${JSON.stringify(data)}</script>`;
+    const read = (html: string) => readJobPage(context(options, {}), html, 'https://careers.example.org/job/renton/pharmacist-i/641/105', '105');
+    const remote = read(page('Employee Status: Temporary', 'Remote: Work location is the remote workplace (from home) within KP authorized states. Worker location must align with policy.'));
+    assert.deepEqual(readEmployment(remote.employmentLabel, remote.title, []), ['Part time', 'Temporary']);
+    assert.match(remote.descriptionHtml, /<p>Work location is the remote workplace \(from home\) within KP authorized states<\/p>$/);
+    assert.equal(remote.posted.on, '2026-12-24');
+    const plain = read(page('', 'Remote: Work location is on-site at a KP location.'));
+    assert.deepEqual(readEmployment(plain.employmentLabel, plain.title, []), ['Part time']);
+    assert.doesNotMatch(plain.descriptionHtml, /Work location/);
   });
   test('when a site names the state of every U.S. job, a place without one is abroad', () => {
     const page = (town: string) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'T', description: '<p>x</p>', jobLocation: [{ address: { addressLocality: town } }] })}</script>`;

@@ -111,6 +111,64 @@ describe('who the job is for', () => {
   });
 });
 
+describe('a pharmacist among the people an employer would take', () => {
+  const wanted: [string, string][] = [
+    ['Physician, pharmacist, veterinarian or bachelor’s degree in life sciences, advanced degree preferred', 'accepts a pharmacist as one of several'],
+    ['Registered Nurse, Pharmacist, or Physician Assistant with five years in drug safety', 'accepts a pharmacist as one of several'],
+    ['Medical qualification required (e.g., physician, pharmacist or nurse)', 'accepts a pharmacist as one of several'],
+    ['Clinical background such as nurse, pharmacist or physician', 'accepts a pharmacist as one of several'],
+    ['Three years of experience as a nurse, pharmacist or physician assistant', 'accepts a pharmacist as one of several'],
+    ['Candidates with a clinical background (nurse, pharmacist, PA) are encouraged to apply', 'accepts a pharmacist as one of several'],
+    ['Must be a nurse, pharmacist or physician', 'accepts a pharmacist as one of several'],
+    ['Health care professional (e.g., nurse, pharmacist) strongly preferred', 'prefers one of several backgrounds'],
+    ['Education in health care is an advantage (nurse, pharmacist, social worker) but not mandatory', 'prefers one of several backgrounds'],
+    ['Pharmacist background preferred', 'The employer prefers a pharmacist.'],
+  ];
+  for (const [text, why] of wanted) {
+    test(`counts: ${text}`, async () => {
+      const result = await read(`# Qualifications\n- ${text}\n- Strong writing skills`);
+      assert.deepEqual([result.decision, result.views, result.degree.status, result.license.status], ['publish', ['eligible'], 'Unspecified', 'Not stated']);
+      assert.ok(result.why.includes(why), result.why);
+      assert.match(result.evidence.qualification[0]!.text, /pharmacist/i);
+    });
+  }
+  const others = [
+    'Experience educating health care professionals (nurse, pharmacist) on injectables', 'Works with a physician, nurse or pharmacist to resolve questions',
+    'Physician, nurse, pharmacist relationships in oncology', 'Interdisciplinary care team (nurse, pharmacist, social worker)', 'Refers questions to a nurse or pharmacist',
+    'Physician or pharmacist office experience', 'Ability to read orders from a nurse practitioner or pharmacist', 'Knowledge of the work of a physician, nurse or pharmacist',
+    'Strong relationships with physicians, nurses or pharmacists', 'Pharmacist Technician certification',
+  ];
+  for (const text of others) {
+    test(`does not count: ${text}`, async () => {
+      assert.equal((await read(`# Qualifications\n- ${text}\n- Bachelor’s degree`)).decision, 'exclude');
+    });
+  }
+  test('the same list among the duties says nothing about the applicant', async () => {
+    assert.equal((await read('# Responsibilities\n- Physician, pharmacist or nurse questions go to the medical team\n# Requirements\n- Bachelor’s degree')).decision, 'exclude');
+  });
+  test('a license that several professions can hold is accepted, not required', async () => {
+    for (const text of ['Licensed clinician (RN, NP, pharmacist) with three years of experience', 'Licensed physician, nurse practitioner, or pharmacist', 'Registered nurse or pharmacist with managed care experience']) {
+      const result = await read(`# Requirements\n- ${text}`);
+      assert.deepEqual([result.license.status, result.views], ['Accepted', ['eligible']], text);
+    }
+    assert.equal((await read('# Requirements\n- Licensed or eligible for licensure as a registered pharmacist')).license.status, 'Required');
+  });
+  test('it adds nothing to a job that asks for a PharmD or a license', async () => {
+    const result = await read('# Requirements\n- PharmD required\n- Experience as a nurse or pharmacist preferred');
+    assert.deepEqual(result.views, ['hidden']);
+    assert.doesNotMatch(result.why, /backgrounds/);
+  });
+  test('pharmacy at the end of a long list of subjects goes to review', async () => {
+    const result = await read('# Qualifications\n- Bachelor’s degree or higher; a post-graduate degree in counseling, social work, genetics, public health, nursing, or pharmacy is valued');
+    assert.equal(result.decision, 'review');
+  });
+  test('a very long line does not hold up the search', async () => {
+    const started = Date.now();
+    await read(`# Qualifications\n- ${'nurse, physician or clinical background such as '.repeat(1500)}pharmacist`);
+    assert.ok(Date.now() - started < 2000);
+  });
+});
+
 describe('remote work', () => {
   const pharmd = '# Requirements\n- PharmD required\n';
   test('needs a statement from the employer', async () => {
@@ -132,6 +190,13 @@ describe('remote work', () => {
     assert.equal(await type('Flex Commuter / Hybrid', ['US - California - Thousand Oaks']), 'exclude');
     assert.equal(await type('On Site', ['US - California - Thousand Oaks']), 'exclude');
     assert.equal(await type(null, ['US - California - Thousand Oaks']), 'exclude');
+  });
+  test('home within states the employer does not list is remote with a limit on where you live', async () => {
+    const line = 'Work location is the remote workplace (from home) within KP authorized states';
+    const { decision, remote, evidence } = await read(`${pharmd}${line}`, { locations: ['Renton, WA'], workTypeLabel: 'Remote' });
+    assert.deepEqual([decision, remote.scope, remote.residency], ['publish', 'not stated', line]);
+    assert.ok(evidence.remote.some((item) => item.text === line));
+    assert.equal((await read(`${pharmd}You can work from home in any of our approved states.`, { locations: ['Remote'] })).remote.residency, 'You can work from home in any of our approved states.');
   });
   test('experience of working remotely says nothing about this job', async () => {
     const doctor = '# Requirements\n- Registered Nurse or Pharm D with 6+ years of clinical experience\n- Previous experience working remotely\n';

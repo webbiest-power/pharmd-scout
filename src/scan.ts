@@ -539,7 +539,6 @@ async function freshen(db: DB, scanId: number, sources: Row[], runOf: (row: Row)
   if (old.length > 0 || waiting.size > 0) options.log(`Jobs already shown were checked first: ${old.length} judged by newer rules, links tested at ${waiting.size} career sites.`);
 }
 
-/** Opens every publishable posting again. Only links confirmed open in this pass stay in the feed. */
 /** The page a link test opened holds the whole posting. If its words changed since the last read, the job is judged again right away. */
 async function readAgain(db: DB, current: SourceRun, options: Ready, row: Row, html: string, seenAt: string): Promise<void> {
   const { context, connector } = current;
@@ -557,6 +556,7 @@ async function readAgain(db: DB, current: SourceRun, options: Ready, row: Row, h
   if (sameJob && blocksToText(htmlToBlocks(raw.descriptionHtml)).length > row.size / 2) await savePosting(db, context, job, raw, { seenAt, importStartedAt: null, options });
 }
 
+/** Opens every publishable posting again. Only links confirmed open in this pass stay in the feed. */
 async function checkLinks(db: DB, scanId: number, current: SourceRun, options: Ready, before: string | null = null): Promise<void> {
   const { context, connector, tally, checked } = current;
   const cutoff = addDays(context.today, -context.windowDays);

@@ -9,10 +9,10 @@ on:
   push:
     branches: [main]
     paths: ['config/**', 'src/**', 'web/**', '.github/workflows/find-jobs.yml']
-  # GitHub often starts these hours late and leaves some out. So it asks every two hours, and the search itself
-  # checks whether the last one is about six hours old. If not, the run ends right away.
+  # GitHub starts these late and leaves most of them out: 2 of 12 ran when it was asked every two hours. So it is asked
+  # every 15 minutes, and the search itself checks whether the last one is about six hours old. If not, the run ends right away.
   schedule:
-    - cron: '23 */2 * * *'
+    - cron: '8,23,38,53 * * * *'
 
 permissions:
   contents: read

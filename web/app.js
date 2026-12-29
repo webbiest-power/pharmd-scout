@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const VIEWS = [
   ['all', 'All jobs', ''],
   ['hidden', 'Hidden PharmD', 'A PharmD is required, but the title does not say “pharmacist.”'],
-  ['eligible', 'PharmD eligible', 'The employer accepts or prefers a PharmD.'],
+  ['eligible', 'PharmD eligible', 'The employer accepts or prefers a PharmD, or a pharmacist among others.'],
   ['pharmacist', 'Pharmacist jobs', 'The employer wants a pharmacist or requires the license.'],
 ];
 const PERIOD = { 1: 'the last 24 hours', 2: 'the last 48 hours', 7: 'the last 7 days', 30: 'the last 30 days' };
