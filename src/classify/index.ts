@@ -2,7 +2,7 @@ import { textToBlocks } from '../html.ts';
 import type { AiReader, AiReading } from './ai.ts';
 import { readDeadline, readEmployment, readExperience, readHours, readPay, readTravel, type Deadline, type EmploymentType, type Hours, type Pay, type Travel } from './facts.ts';
 import {
-  clipQualification, isHelperTitle, isStudentTitle, isTechnicianTitle, laterLicense, readDegree, readLicense, readPharmacyDegree, readRole, titleSaysPharmacist,
+  clipQualification, isHelperTitle, isStudentTitle, isTechnicianTitle, laterLicense, readBackground, readDegree, readLicense, readPharmacyDegree, readRole, titleSaysPharmacist,
   type DegreeStatus, type LicenseFinding, type LicenseScope, type LicenseStatus, type LicenseTiming,
 } from './qualify.ts';
 import { clipOffice, clipRemote, clipResidency, readCountry, readRemote, type Country, type Excerpt, type RemoteReading } from './remote.ts';
@@ -15,7 +15,7 @@ import { STATES, statesInLabel } from './places.ts';
  * Raise this when the rules change. Stored descriptions are then read again without contacting employers. Raise it too
  * when pages are read in a new way: every site is then visited again, and jobs it could not open before are opened.
  */
-export const RULES_VERSION = 'rules-15';
+export const RULES_VERSION = 'rules-16';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';
@@ -86,6 +86,7 @@ export async function classify(given: PostingText, options: ClassifyOptions = {}
   const degrees = readDegree(segments);
   const licenses = readLicense(segments, titleSaysPharmacist(posting.title));
   const pharmacyDegrees = readPharmacyDegree(segments);
+  const backgrounds = readBackground(segments);
   const remote = readRemote(posting.title, posting.locations, posting.workTypeLabel, segments, { weakRemoteLabels: options.weakRemoteLabels });
   const travel = readTravel(segments);
 
@@ -116,6 +117,7 @@ export async function classify(given: PostingText, options: ClassifyOptions = {}
     degreeUnclear: degrees.some((finding) => !finding.sure && finding.status !== 'Not required'),
     license,
     seeksPharmacist: role.seeksPharmacist,
+    background: (backgrounds.find((finding) => finding.status === 'Accepted') ?? backgrounds[0])?.reason ?? null,
     roleSegment: role.segment,
     roleReason: role.reason,
     doubts: [],
@@ -137,6 +139,10 @@ export async function classify(given: PostingText, options: ClassifyOptions = {}
   if (second) state.evidence.push({ text: second.text, from: 'description', proves: 'Another license needed after hire' });
   if (role.seeksPharmacist === 'yes') {
     state.evidence.push(role.segment ? { text: role.segment.text, from: 'description', proves: role.reason } : { text: posting.title, from: 'title', proves: 'Pharmacist job title' });
+  }
+
+  if (viewsOf({ ...state, background: null }).length === 0) {
+    for (const finding of backgrounds) state.evidence.push({ text: finding.segment.text, from: 'description', proves: `Pharmacist ${finding.status.toLowerCase()}` });
   }
 
   if (viewsOf(state).length === 0) {
@@ -182,6 +188,8 @@ interface Draft {
   degreeUnclear: boolean;
   license: Classification['license'];
   seeksPharmacist: 'yes' | 'no' | 'unsure';
+  /** What the employer says when it names a pharmacist as one of the people it would take. */
+  background: string | null;
   roleSegment: Segment | null;
   roleReason: string;
   doubts: string[];
@@ -214,6 +222,8 @@ function viewsOf(state: Draft): View[] {
   if (state.degreeStatus === 'Required' && !state.titleHas) views.push('hidden');
   if (state.degreeStatus === 'Accepted' || state.degreeStatus === 'Preferred' || state.license.status === 'Accepted' || state.license.status === 'Preferred') views.push('eligible');
   if (state.seeksPharmacist === 'yes' || state.license.status === 'Required') views.push('pharmacist');
+  // It counts only when nothing stronger is stated.
+  if (views.length === 0 && state.background) views.push('eligible');
   return views;
 }
 
@@ -322,6 +332,7 @@ function explain(state: Draft): string {
   if (state.license.status === 'Accepted') parts.push(`A pharmacist license${where} is one of several it accepts.`);
   if (state.license.status === 'Preferred') parts.push(`It prefers a pharmacist license${where}.`);
   if (state.seeksPharmacist === 'yes' && state.license.status !== 'Required') parts.push(`${state.roleReason}.`);
+  if (parts.length === 0 && state.background) parts.push(`${state.background}.`);
   if (parts.length > 0 && !state.titleHas) parts.push('The title leaves out "pharmacist", so a title search would miss it.');
   return parts.join(' ');
 }

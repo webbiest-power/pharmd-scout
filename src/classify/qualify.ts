@@ -21,7 +21,7 @@ export interface Finding<S extends string = string> {
 const PHARMD = String.raw`(?<![a-z])(?:pharm[\s.\-]{0,2}d(?![a-z])\.?|pharm[\s.\-]{0,2}ds\b|d\.\s?pharm\b|doctor(?:ate|al|s)?(?:['’]s)?(?:\s+(?:level\s+)?degrees?)?\s+(?:of|in)\s+(?:clinical\s+)?pharmacy|doctor(?:ate|al)\s+pharmacy(?:\s+degree)?|pharmacy\s+doctorate)`;
 const RPH = String.raw`(?<![a-z.])r\.?\s?ph\.?(?![a-z])`;
 const LICENSE = String.raw`(?:${RPH}|(?:registered|licensed|licensure\s+as\s+an?|licen[sc]e\s+as\s+an?|licensed\s+as\s+an?)\s+(?:\w+\s+){0,2}pharmacists?\b(?!\s+tech)|pharmacist(?:['’]?s)?\s+(?:\w+\s+){0,2}?(?:licen[sc]es?|licensure|registration)\b|licen[sc](?:e|es|ed|ure)\b[^.;]{0,60}?\b(?:to\s+practice\s+(?:\w+\s+){0,2}pharmacy|(?:as\s+an?\s+)?pharmacist\b(?!\s+tech))|(?:pharmacy|pharmacists?)\s+licen[sc](?:e|es|ure)\b)`;
-const PHARMACY_DEGREE = String.raw`(?:\bb\.?\s?s?\.?\s?(?:in\s+)?pharm\b\.?|\bb\.?\s?pharm\b|pharmacy\s+degrees?|(?:degree|bachelor(?:['’]?s)?|b\.?s\.?|master(?:['’]?s)?|graduate|graduation)\b[^.;:]{0,90}?\b(?:in|of|from)\b[^.;:]{0,60}?\bpharmacy\b)`;
+const PHARMACY_DEGREE = String.raw`(?:\bb\.?\s?s?\.?\s?(?:in\s+)?pharm\b\.?|\bb\.?\s?pharm\b|pharmacy\s+degrees?|(?:degree|bachelor(?:['’]?s)?|b\.?s\.?|master(?:['’]?s)?|graduate|graduation)\b[^.;:]{0,90}?\b(?:in|of|from)\b(?:[^.;:]{0,60}?|[^.;:,]{0,40}(?:,[^.;:,]{1,40}){2,7}?)\bpharmacy\b)`;
 
 export const mentionsPharmD = (text: string): boolean => new RegExp(PHARMD, 'i').test(text);
 export const mentionsPharmacist = (text: string): boolean => /\bpharmacists?\b/i.test(text) || new RegExp(RPH, 'i').test(text);
@@ -40,7 +40,7 @@ const OTHER_LICENSE = /(?<![a-z])(?:r\.?n\.?(?![a-z])|n\.?p\.?(?![a-z])|p\.?a\.?
 type Cue = 'not required' | 'preferred' | 'required' | 'accepted';
 const CUES: [Cue, RegExp][] = [
   ['not required', /\b(?:not|isn['’]t|no longer)\s+(?:strictly\s+|necessarily\s+)?(?:be\s+)?(?:required|necessary|mandatory|needed|essential)\b|\bdoes\s+not\s+require\b|\bwithout\s+(?:an?\s+)?(?=pharm)/gi],
-  ['preferred', /\b(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|preferable|preferably|prefers?)\b|\bpreference\b|\b(?:a|an|is)\s+(?:big\s+|strong\s+|definite\s+|huge\s+)?(?:plus|bonus|asset|advantage)\b|\bnice\s+to\s+have\b|\bideally\b|\badvantageous\b|\bbeneficial\b|\bhighly\s+(?:valued|regarded)\b|\b(?:strongly|especially|particularly|highly)\s+encouraged\b/gi],
+  ['preferred', /\b(?:strongly\s+|highly\s+)?(?:preferred|desired|desirable|preferable|preferably|prefers?)\b|\bpreference\b|\b(?:a|an|is)\s+(?:big\s+|strong\s+|definite\s+|huge\s+)?(?:plus|bonus|asset|advantage)\b|\bnice\s+to\s+have\b|\bideally\b|\badvantageous\b|\bbeneficial\b|\bhighly\s+(?:valued|regarded)\b|\b(?:is|are)\s+valued\b|\b(?:strongly|especially|particularly|highly)\s+encouraged\b/gi],
   ['accepted', /\b(?:accepted|acceptable|considered|welcomed?|in\s+lieu\s+of|qualif(?:y|ies)|open\s+to(?=\s+(?:candidates\s+with\s+an?\s+)?pharm))\b/gi],
   // "You have a PharmD and an active license" describes who the employer wants. "If you have a PharmD" does not.
   ['required', /\b(?:required|requires?|requirement|mandatory|must)\b|\b(?:seeking|looking\s+for|hiring)\b|(?<!\bif\s)\byou\s+(?:have|hold|possess)\b|\byou['’]ve\s+got\b/gi],
@@ -277,7 +277,8 @@ export function readLicense(segments: Segment[], forPharmacist = false): License
         if (use !== 'qualification') continue;
         const { cue, group, sure, explicit } = strengthOf(clause, mention, position === 0 && STARTS_AS_DEMAND.test(clause) && !inQualifications(segment) ? { ...segment, section: 'qualifications' } : segment);
         const masked = group.replace(new RegExp(PHARMD, 'gi'), ' ');
-        const alternative = DEGREE_OR_LICENSE.test(clause) || hasAlternative(masked, phrase, OTHER_LICENSE, {
+        // "Licensed physician, nurse or pharmacist" names the others before the pharmacist.
+        const alternative = phrase.search(OTHER_LICENSE) >= 0 || DEGREE_OR_LICENSE.test(clause) || hasAlternative(masked, phrase, OTHER_LICENSE, {
           clause,
           next: clauses[position + 1] ?? segments[index + 1]?.text ?? '',
           previous: clauses[position - 1] ?? '',
@@ -353,6 +354,57 @@ export function readRole(title: string, segments: Segment[]): RoleReading {
     }
   }
   return unsure ?? { seeksPharmacist: 'no', titleSaysPharmacist: false, segment: null, reason: 'Nothing says the employer is looking for a pharmacist' };
+}
+
+// "Physician, pharmacist or nurse with five years in drug safety." One person, so the singular: "pharmacists" are colleagues or customers.
+const KIND = String.raw`(?:(?:registered|licensed|clinical|practicing|practising|qualified|certified|experienced|advanced[\s-]practice|medical|health\s?care|allied[\s-]health|retail|hospital|community|specialty|staff)\s+){0,2}`;
+const PHARMACIST = String.raw`${KIND}pharmacist(?![\w-])(?:\s*\((?:r\.?\s?ph\.?|pharm\.?\s?d\.?)\))?(?!\s+(?:tech|assist|intern|student|resident))`;
+/** "…or a bachelor's degree, advanced degree preferred": the last one has a strength of its own and is not part of the list. */
+const PROFESSION = String.raw`${KIND}(?:nurse(?:\s+practitioner)?|rn|bsn|np|aprn|physician(?:\s+(?:assistant|associate))?|pa(?:-c)?|md|do|(?:medical\s+)?doctor|dentist|surgeon|midwife|veterinarian|dietiti?an|nutritionist|social\s+worker|(?:\w+\s+)?therapist|physiotherapist|paramedic|psychologist|scientist|clinician|practitioner|professional|provider|hcp|ph\.?\s?d|(?:(?:bachelor|master)(?:['’]?s)?|doctoral|graduate|advanced|medical|nursing|scientific|related)\s+(?:degree|qualification)(?!\s+(?:is\s+)?(?:strongly\s+|highly\s+)?(?:preferred|desired|required|a\s+plus))(?:\s+(?:in|of)\s+(?:\w+\s+){0,2}\w+)?)(?![\w-])(?:\s*\([^()]{1,30}\))?`;
+const ANY_OF_THEM = String.raw`(?:${PHARMACIST}|${PROFESSION})(?:\s*(?:,\s*(?:and\/or\s+|or\s+)?|\/\s*|\s(?:and\/)?or\s+)(?:an?\s+|any\s+|other\s+|similar\s+)*(?:${PHARMACIST}|${PROFESSION})){0,8}`;
+const SUCH_AS = String.raw`(?:such\s+as|like|including|for\s+(?:example|instance),?|e\.?\s?g\.?,?|i\.?\s?e\.?,?|ex(?:\.|:))`;
+/** What the list may follow: the start of the line, a word for a qualification, or "background as a". */
+const WANTED: RegExp[] = [
+  String.raw`^\W*(?:(?:education|background|experience|qualifications?|credentials?|licen[cs]\w*|required|requirements?|preferred|minimum|degree|certifications?|training)[^:;.]{0,40}:\s*)?(?:(?:must|should)\s+be\s+|you\s+are\s+|you['’]re\s+|ideally,?\s+)?(?:either\s+)?(?:an?\s+)?(?<list>${ANY_OF_THEM})`,
+  String.raw`\b(?:candidates?|applicants?|person|hire)\s+(?:is|are|will\s+be|would\s+be|should\s+be|must\s+be|may\s+be|can\s+be)\s+(?:either\s+)?(?:an?\s+)?(?<list>${ANY_OF_THEM})`,
+  String.raw`\b(?:professional|clinician|practitioner|qualification|credential|background|degree|profession|licen[cs]e|licensure|certification|training|education|discipline)s?(?:\s+in\s+[\w-]+(?:\s+(?:and\s+|or\s+)?[\w-]+){0,3}?)?(?:\s+with\s+(?:[\w-]+\s+){0,2}experience)?(?:\s+(?:is|are))?(?:\s+(?:an?\s+)?(?:strongly\s+|highly\s+)?(?:required|preferred|desired|needed|advantage|plus))?\s*(?:\(\s*(?:${SUCH_AS}\s*)?|,?\s+${SUCH_AS}\s+)(?:an?\s+)?(?<list>${ANY_OF_THEM})`,
+  String.raw`\b(?:background|experience|work(?:ed|ing)?|train(?:ed|ing)|qualified|qualification|career|history|practice|certified)\s+(?:[\w-]+\s+){0,3}?as\s+(?:either\s+)?(?:an?\s+)?(?<list>${ANY_OF_THEM})`,
+].map((source) => new RegExp(source, 'gi'));
+/** The same list after these is about colleagues or customers: "Experience educating professionals (nurse, pharmacist)". "Candidates with a clinical background" is not. */
+const ABOUT_OTHERS = /(?<!\b(?:candidates?|applicants?|individuals?|someone|those|people)\s)\b(?:with|to|between|among|by|from|educat\w*|train|trains|engag\w*|support\w*|assist\w*|s[eo]ll\w*|call(?:s|ing)?\s+on|interact\w*|communicat\w*|collaborat\w*|partner\w*|relationships?|manag\w*|supervis\w*|lead\w*|mentor\w*|precept\w*|consult\w*|advis\w*|coach\w*|recruit\w*)\s+(?:[\w,/&'’-]+\s+){0,8}$/i;
+const LIST_ENDS = /^\s*(?:$|[.,;:)(]|[-–—]|(?:with|who|by\s+(?:training|background|profession)|background|experience|credentials?|degrees?|licen[cs]\w*|required|preferred|desired|strongly|highly|is|are|and|having|in|or|equivalent|etc)\b)/i;
+const LIKED = String.raw`(?:preferred|preferable|preferably|desired|desirable|advantage(?:ous)?|plus|bonus|asset|valued|beneficial|ideal)\b`;
+const LIKED_AFTER = new RegExp(String.raw`^(?:[\s,)(–—-]*(?:(?:is|are)\s+)?(?:an?\s+)?(?:strongly\s+|highly\s+|big\s+|definite\s+)?|[^,;.]*\b)${LIKED}`, 'i');
+const LIKED_BEFORE = /\bprefer\w*|\bideally\b|\bdesir(?:ed|able)\b|\bplus\b|\badvantage\b/i;
+
+/** The employer names a pharmacist as one of the people it would take, without a license or a PharmD in the sentence. */
+export function readBackground(segments: Segment[]): (Finding<'Accepted' | 'Preferred'> & { alone: boolean })[] {
+  const findings: (Finding<'Accepted' | 'Preferred'> & { alone: boolean })[] = [];
+  for (const segment of segments) {
+    if (segment.section === 'boilerplate' || !/\bpharmacist\b/i.test(segment.text)) continue;
+    for (const clause of clausesOf(segment.text)) {
+      // "Must be" and "the ideal candidate is" say who is wanted under any heading. The rest has to stand among the qualifications.
+      const anywhere = /^\W*must\s+be\b|\b(?:candidates?|applicants?)\s+(?:is|are|(?:will|would|should|must|may|can)\s+be)\b/i.test(clause);
+      if (!inQualifications(segment) && !anywhere) continue;
+      for (const pattern of WANTED) {
+        for (const match of clause.matchAll(pattern)) {
+          const list = match.groups!.list!;
+          const start = match.index + match[0].length - list.length;
+          const [before, after] = [clause.slice(0, start), clause.slice(start + list.length)];
+          if (!/\bpharmacist(?![\w-])/i.test(list) || !LIST_ENDS.test(after) || PEOPLE_AFTER.test(after) || ABOUT_OTHERS.test(clause.slice(0, match.index))) continue;
+          const liked = segment.section === 'preferred' || LIKED_AFTER.test(after) || LIKED_BEFORE.test(before);
+          const alone = new RegExp(`^${PHARMACIST}$`, 'i').test(list.trim());
+          // A pharmacist and nobody else is a pharmacist job, which readRole and readLicense decide. "Pharmacist background preferred" is not.
+          if ((alone && !liked) || (!liked && /\bnot\s+(?:required|necessary|mandatory|needed)\b/i.test(after))) continue;
+          findings.push({
+            status: liked ? 'Preferred' : 'Accepted', segment, sure: true, explicit: true, alone,
+            reason: alone ? 'The employer prefers a pharmacist' : liked ? 'The employer prefers one of several backgrounds, and pharmacist is one of them' : 'The employer accepts a pharmacist as one of several backgrounds',
+          });
+        }
+      }
+    }
+  }
+  return findings;
 }
 
 /** "Bachelor's degree in business, healthcare, pharmacy, finance or a related field" lists majors. It says nothing about pharmacists. */
