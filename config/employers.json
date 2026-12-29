@@ -3335,9 +3335,10 @@
             "placePattern": "/job/([^/]+)/",
             "onPage": {
               "workType": "Worker Location:\\s*(\\w+)",
-              "employment": "\\bSchedule\\s+(.{3,30}?)\\s+Scheduled Weekly Hours",
+              "employment": "(?:Employee Status:|\\bSchedule)\\s+(\\w[\\s\\S]{2,90}?)\\s+Scheduled Weekly Hours",
               "facts": [
-                "Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+"
+                "Salary \\$[\\d,.]+ - \\$[\\d,.]+ / \\w+",
+                "Work location is the remote workplace[^.]{0,60}"
               ]
             },
             "printsDate": "month first"
