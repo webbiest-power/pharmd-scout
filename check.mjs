@@ -1,74 +1,46 @@
-// How many jobs of any kind employers posted on each of the last days, and which of them mention a pharmacist or a PharmD.
-// The app's own rules are only printed next to each find. They never decide what is listed here.
+// part "list": what changed on the public list since yesterday morning.
+// part "roles": saved postings that name a pharmacist among the people they want, and what the app says about each.
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { all, openDb } from './src/db.ts';
-import { loadRegistry, sourcesOf } from './src/registry.ts';
-import { connectors } from './src/connectors/index.ts';
-import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, htmlToBlocks } from './src/html.ts';
 import { classify } from './src/classify/index.ts';
-import { placeKind } from './src/classify/places.ts';
-import { isEmployerHost } from './src/registry.ts';
-const part = process.env.PART; const SINCE = '2026-12-28'; const TODAY = '2026-12-29';
-const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)';
-const PHARM = /pharm\.?\s?-?ds?\b|doctor(?:ate)? (?:of|in) pharmacy|pharmacists?\b|\brph\b|\br\.\s?ph\b|pharmacy (?:degree|license|licensure)/i;
-const db = openDb();
-const names = Object.fromEntries(all(db, 'SELECT id, name FROM employers').map((r) => [r.id, r.name]));
-const show = async (where, employer, p) => {
-  const text = `${p.title}\n${p.description}`;
-  const result = await classify({ employer, title: p.title, description: p.description, locations: p.locations, countries: p.countries, workTypeLabel: p.workTypeLabel, employmentLabel: p.employmentLabel }, { semantic: null, ai: null });
-  console.log(`\nFIND ${where} | ${employer} | ${p.title} | posted ${p.postedOn} | ${p.locations.join('; ').slice(0, 120)} | label ${p.workTypeLabel ?? '-'} | app says ${result.decision}: ${result.reasons.join(' / ').slice(0, 200)} | ${p.url}`);
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  for (const l of lines.filter((l) => PHARM.test(l)).slice(0, 4)) { const at = l.search(PHARM); console.log(`   rx: ${l.slice(Math.max(0, at - 90), at + 110)}`); }
-  for (const l of lines.filter((l) => /remote|hybrid|telecommut|work (?:from|at) home|on-?site|virtual/i.test(l)).slice(0, 4)) { const at = l.search(/remote|hybrid|telecommut|work (?:from|at) home|on-?site|virtual/i); console.log(`   where: ${l.slice(Math.max(0, at - 80), at + 120)}`); }
-};
-if (part === 'saved') {
-  const last = all(db, 'SELECT MAX(last_seen_at) AS at FROM postings')[0].at; console.log(`SAVED data up to ${last}`);
-  for (const r of all(db, "SELECT posted_on, COUNT(*) AS n, SUM(CASE WHEN closed_at IS NULL THEN 1 ELSE 0 END) AS open FROM postings WHERE posted_on >= '2026-12-14' GROUP BY 1 ORDER BY 1")) console.log(`DAY ${r.posted_on} ${r.n} jobs read, ${r.open} still open`);
-  for (const r of all(db, "SELECT employer_id, SUM(posted_on='2026-12-21') a, SUM(posted_on='2026-12-22') b, SUM(posted_on='2026-12-23') c, SUM(posted_on='2026-12-24') d, SUM(posted_on='2026-12-25') e, SUM(posted_on='2026-12-26') f, SUM(posted_on='2026-12-27') g, SUM(posted_on='2026-12-28') h, SUM(posted_on IS NULL) u, COUNT(*) n, MAX(posted_on) m FROM postings GROUP BY 1 ORDER BY 1")) console.log(`EMPLOYER ${names[r.employer_id]} | 21:${r.a} 22:${r.b} 23:${r.c} 24:${r.d} 25:${r.e} 26:${r.f} 27:${r.g} 28:${r.h} | no date ${r.u} | all ${r.n} | newest ${r.m}`);
-  for (const r of all(db, "SELECT c.decision, COUNT(*) n FROM postings p JOIN classifications c ON c.posting_id=p.id WHERE p.posted_on IS NULL GROUP BY 1")) console.log(`NO DATE ${r.decision} ${r.n}`);
-  const byDay = {};
-  for (const r of all(db, "SELECT p.posted_on, p.title, p.description, c.decision, p.employer_id FROM postings p LEFT JOIN classifications c ON c.posting_id = p.id WHERE p.posted_on >= '2026-12-14'")) {
-    const d = (byDay[r.posted_on] ??= { read: 0, pharm: 0, remoteWords: 0, both: 0, publish: 0, review: 0 }); d.read += 1; const t = `${r.title}\n${r.description}`; const rx = PHARM.test(t); const rem = /\bremote(?:ly)?\b|work (?:from|at) home|telecommut|virtual/i.test(t);
-    if (rx) d.pharm += 1; if (rem) d.remoteWords += 1; if (rx && rem) d.both += 1; if (r.decision === 'publish') d.publish += 1; if (r.decision === 'review') d.review += 1;
-  }
-  for (const [day, d] of Object.entries(byDay).sort()) console.log(`WEEK ${day} ${JSON.stringify(d)}`);
-  let n = 0;
-  for (const r of all(db, 'SELECT * FROM postings WHERE posted_on >= ? ORDER BY posted_on DESC, employer_id', SINCE)) {
-    if (!PHARM.test(`${r.title}\n${r.description}`)) continue; n += 1;
-    await show('saved', names[r.employer_id], { title: r.title, description: r.description, locations: JSON.parse(r.locations), countries: JSON.parse(r.countries), workTypeLabel: r.work_type_label, employmentLabel: r.employment_label, postedOn: r.posted_on, url: r.url });
-  }
-  console.log(`SAVED finds ${n}`);
+import { loadSemanticMatcher } from './src/classify/semantic.ts';
+import { textToBlocks } from './src/html.ts';
+import { toSegments } from './src/classify/text.ts';
+const part = process.env.PART;
+if (part === 'list') {
+  const html = await (await fetch(`https://webbiest-power.github.io/pharmd-scout/?at=${Date.now()}`)).text();
+  const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(html)[1]); const before = JSON.parse(readFileSync('before.json', 'utf8'));
+  console.log(`ONLINE built ${data.builtAt}: ${data.jobs.length} jobs, ${data.jobs.filter((j) => j.postedOn >= '2026-12-22').length} last 7 days, ${data.status.review.length} unclear, rules ${data.status.review[0]?.result?.version}, newest ${data.meta.newestOn}`);
+  console.log(`READ ${JSON.stringify(Object.fromEntries(Object.entries(data.meta.readByDay ?? {}).slice(-12)))}`);
+  const packed = gzipSync(JSON.stringify(data)).toString('base64'); for (let at = 0; at < packed.length; at += 2000) console.log(`DATA ${packed.slice(at, at + 2000)}`);
+  for (const x of data.status.sources) if (x.enabled && x.last_status !== 'complete' && !['failed', 'blocked'].includes(x.last_status)) console.log(`PARTLY ${x.employer} | ${x.id} | ${x.last_status} | listed ${x.listed} of ${x.reported_total} | fetched ${x.details_fetched} reused ${x.details_reused} failed ${x.details_failed} deferred ${x.details_deferred} | ${x.last_error ?? ''} | ${x.last_success_at}`);
+  console.log(`SCAN ${JSON.stringify({ ...data.meta.lastScan, failed: data.meta.lastScan.failed.length })} unclear by day ${JSON.stringify(data.meta.unclearByDay ?? {})}`);
+  const now = new Map(data.jobs.map((j) => [j.url, j]));
+  for (const [url, j] of Object.entries(before.jobs)) if (!now.has(url)) console.log(`GONE ${j.employer} | ${j.title} | ${j.postedOn} | ${url}`);
+  for (const j of data.jobs) { const old = before.jobs[j.url]; if (!old) { console.log(`NEW ${j.employer} | ${j.title} | ${j.postedOn} | first seen ${j.firstSeenAt} | ${j.url}`); continue; } const changes = ['postedOn', 'title', 'degree', 'license', 'remote', 'pay', 'closesOn', 'travel'].filter((k) => JSON.stringify(old[k]) !== JSON.stringify(j[k])); if (changes.length) console.log(`CHANGED ${j.employer} | ${j.title} | ${changes.map((k) => `${k}: ${JSON.stringify(old[k])} -> ${JSON.stringify(j[k])}`).join(' ; ').slice(0, 600)} | ${j.url}`); }
+  for (const r of data.status.review) if (!before.review.includes(r.url)) console.log(`UNCLEAR ${r.employer} | ${r.title} | ${r.posted_on} | ${r.result.reasons.join(' / ')} | ${r.url}`);
 } else {
-  const turns = hostTurns(); const sources = sourcesOf(loadRegistry()).filter((s) => s.enabled && !['workday', 'smartrecruiters'].includes(s.connector) && (part === 'phenom') === (s.connector === 'phenom'));
-  const known = new Set(all(db, "SELECT source_id, key FROM listings WHERE disposition IN ('read','old','non_us','gone')").map((r) => `${r.source_id} ${r.key}`));
-  const started = Date.now(); const MINUTES = 38;
-  const work = async (given) => {
-    const source = { ...given, hosts: [...given.hosts] }; const name = names[source.employerId] ?? source.employerId;
-    const http = new PoliteClient({ allowedHosts: source.hosts, userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: source.minDelayMs ?? 1000, turns, system: source.options.system ?? '' });
-    const context = { source, http, today: TODAY, timeZone: 'America/New_York', windowDays: 30, allowLink: (url) => { const { host } = new URL(url); if (isEmployerHost(host) && !source.hosts.includes(host)) source.hosts.push(host); } };
-    try {
-      const outcome = await connectors[source.connector].list(context);
-      const dated = outcome.jobs.filter((j) => j.posted.on); const byDay = {}; for (const j of dated) if (j.posted.on >= '2026-12-21') byDay[j.posted.on.slice(5)] = (byDay[j.posted.on.slice(5)] ?? 0) + 1;
-      const fresh = outcome.jobs.filter((j) => !known.has(`${source.id} ${j.key}`) && (!j.posted.on || j.posted.on >= SINCE) && (j.posted.atLeastDaysOld ?? 0) < 5);
-      console.log(`LIST ${source.id} | ${name} | ${outcome.jobs.length} jobs, site says ${outcome.reportedTotal}, complete ${outcome.complete} | by day ${JSON.stringify(Object.fromEntries(Object.entries(byDay).sort()))} | not read by the app yet ${fresh.length}`);
-      const turn = (j) => (/remote|virtual|home|nationwide|telework/i.test(`${j.title} ${j.locationText} ${j.url}`) ? 0 : 1);
-      let read = 0, abroad = 0, recent = 0, finds = 0, failed = 0, left = 0;
-      for (const j of fresh.sort((a, b) => turn(a) - turn(b))) {
-        if (placeKind(j.locationText) === 'foreign') { abroad += 1; continue; }
-        if (Date.now() - started > MINUTES * 60000 || read >= 700) { left += 1; continue; }
-        try {
-          const raw = await connectors[source.connector].detail(context, j); read += 1; const postedOn = raw.posted.on ?? j.posted.on;
-          if (postedOn && postedOn < SINCE) continue; recent += 1;
-          const p = { title: raw.title || j.title, description: blocksToText(htmlToBlocks(raw.descriptionHtml)), locations: raw.locations, countries: raw.countries, workTypeLabel: raw.workTypeLabel, employmentLabel: raw.employmentLabel, postedOn, url: raw.url };
-          if (PHARM.test(`${p.title}\n${p.description}`)) { finds += 1; await show('fresh', name, p); }
-        } catch (e) { failed += 1; if (failed <= 2) console.log(`   ${source.id}: ${e.message}`); if (e.leaveAlone) break; }
-      }
-      if (fresh.length) console.log(`FRESH ${source.id} | opened ${read}, posted since Dec 28 ${recent}, mention pharmacy credentials ${finds}, abroad ${abroad}, failed ${failed}, not opened ${left}`);
-    } catch (e) { console.log(`LIST ${source.id} | ${name} | failed: ${e.message}`); }
-  };
-  if (part === 'phenom') {
-    // Newest first at the sites the app has not read in full.
-    const waiting = ['cvs', 'ascension', 'ssm', 'trinity', 'corewell', 'thermo', 'abbott'];
-    for (const s of sources.sort((a, b) => Number(waiting.some((w) => b.id.includes(w))) - Number(waiting.some((w) => a.id.includes(w))))) await work(s);
-  } else { const queue = [...sources]; await Promise.all(Array.from({ length: 8 }, async () => { for (let s = queue.shift(); s; s = queue.shift()) await work(s); })); }
+  const db = openDb(); const semantic = await loadSemanticMatcher();
+  const names = Object.fromEntries(all(db, 'SELECT id, name FROM employers').map((r) => [r.id, r.name]));
+  const NAME = /\bpharmacists?\b/i; const DEGREE = /\bpharmacy\b/i;
+  const PROFESSION = /\b(?:nurses?|nursing|RNs?|NPs?|physicians?|PAs?|MDs?|dietitians?|scientists?|clinicians?|veterinarians?|(?:health\s?care|medical|clinical)\s+professionals?|medicine|social workers?|therapists?|HCPs?)\b/;
+  const rows = all(db, "SELECT p.*, c.decision, c.result FROM postings p JOIN classifications c ON c.posting_id = p.id WHERE p.closed_at IS NULL AND (p.posted_on IS NULL OR p.posted_on >= '2026-11-29') AND p.description LIKE '%pharmac%'");
+  console.log(`ROWS ${rows.length} open postings from the last 30 days that contain "pharmac"`);
+  const seen = new Map(); let jobs = 0; const tally = {};
+  for (const r of rows) {
+    const result = JSON.parse(r.result); const key = `${r.decision}/${result.remote?.status}/${result.country}`; tally[key] = (tally[key] ?? 0) + 1;
+    if (/technician|\btech\b|intern\b|student|\baide\b|clerk|cashier/i.test(r.title)) continue;
+    const parts = toSegments(textToBlocks(r.description)).filter((s) => s.section !== 'boilerplate');
+    const hits = parts.filter((s) => (NAME.test(s.text) || (DEGREE.test(s.text) && PROFESSION.test(s.text))) && ['required', 'preferred', 'qualifications'].includes(s.section) || (NAME.test(s.text) && /\b(?:must be|background|seeking|looking for|experience as|prefer|required|licensed|equivalent)\b/i.test(s.text)));
+    if (!hits.length || r.decision !== 'exclude') continue;
+    // Wording, once each, whatever the job's place.
+    for (const s of hits) { const w = s.text.slice(0, 230); const at = seen.get(w); if (at) at.n += 1; else seen.set(w, { n: 1, section: s.section, employer: names[r.employer_id], where: `${result.remote?.status}/${result.country}`, reason: result.reasons.join(' / ').slice(0, 60) }); }
+    if (result.remote?.status === 'not remote' || result.country === 'foreign') continue;
+    jobs += 1;
+    console.log(`\nMISSED? ${names[r.employer_id]} | ${r.title} | posted ${r.posted_on} | ${JSON.parse(r.locations).join('; ').slice(0, 100)} | label ${r.work_type_label ?? '-'} | remote ${result.remote?.status} | ${result.reasons.join(' / ').slice(0, 120)} | ${r.url}`);
+    for (const s of hits.slice(0, 5)) { const at = Math.max(0, s.text.search(/pharmac/i)); console.log(`   [${s.section}] ${s.text.slice(Math.max(0, at - 130), at + 130)}`); }
+  }
+  console.log(`\nTALLY ${JSON.stringify(tally)}\nJOBS ${jobs} not ruled out by place, WORDINGS ${seen.size}`);
+  for (const [w, x] of [...seen].sort((a, b) => b[1].n - a[1].n).slice(0, 700)) if (PROFESSION.test(w) || /background|must be|experience as/i.test(w)) console.log(`WORDING ${x.n}x [${x.section}] ${x.where} | ${x.employer} | ${w}`);
 }
