@@ -1,0 +1,105 @@
+# Searches employers' own job sites about every six hours and puts the list on a free web page.
+# Needs a public repository, and Settings > Pages > Source set to "GitHub Actions".
+name: Skip test
+
+on:
+  push:
+    branches: [check-sites]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never two searches at once.
+concurrency:
+  group: skip-test
+  cancel-in-progress: false
+
+env:
+  # Shown to employers' sites, so they can reach you if a search causes trouble.
+  CONTACT: ${{ github.server_url }}/${{ github.repository }}
+  # Optional, and not free. Lets AI read unclear wording.
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+jobs:
+  find-jobs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the web page is turned on
+        uses: actions/configure-pages@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Bring back what earlier searches read
+        uses: actions/cache/restore@v6
+        with:
+          path: data
+          key: jobs-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: jobs-
+
+      # Exit code 2 means some employers could not be read. The page says which, so the search goes on.
+      - name: Search for up to 20 minutes
+        id: first
+        run: npm run -s scan -- --minutes 20 ${{ github.event_name == 'push' && '--if-due' || '' }} || [ $? -eq 2 ]
+      - if: steps.first.outputs.skip != 'true'
+        run: npm run -s site
+      - if: steps.first.outputs.skip != 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: first-look
+          path: site
+      - name: Put the list online
+        id: page
+        if: steps.first.outputs.skip != 'true'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: first-look
+
+      # The first time, there is far more to read than fits in 20 minutes. The page is updated twice more along the way.
+      - name: Read on for up to 100 minutes
+        id: second
+        if: steps.first.outputs.more == 'true'
+        run: npm run -s scan -- --minutes 100 || [ $? -eq 2 ]
+      - if: steps.first.outputs.more == 'true'
+        run: npm run -s site
+      - if: steps.first.outputs.more == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: longer-list
+          path: site
+      - name: Put the longer list online
+        if: steps.first.outputs.more == 'true'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: longer-list
+
+      - name: Read the rest
+        if: steps.second.outputs.more == 'true'
+        run: npm run -s scan -- --minutes 200 || [ $? -eq 2 ]
+      - if: steps.second.outputs.more == 'true'
+        run: npm run -s site
+      - if: steps.second.outputs.more == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: full-list
+          path: site
+      - name: Put the full list online
+        if: steps.second.outputs.more == 'true'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: full-list
+
+      - name: Keep what was read for the next search
+        if: always() && steps.first.outputs.skip != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: data
+          key: jobs-${{ github.run_id }}-${{ github.run_attempt }}
