@@ -270,6 +270,13 @@ describe('other hiring systems', () => {
     assert.deepEqual([judge(record({})), judge(record({ jobId: 'R-8', title: 'Store Manager' })), judge(record({ postingStatus: 'CLOSED' })), judge(record({ title: null }))], ['open', 'mismatch', 'closed', 'closed']);
     assert.throws(() => readJobPage(context({}, {}), record({ title: null }), url, 'R-7'), /Closure notice/);
   });
+  test('after an edit the words people see count, not the older ones in the search-engine data', () => {
+    const page = phenom({ title: 'Director, Medical Writing', description: '<p>PharmD preferred.</p><p>10+ years of experience</p>' }, { title: 'Executive Director, Medical Writing', description: '<p>PharmD required.</p><p>15+ years of experience</p>' });
+    const detail = readJobPage(context({}, {}), page, 'https://careers.example.org/us/en/job/R-1/Director-Medical-Writing', 'R-1');
+    assert.deepEqual([detail.requisitionId, detail.title, detail.descriptionHtml], ['R-1', 'Director, Medical Writing', '<p>PharmD preferred.</p><p>10+ years of experience</p>']);
+    // A record without a description leaves the search-engine data in charge.
+    assert.equal(readJobPage(context({}, {}), phenom({ title: 'Other words' }), 'https://careers.example.org/us/en/job/R-1/x', 'R-1').title, 'Medical Writer');
+  });
   test('the posting day printed on the page beats a later day in its search-engine data', () => {
     const read = (printed: string, printsDate?: string) => readJobPage(context({ printsDate }, {}), `<h1>Pharmacist</h1><p>${printed}</p><script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title: 'Pharmacist', datePosted: '2026-12-23', identifier: 'A1', description: '<p>License required</p>' })}</script>`, 'https://careers.example.org/job/1', null).posted.on;
     assert.equal(read('Date posted: 12/04/2026 Overtime status', 'month first'), '2026-12-04');

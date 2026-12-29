@@ -41,7 +41,7 @@
     "missed": [],
     "extra": []
   },
-  "later": "This check did not catch a bug that came to light later the same evening. At 27 career sites, new jobs were skipped for a day or more, until the site had added the data the app reads. The app now reads them right away. Claude opened the 56 jobs that were still affected. None was a match. Two of the 74 posting dates were wrong as well and are corrected.",
+  "later": "This check did not catch a bug that came to light later the same evening. At 27 career sites, new jobs were skipped for a day or more, until the site had added the data the app reads. The app now reads them right away. Claude opened the 56 jobs that were still affected. None was a match. Two of the 74 posting dates were wrong as well and are corrected. On December 29 Claude read the 916 jobs posted since Monday that name a pharmacist, a license or a pharmacy degree. None fit, as the app had said. The app did not count wording like “nurse, pharmacist or physician” until then. It does now, and that added two jobs to Unclear.",
   "newJobs": {
     "checkedAt": "2026-12-28T01:33:00Z",
     "careerSites": 27,
@@ -61,6 +61,23 @@
         "from": "2026-12-09",
         "to": "2026-12-07"
       }
+    ]
+  },
+  "monday": {
+    "checkedAt": "2026-12-29T14:00:00Z",
+    "postedSince": "2026-12-28",
+    "jobsRead": 2814,
+    "namePharmacyCredentials": 916,
+    "atWalgreensAndCvs": 868,
+    "readOneByOne": 48,
+    "matches": 0,
+    "unclear": [
+      "https://jobs.csl.com/en/jobs/associate-director-medical-affairs-varmx-en-r-296917"
+    ],
+    "newRuleTriedOn": 21313,
+    "movedToUnclear": [
+      "https://job-boards.greenhouse.io/bridgebio/jobs/5317758007",
+      "https://jobs.iqvia.com/en/jobs/R1585465-0"
     ]
   }
 }

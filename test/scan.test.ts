@@ -521,7 +521,7 @@ describe('a list that is cut short', () => {
 
 describe('careers sites built on Phenom', () => {
   const host = 'careers.example.org';
-  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string; onPage?: string[]; /** The page has no search-engine data yet. */ brandNew?: boolean }
+  interface Entry { id: string; title: string; posted: string; places?: string[]; country?: string; label?: string; category?: string | null; description?: string; onPage?: string[]; /** The page has no search-engine data yet. */ brandNew?: boolean; /** The search-engine data still has these words. */ dataBehind?: { title: string; description: string } }
   /** Behaves like the real ones: jobs that share a posting day trade places between pages, and nothing past the limit is shown. */
   class FakePhenom {
     jobs: Entry[];
@@ -562,7 +562,7 @@ describe('careers sites built on Phenom', () => {
       this.opened.push(job.id);
       const posting = { '@type': 'JobPosting', title: job.title, datePosted: '2026-12-26', identifier: { value: job.id }, description: job.description ?? '<p>Runs a store.</p>', jobLocation: (job.onPage ?? places(job)).map((place) => ({ address: { addressLocality: place.split(', ')[0], addressRegion: place.split(', ')[1], addressCountry: 'US' } })) };
       const record = { jobDetail: { data: { job: { title: job.title, postedDate: `${job.posted}T00:00:00.000+0000`, remote: job.label, reqId: job.id, description: posting.description, multi_location: places(job).map((place) => ({ city: place.split(', ')[0], state: place.split(', ')[1], country: job.country ?? 'United States' })) } } } };
-      const data = job.brandNew ? '' : `<script type="application/ld+json">${JSON.stringify(posting)}</script>`;
+      const data = job.brandNew ? '' : `<script type="application/ld+json">${JSON.stringify({ ...posting, ...job.dataBehind })}</script>`;
       return new Response(`<h1>${job.brandNew ? 'Careers' : job.title}</h1><h2>We're sorry… the job you are trying to apply for has been filled.</h2>${data}<script>phApp.ddo = ${JSON.stringify(record)};</script><a>Apply Now</a>`);
     };
     client = () => new PoliteClient({ allowedHosts: [host], userAgent: 'PharmDScout/test', minDelayMs: 0, sleep: async () => {}, fetchImpl: this.fetch as unknown as typeof fetch });
@@ -632,6 +632,20 @@ describe('careers sites built on Phenom', () => {
     await runScan(db, null as any, '2026-12-28T15:00:00Z', { makeClient: site.client });
     assert.deepEqual(seen(), [['R901', '2026-12-25', 'Required', 'Work At Home, Ohio, United States']]);
     assert.equal(all(db, 'SELECT id FROM postings').length, 2);
+  });
+  test('when an employer edits a job, the card follows at the next scan and the job keeps its date', async () => {
+    const words = (degree: string, years: string) => `<h3>Requirements</h3><ul><li>PharmD ${degree}</li><li>${years} years of experience in managed care</li><li>This is a fully remote position</li></ul>`;
+    const job = pharmacy(1, { title: 'Executive Director, Payer Relations', description: words('required', '15+') });
+    const site = new FakePhenom([store(1), job]);
+    const db = testDb(registryFor());
+    await runScan(db, null as any, '2026-12-27T15:00:00Z', { makeClient: site.client });
+    const card = () => feedAt(db).map((item) => [item.requisitionId, item.title, item.degree.status, item.experience[0]!.slice(0, 9), item.postedOn]);
+    assert.deepEqual(card(), [['R901', 'Executive Director, Payer Relations', 'Required', '15+ years', '2026-12-21']]);
+    job.dataBehind = { title: job.title, description: job.description! };
+    Object.assign(job, { title: 'Director, Payer Relations', description: words('preferred', '10+') });
+    await runScan(db, null as any, '2026-12-27T21:00:00Z', { makeClient: site.client });
+    assert.deepEqual(card(), [['R901', 'Director, Payer Relations', 'Preferred', '10+ years', '2026-12-21']]);
+    assert.equal(all(db, "SELECT id FROM postings WHERE requisition_id = 'R901'").length, 1);
   });
   test('jobs an earlier version could not open are opened as soon as pages are read in a new way', async () => {
     const site = new FakePhenom([store(1), pharmacy(1, { posted: '2026-12-26', brandNew: true })]);
