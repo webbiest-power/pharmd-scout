@@ -1,32 +1,35 @@
-// What the fixed list shows that the list before did not, and the pages of every new or changed job.
+// Phenom pages hold a posting twice: the form for search engines and the hiring system's record, which people see. Do they still say the same?
 import { readFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { all, openDb } from './src/db.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, findJobPosting, htmlToBlocks, pageText } from './src/html.ts';
-import { readJobPage, systemRecord } from './src/connectors/sitemap.ts';
-import { loadRegistry, sourcesOf } from './src/registry.ts';
+import { blocksToText, findJobPosting, htmlToBlocks, scriptObject } from './src/html.ts';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
-const html = await (await fetch(`https://webbiest-power.github.io/pharmd-scout/?at=${Date.now()}`)).text();
-const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(html)[1]); const before = JSON.parse(readFileSync('before.json', 'utf8'));
-console.log(`ONLINE built ${data.builtAt}: ${data.jobs.length} jobs, ${data.jobs.filter((j) => j.postedOn >= '2026-12-22').length} last 7 days, ${data.jobs.filter((j) => j.postedOn >= '2026-12-25').length} since Dec 25, ${data.status.review.length} unclear, rules ${data.status.review[0]?.result?.version}, newest ${data.meta.newestOn}`);
-console.log(`READ ${JSON.stringify(Object.fromEntries(Object.entries(data.meta.readByDay ?? {}).slice(-12)))}`);
-const packed = gzipSync(JSON.stringify(data)).toString('base64'); for (let at = 0; at < packed.length; at += 2000) console.log(`DATA ${packed.slice(at, at + 2000)}`);
-for (const x of data.status.sources) if (x.enabled && x.last_status !== 'complete' && !['failed', 'blocked'].includes(x.last_status)) console.log(`PARTLY ${x.employer} | ${x.id} | ${x.last_status} | listed ${x.listed} of ${x.reported_total} | fetched ${x.details_fetched} reused ${x.details_reused} failed ${x.details_failed} deferred ${x.details_deferred} | ${x.last_error ?? ''} | ${x.last_success_at}`);
-console.log(`SCAN ${JSON.stringify({ ...data.meta.lastScan, failed: data.meta.lastScan.failed.length })} unclear by day ${JSON.stringify(data.meta.unclearByDay ?? {})}`);
-const now = new Map(data.jobs.map((j) => [j.url, j]));
-for (const [url, j] of Object.entries(before.jobs)) if (!now.has(url)) console.log(`GONE ${j.employer} | ${j.title} | ${j.postedOn} | ${url}`);
-const look = [];
-for (const j of data.jobs) { const old = before.jobs[j.url]; if (!old) { look.push(['NEW', j]); continue; } const changes = ['postedOn', 'title', 'degree', 'license', 'remote', 'pay', 'closesOn', 'travel'].filter((k) => JSON.stringify(old[k]) !== JSON.stringify(j[k])); if (changes.length) { console.log(`CHANGED ${j.employer} | ${j.title} | ${changes.map((k) => `${k}: ${JSON.stringify(old[k])} -> ${JSON.stringify(j[k])}`).join(' ; ').slice(0, 600)} | ${j.url}`); if (changes.some((k) => k !== 'postedOn')) look.push(['CHANGED', j]); } }
-for (const r of data.status.review) if (!before.review.includes(r.url)) console.log(`UNCLEAR ${r.employer} | ${r.title} | ${r.posted_on} | ${r.result.reasons.join(' / ')} | ${r.url}`);
-const sources = sourcesOf(loadRegistry());
-for (const [kind, j] of look) {
-  const host = new URL(j.url).host; const source = sources.find((s) => s.hosts.includes(host)) ?? { id: '-', options: {}, hosts: [host] };
-  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
+const db = openDb();
+const phenom = new Set(all(db, "SELECT id FROM sources WHERE connector = 'phenom'").map((r) => r.id));
+const listed = JSON.parse(readFileSync('urls.json', 'utf8')).map(([, title, url]) => ({ url, title }));
+const known = new Map(all(db, 'SELECT url, source_id, posted_on FROM postings').map((r) => [r.url, r]));
+const pick = listed.filter((x) => phenom.has(known.get(x.url)?.source_id));
+// And a sample of other recent jobs, spread over the sites.
+const extra = all(db, `SELECT url, title, source_id, posted_on FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY source_id ORDER BY posted_on DESC, id) AS n FROM postings p WHERE closed_at IS NULL AND posted_on BETWEEN '2026-12-08' AND '2026-12-27') WHERE n IN (1, 40, 200)`).filter((r) => phenom.has(r.source_id) && !pick.some((p) => p.url === r.url));
+console.log(`LISTED ${pick.length} EXTRA ${extra.length}`);
+const words = (html) => blocksToText(htmlToBlocks(html)).replace(/\s+/g, ' ').trim();
+const tally = { same: 0, title: 0, text: 0, noData: 0, noRecord: 0, failed: 0 };
+const one = async ({ url, title }, kind) => {
+  const host = new URL(url).host; const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
   try {
-    const page = await http.request(j.url); const record = systemRecord(page.text); const posting = findJobPosting(page.text); const whole = pageText(page.text);
-    let text = ''; try { text = blocksToText(htmlToBlocks(readJobPage({ source, http, today: '2026-12-29', timeZone: 'America/New_York', windowDays: 30 }, page.text, j.url, null).descriptionHtml)); } catch { text = whole; }
-    console.log(`\nPAGE ${kind} ${j.requisitionId} | ${j.employer} | ${j.title} | ${j.postedOn} | first seen ${j.firstSeenAt} | PharmD ${j.degree.status} | LIC ${j.license.status}/${j.license.scope}/${(j.license.states ?? []).join(',')} | WHERE ${j.remote.scope} ${(j.remote.states ?? []).join(',')} | near ${j.remote.officeIfNearby ?? '-'} | visits ${j.remote.onsiteAtTimes ?? '-'} | PAY ${j.pay ? `${j.pay.min}-${j.pay.max}/${j.pay.unit}` : '-'} | TRAVEL ${j.travel?.maxPercent ?? (j.travel ? 'some' : '-')} | HOURS ${j.hours.map((h) => h.text).join(' ; ') || '-'} | closes ${j.closesOn ?? '-'} | ${j.locations.join('; ').slice(0, 200)} | ${j.url}`);
-    console.log(`  now: ${page.status} | dates ${posting?.datePosted ?? 'no data yet'} / ${record?.posted ?? '-'} | open ${record?.open ?? '-'} | label ${record?.workType ?? '-'}`);
-    for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) if (/pharm\.?\s?-?ds?\b|pharmacist|doctor(?:ate|al)? |licens|remote|hybrid|on-?site|in-?person|virtual|\bhome\b|\boffice\b(?! (?:suite|365))|travel|time zone|\$\s?\d|reside/i.test(line) && !/equal (?:employment )?opportunit|accommodation|cookies/i.test(line)) console.log(`   ${line.slice(0, 240)}`);
-  } catch (e) { console.log(`\nPAGE ${kind} ${j.requisitionId} | ${j.title} | ${j.url} | ${e.message}`); }
-}
+    const page = await http.request(url); const data = findJobPosting(page.text); const job = scriptObject(page.text, 'phApp.ddo')?.jobDetail?.data?.job;
+    if (!job?.description) { tally.noRecord += 1; console.log(`NO RECORD ${kind} | ${title.slice(0, 70)} | data ${Boolean(data)} | ${page.status} | ${url}`); return; }
+    if (!data) { tally.noData += 1; console.log(`NO DATA ${kind} | ${title.slice(0, 70)} | ${url}`); return; }
+    const [a, b] = [words(String(data.description ?? '')), words(String(job.description))]; const [ta, tb] = [String(data.title).trim(), String(job.title).trim()];
+    const sameTitle = ta.replace(/\s+/g, ' ').toLowerCase() === tb.replace(/\s+/g, ' ').toLowerCase(); const plain = (t) => t.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase(); const sameText = plain(a) === plain(b);
+    if (sameTitle && sameText) { tally.same += 1; return; }
+    if (!sameTitle) tally.title += 1; if (!sameText) tally.text += 1;
+    let at = 0; const [pa, pb] = [plain(a), plain(b)]; while (at < Math.min(pa.length, pb.length) && pa[at] === pb[at]) at += 1;
+    console.log(`DIFFERENT ${kind} | title ${JSON.stringify(ta.slice(0, 90))} / ${JSON.stringify(tb.slice(0, 90))} | length ${a.length} / ${b.length} | datePosted ${data.datePosted} / ${job.postedDate} ${job.dateCreated ?? ''} | ${url}`);
+    if (!sameText) console.log(`   first difference: data "${pa.slice(Math.max(0, at - 40), at + 90)}" / record "${pb.slice(Math.max(0, at - 40), at + 90)}"`);
+    for (const [name, t] of [['data', a], ['record', b]]) { const m = /\d+\+?\s*(?:or more\s+)?years[^.]{0,60}/i.exec(t); console.log(`   ${name}: ${m?.[0] ?? '-'}`); }
+  } catch (e) { tally.failed += 1; console.log(`FAILED ${kind} | ${title.slice(0, 70)} | ${e.message} | ${url}`); }
+};
+const queue = [...pick.map((x) => [x, 'listed']), ...extra.map((x) => [x, 'other'])];
+await Promise.all(Array.from({ length: 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(...next); }));
+console.log(`TALLY ${JSON.stringify(tally)}`);
