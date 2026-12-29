@@ -293,13 +293,14 @@ const recordOf = (html: string): Record<string, any> | null => {
 
 /**
  * What the page says about the job, in the form search engines use. Phenom sites add that form a day or more after a
- * job goes up. Until then their own record, which the page is drawn from, holds the same text, place and number.
+ * job goes up, and it lags behind when the employer edits the job. Their own record holds the same text, place and
+ * number, and it is what people see on the page. So its words win.
  */
 export function jobData(html: string): Record<string, any> | null {
   const data = findJobPosting(html);
-  if (data) return data;
   const job = recordOf(html);
-  if (!job || !textOrNull(job.description)) return null;
+  if (!job || !textOrNull(job.description)) return data;
+  if (data) return { ...data, title: job.title, description: job.description };
   const places = listOf(job.multi_location).filter((place) => place && typeof place === 'object');
   return {
     title: job.title, description: job.description, identifier: textOrNull(job.jobId) ?? textOrNull(job.reqId), datePosted: job.postedDate, employmentType: job.type,
