@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { all, openDb } from './src/db.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, findJobPosting, htmlToBlocks, scriptObject } from './src/html.ts';
+import { blocksToText, decodeEntities, findJobPosting, htmlToBlocks, scriptObject } from './src/html.ts';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
 const db = openDb();
 const phenom = new Set(all(db, "SELECT id FROM sources WHERE connector = 'phenom'").map((r) => r.id));
@@ -12,7 +12,8 @@ const pick = listed.filter((x) => phenom.has(known.get(x.url)?.source_id));
 // And a sample of other recent jobs, spread over the sites.
 const extra = all(db, `SELECT url, title, source_id, posted_on FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY source_id ORDER BY posted_on DESC, id) AS n FROM postings p WHERE closed_at IS NULL AND posted_on BETWEEN '2026-12-08' AND '2026-12-27') WHERE n IN (1, 40, 200)`).filter((r) => phenom.has(r.source_id) && !pick.some((p) => p.url === r.url));
 console.log(`LISTED ${pick.length} EXTRA ${extra.length}`);
-const words = (html) => blocksToText(htmlToBlocks(html)).replace(/\s+/g, ' ').trim();
+const markup = (d) => (/<\w/.test(d) ? d : decodeEntities(d)).replace(/&amp;(#x?[0-9a-f]+;)/gi, '&$1');
+const words = (html) => blocksToText(htmlToBlocks(markup(html))).replace(/\s+/g, ' ').trim();
 const tally = { same: 0, title: 0, text: 0, noData: 0, noRecord: 0, failed: 0 };
 const one = async ({ url, title }, kind) => {
   const host = new URL(url).host; const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
