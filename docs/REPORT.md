@@ -35,7 +35,7 @@ The live page changes with every search. The lists below are a copy from 9:07 AM
   https://jobs.cvshealth.com/us/en/job/R1129911/Clinical-Pharmacist-Medicaid-Prior-Authorization
 - Pharmacist PA/Appeals, UnitedHealth Group. PharmD preferred. Anywhere in the U.S. Posted Dec 29.
   https://careers.unitedhealthgroup.com/job/houston/pharmacist-pa-appeals/34088/105210169600
-- Remote Order Verification Pharmacist, Ochsner Health. PharmD preferred. Remote, states not stated, but not open to people in 14 states and D.C.. Posted Dec 29.
+- Remote Order Verification Pharmacist, Ochsner Health. PharmD preferred. Remote, states not stated, but not open to people in 14 states and DC. Posted Dec 29.
   https://careers.ochsner.org/job/new-orleans/remote-order-verification-pharmacist/47519/105212722176
 - Pharmacist Consultant, Elevance Health. PharmD preferred. Near a listed office in Puerto Rico. Posted Dec 24.
   https://careers.elevancehealth.com/pharmacist-consultant/job/9D9236CAC112B9D5271906BA4577DF20
