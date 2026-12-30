@@ -1,5 +1,5 @@
 // Why five jobs left the list, and the key lines of the new ones, from the pages as they are now.
-import { all, get, openDb } from './src/db.ts';
+import { all, openDb } from './src/db.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
 import { blocksToText, htmlToBlocks, pageText } from './src/html.ts';
 import { jobData } from './src/connectors/sitemap.ts';
@@ -12,7 +12,7 @@ const urls = {
 };
 console.log('COLUMNS', all(db, "SELECT name FROM pragma_table_info('postings')").map((r) => r.name).join(' '));
 for (const [kind, list] of Object.entries(urls)) for (const url of list) {
-  const p = get(db, 'SELECT p.*, c.decision, c.result FROM postings p LEFT JOIN classifications c ON c.posting_id = p.id WHERE p.url = ?', url);
+  const p = all(db, 'SELECT p.*, c.decision, c.result FROM postings p LEFT JOIN classifications c ON c.posting_id = p.id WHERE p.url = ?', url)[0];
   const { description, result, content_hash, ...facts } = p ?? {};
   console.log(`\n${kind.toUpperCase()} ${url}\n  saved: ${JSON.stringify(facts).slice(0, 900)}`);
   const r = result ? JSON.parse(result) : null; if (r) console.log(`  reading: ${r.decision} | ${r.reasons?.join(' / ')} | exp ${r.experience?.join(' ; ')} | remote ${JSON.stringify(r.remote)} | hours ${JSON.stringify(r.hours)} | ${r.employment} | why ${r.why}`);
