@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { config } from './config.ts';
-import { all, one, openDb, stopOnSignal, type DB } from './db.ts';
+import { all, one, openDb, stopOnSignal, type DB, type Row } from './db.ts';
 import { loadRegistry, syncRegistry } from './registry.ts';
 import { scan, ScanBusy, scanIsAlive } from './scan.ts';
 
@@ -25,6 +25,22 @@ export function whatIsDue(db: DB, now: Date, retries: number): { kind: 'scan' } 
      WHERE p.closed_at IS NULL AND (p.link_state = 'retry' OR (p.link_state = 'unchecked' AND c.decision = 'publish'))`,
   ).map((row) => row.id as string).filter((id) => !sources.includes(id));
   return sources.length + links.length > 0 ? { kind: 'retry', sources, links } : null;
+}
+
+/**
+ * For starts that come at odd times, as on GitHub, which gives about three a day. One that is an hour early is used.
+ * After a long gap, so is one that comes three hours after the last search. Two searches in a row still take
+ * about as long as two waits of six hours.
+ */
+export function shouldSearch(db: DB, now: Date): boolean {
+  if (whatIsDue(db, now, 0)?.kind === 'scan') return true;
+  const scans = all(db, "SELECT started_at, finished_at, status FROM scans WHERE trigger IN ('schedule', 'manual', 'cli') ORDER BY id DESC LIMIT 20");
+  if (scans[0]?.status === 'running') return false;
+  // One that was cut off and went on right away is one search, which began with the first part.
+  const goesOn = (scan: Row, earlier?: Row) => earlier?.status === 'interrupted' && Date.parse(scan.started_at) - Date.parse(earlier.finished_at ?? earlier.started_at) < RETRY_AFTER;
+  const [last, before = Infinity] = scans.filter((scan, index) => !goesOn(scan, scans[index + 1])).map((scan) => (now.getTime() - Date.parse(scan.started_at)) / (60 * MINUTE));
+  const wait = config.scanIntervalHours;
+  return last !== undefined && (last >= wait - 1 || (last >= wait / 2 && before >= 2 * wait - 1));
 }
 
 export function startWorker(db: DB, log: (message: string) => void = console.log): () => void {

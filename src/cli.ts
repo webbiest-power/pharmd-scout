@@ -9,14 +9,14 @@ import { insert, one, openDb, run } from './db.ts';
 import { publishedJobs, reviewQueue, sourceStatus, today } from './feed.ts';
 import { loadRegistry, syncRegistry } from './registry.ts';
 import { classifyPosting, cutOff, scan, ScanBusy } from './scan.ts';
-import { whatIsDue } from './worker.ts';
+import { shouldSearch } from './worker.ts';
 
 const HELP = `PharmD Scout commands
 
   npm run scan                              Scan every employer now
   npm run scan -- --source prime-workday    Scan one source
   npm run scan -- --minutes 20              Stop after 20 minutes. The same command continues later
-  npm run scan -- --if-due                  Do nothing unless the last search is about six hours old or was cut off
+  npm run scan -- --if-due                  Do nothing if the last search is recent. Keeps to about one every six hours
   npm run cli -- status                     Show the last scan of each source
   npm run cli -- jobs [--days 30] [--view hidden]   List matches with links
   npm run cli -- review                     Show jobs that need a person to decide
@@ -48,8 +48,8 @@ switch (command) {
   case 'scan':
   case 'links': {
     syncRegistry(db, loadRegistry());
-    // GitHub starts scheduled searches hours late and drops some. So it asks often, and this decides. An hour early is fine.
-    if (values['if-due'] && whatIsDue(db, new Date(Date.now() + 3_600_000), 0)?.kind !== 'scan') {
+    // GitHub starts few scheduled searches, and at odd times. So it is asked often, and this decides.
+    if (values['if-due'] && !shouldSearch(db, new Date())) {
       if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'skip=true\n');
       print('The last search is recent enough. Nothing to do yet.');
       break;
