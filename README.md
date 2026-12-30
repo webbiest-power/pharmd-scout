@@ -25,7 +25,7 @@ Good to know:
 
 - Anyone with the address can open the page. It asks search engines not to list it. The only thing it shows about you is your GitHub name in the address.
 - The time of the last search is at the top of the page. A job can close between two searches.
-- GitHub starts scheduled runs late and leaves many out. Asked every two hours, it searched only every 8 to 10 hours. So since December 29 it is asked every 15 minutes whether a search is due. Most of those runs end within a minute.
+- GitHub starts only about three scheduled runs a day, however often it is asked. From December 28 to 30 they came 5 to 14 hours apart. The app uses each one, unless that would mean more than about one search every six hours.
 - Unclear jobs are listed under Sources, but you cannot show or drop them there. On this version everyone can open Sources. A private page needs a server.
 - The app keeps what it has read in GitHub's cache. If GitHub clears that, the next searches build it again, and "first seen" dates start over.
 - To change the employer list, edit `config/employers.json` on GitHub. A search starts when you save. If one is already running, yours starts after it.

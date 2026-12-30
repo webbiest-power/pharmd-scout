@@ -22,7 +22,7 @@ import { createApp } from '../src/server.ts';
 import { judgePage } from '../src/verify.ts';
 import { ScanBusy } from '../src/scan.ts';
 import { one, openDb, run, setMeta } from '../src/db.ts';
-import { whatIsDue } from '../src/worker.ts';
+import { shouldSearch, whatIsDue } from '../src/worker.ts';
 import { newestOn, readByDay as readByDayOf } from '../src/feed.ts';
 import { applyFilters, fromParams, openToState, summarize, toParams, whyEmpty } from '../web/filter.js';
 import { feedAt, FakeWorkday, PHARMD_REQUIRED, runScan, TEST_REGISTRY, testDb } from './helpers.ts';
@@ -492,6 +492,42 @@ describe('schedule', () => {
     assert.equal(whatIsDue(db, new Date('2026-12-27T20:00:00Z'), 0), null);
     assert.deepEqual(whatIsDue(db, new Date('2026-12-27T21:00:00Z'), 0), { kind: 'scan' });
   });
+  describe('on a host that starts searches at odd times', () => {
+    /** Goes through the times a start is offered and returns those that led to a search. */
+    const used = (starts: string[], parts: Record<string, number> = {}) => {
+      const db = testDb();
+      return starts.filter((at) => {
+        if (!shouldSearch(db, new Date(at))) return false;
+        const later = (minutes: number) => new Date(Date.parse(at) + minutes * 60_000).toISOString();
+        // A long one is cut off after 20 minutes and goes on at once.
+        if (parts[at]) run(db, "INSERT INTO scans(trigger, started_at, finished_at, status) VALUES ('cli', ?, ?, 'interrupted'), ('cli', ?, ?, 'finished')", at, later(20), later(20.3), later(parts[at]));
+        else run(db, "INSERT INTO scans(trigger, started_at, finished_at, status) VALUES ('cli', ?, ?, 'finished')", at, later(10));
+        return true;
+      });
+    };
+    test('every start GitHub gave between December 28 and 30 is used', () => {
+      const given = ['2026-12-28T02:14:00Z', '2026-12-28T13:28:00Z', '2026-12-28T23:52:00Z', '2026-12-29T07:27:00Z', '2026-12-29T21:10:00Z', '2026-12-30T01:59:00Z', '2026-12-30T09:15:00Z'];
+      assert.deepEqual(used(given, { '2026-12-29T21:10:00Z': 26 }), given);
+    });
+    test('an early start is left out when searches have kept their time', () => {
+      const day = ['2026-12-28T03:00:00Z', '2026-12-28T09:00:00Z', '2026-12-28T12:30:00Z', '2026-12-28T13:55:00Z', '2026-12-28T14:00:00Z'];
+      assert.deepEqual(used(day), ['2026-12-28T03:00:00Z', '2026-12-28T09:00:00Z', '2026-12-28T14:00:00Z']);
+      // Right after a search nothing starts, not even after a long gap.
+      assert.deepEqual(used(['2026-12-28T03:00:00Z', '2026-12-28T17:00:00Z', '2026-12-28T19:45:00Z']), ['2026-12-28T03:00:00Z', '2026-12-28T17:00:00Z']);
+    });
+    test('with a start every 15 minutes there are no more than five searches a day', () => {
+      const week = Array.from({ length: 7 * 96 }, (_, n) => new Date(Date.parse('2026-12-28T00:08:00Z') + n * 900_000).toISOString());
+      const searches = used(week);
+      assert.ok(searches.length >= 28 && searches.length <= 35, String(searches.length));
+      assert.ok(searches.every((at, n) => n === 0 || Date.parse(at) - Date.parse(searches[n - 1]!) >= 3 * 3_600_000));
+    });
+    test('one that is still running is left alone', () => {
+      const db = testDb();
+      run(db, "INSERT INTO scans(trigger, started_at) VALUES ('cli', '2026-12-28T08:00:00Z')");
+      setMeta(db, 'scan_sign_of_life', '2026-12-28T14:55:00Z');
+      assert.equal(shouldSearch(db, new Date('2026-12-28T15:00:00Z')), false);
+    });
+  });
   test('failed sources are tried again after a pause, a limited number of times', async () => {
     const db = testDb();
     const site = new FakeWorkday([]);
@@ -602,7 +638,7 @@ describe('a scan that was cut off', () => {
       rmSync(folder, { recursive: true, force: true });
     }
   });
-  test('on GitHub, a scheduled run only searches when the last search is about six hours old or was cut off', async () => {
+  test('on GitHub, a scheduled run only searches when that keeps to about one search every six hours, or the last one was cut off', async () => {
     const silent = createServer();
     silent.on('connect', () => {}); // Never answers, so a search that does start is stopped by its time limit.
     await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
@@ -610,12 +646,12 @@ describe('a scan that was cut off', () => {
     const folder = mkdtempSync(join(tmpdir(), 'scout-due-'));
     const output = join(folder, 'output');
     const file = join(folder, 'scout.db');
-    const answer = async (hoursAgo: number, status: string) => {
+    const answer = async (hoursAgo: number, status: string, before = hoursAgo + 6) => {
       const db = openDb(file);
-      const started = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+      const [started, earlier] = [hoursAgo, before].map((hours) => new Date(Date.now() - hours * 3_600_000).toISOString());
       run(db, 'DELETE FROM source_scans');
       run(db, 'DELETE FROM scans');
-      run(db, "INSERT INTO scans(trigger, started_at, finished_at, status) VALUES ('cli', ?, ?, ?)", started, started, status);
+      run(db, "INSERT INTO scans(trigger, started_at, finished_at, status) VALUES ('cli', ?, ?, 'finished'), ('cli', ?, ?, ?)", earlier!, earlier!, started!, started!, status);
       db.close();
       writeFileSync(output, '');
       const child = spawn('npm run -s scan -- --source prime-workday --minutes 0.04 --if-due', {
@@ -629,6 +665,7 @@ describe('a scan that was cut off', () => {
       assert.equal(await answer(2, 'finished'), 'skip=true');
       assert.equal(await answer(4.8, 'finished_with_problems'), 'skip=true');
       assert.equal(await answer(5.2, 'finished_with_problems'), 'more=true', 'due');
+      assert.equal(await answer(4.8, 'finished', 11.5), 'more=true', 'the search before came late');
       assert.equal(await answer(0.5, 'interrupted'), 'more=true', 'the rest is still to be read');
     } finally {
       silent.closeAllConnections();
