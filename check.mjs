@@ -1,32 +1,29 @@
-// What the fixed list shows that the list before did not, and the pages of every new or changed job.
-import { readFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+// Why five jobs left the list, and the key lines of the new ones, from the pages as they are now.
+import { all, get, openDb } from './src/db.ts';
 import { PoliteClient, hostTurns } from './src/http.ts';
-import { blocksToText, findJobPosting, htmlToBlocks, pageText } from './src/html.ts';
-import { readJobPage, systemRecord } from './src/connectors/sitemap.ts';
-import { loadRegistry, sourcesOf } from './src/registry.ts';
+import { blocksToText, htmlToBlocks, pageText } from './src/html.ts';
+import { jobData } from './src/connectors/sitemap.ts';
+import { judgePage } from './src/verify.ts';
 const agent = 'PharmDScout/0.1 (personal job search app; +https://github.com/webbiest-power/pharmd-scout)'; const turns = hostTurns();
-const html = await (await fetch(`https://webbiest-power.github.io/pharmd-scout/?at=${Date.now()}`)).text();
-const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(html)[1]); const before = JSON.parse(readFileSync('before.json', 'utf8'));
-console.log(`ONLINE built ${data.builtAt}: ${data.jobs.length} jobs, ${data.jobs.filter((j) => j.postedOn >= '2026-12-23').length} last 7 days, ${data.jobs.filter((j) => j.postedOn >= '2026-12-28').length} since Dec 28, ${data.status.review.length} unclear, rules ${data.status.review[0]?.result?.version}, newest ${data.meta.newestOn}`);
-console.log(`READ ${JSON.stringify(Object.fromEntries(Object.entries(data.meta.readByDay ?? {}).slice(-12)))}`);
-const packed = gzipSync(JSON.stringify(data)).toString('base64'); for (let at = 0; at < packed.length; at += 2000) console.log(`DATA ${packed.slice(at, at + 2000)}`);
-for (const x of data.status.sources) if (x.enabled && x.last_status !== 'complete' && !['failed', 'blocked'].includes(x.last_status)) console.log(`PARTLY ${x.employer} | ${x.id} | ${x.last_status} | listed ${x.listed} of ${x.reported_total} | fetched ${x.details_fetched} reused ${x.details_reused} failed ${x.details_failed} deferred ${x.details_deferred} | ${x.last_error ?? ''} | ${x.last_success_at}`);
-console.log(`SCAN ${JSON.stringify({ ...data.meta.lastScan, failed: data.meta.lastScan.failed.length })} unclear by day ${JSON.stringify(data.meta.unclearByDay ?? {})}`);
-const now = new Map(data.jobs.map((j) => [j.url, j]));
-for (const [url, j] of Object.entries(before.jobs)) if (!now.has(url)) console.log(`GONE ${j.employer} | ${j.title} | ${j.postedOn} | ${url}`);
-const look = [];
-for (const j of data.jobs) { const old = before.jobs[j.url]; if (!old) { look.push(['NEW', j]); continue; } const changes = ['postedOn', 'title', 'degree', 'license', 'remote', 'pay', 'closesOn', 'travel'].filter((k) => JSON.stringify(old[k]) !== JSON.stringify(j[k])); if (changes.length) { console.log(`CHANGED ${j.employer} | ${j.title} | ${changes.map((k) => `${k}: ${JSON.stringify(old[k])} -> ${JSON.stringify(j[k])}`).join(' ; ').slice(0, 600)} | ${j.url}`); if (changes.some((k) => k !== 'postedOn')) look.push(['CHANGED', j]); } }
-for (const r of data.status.review) if (!before.review.includes(r.url)) console.log(`UNCLEAR ${r.employer} | ${r.title} | ${r.posted_on} | ${r.result.reasons.join(' / ')} | ${r.url}`);
-const sources = sourcesOf(loadRegistry());
-for (const [kind, j] of look) {
-  const host = new URL(j.url).host; const source = sources.find((s) => s.hosts.includes(host)) ?? { id: '-', options: {}, hosts: [host] };
-  const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
+const db = openDb();
+const urls = {
+  gone: ['https://jobs.ascension.org/us/en/job/AHEAHUUS33212EXTERNALENUS/Senior-Director-Infusion-Pharmacy-Operations', 'https://careers.cencora.com/us/en/job/R2620955/Managing-Consultant-Health-System-Specialty-Pharmacy', 'https://careers.unitedhealthgroup.com/job/eden-prairie/ceo-cps-solutions/34088/104943858416', 'https://www.kaiserpermanentejobs.org/job/renton/pharmacist-i-tpt/641/105176840592', 'https://www.kaiserpermanentejobs.org/job/renton/pharmacist-i-tpt/641/105176840560'],
+  fresh: ['https://careers.unitedhealthgroup.com/job/houston/pharmacist-pa-appeals/34088/105210169600', 'https://careers.humana.com/us/en/job/R-441198/Retail-Pharmacy-Clinical-Services-Lead', 'https://careers.ochsner.org/job/new-orleans/remote-order-verification-pharmacist/47519/105212722176', 'https://jobs.walgreens.com/en/job/tennessee/hybrid-pharmacist-retail-remote-tn/1242/105220246064', 'https://careers.cencora.com/us/en/job/R2613263/Managing-Director-CGT-Health-Systems-Market-Solutions'],
+};
+console.log('COLUMNS', all(db, "SELECT name FROM pragma_table_info('postings')").map((r) => r.name).join(' '));
+for (const [kind, list] of Object.entries(urls)) for (const url of list) {
+  const p = get(db, 'SELECT p.*, c.decision, c.result FROM postings p LEFT JOIN classifications c ON c.posting_id = p.id WHERE p.url = ?', url);
+  const { description, result, content_hash, ...facts } = p ?? {};
+  console.log(`\n${kind.toUpperCase()} ${url}\n  saved: ${JSON.stringify(facts).slice(0, 900)}`);
+  const r = result ? JSON.parse(result) : null; if (r) console.log(`  reading: ${r.decision} | ${r.reasons?.join(' / ')} | exp ${r.experience?.join(' ; ')} | remote ${JSON.stringify(r.remote)} | hours ${JSON.stringify(r.hours)} | ${r.employment} | why ${r.why}`);
+  for (const e of [...(r?.evidence?.qualification ?? []), ...(r?.evidence?.remote ?? [])]) console.log(`    ${e.proves ?? 'remote'}: ${e.text}`);
+  const host = new URL(url).host; const http = new PoliteClient({ allowedHosts: [host], userAgent: agent, attempts: 2, timeoutMs: 60000, minDelayMs: 1500, turns });
   try {
-    const page = await http.request(j.url); const record = systemRecord(page.text); const posting = findJobPosting(page.text); const whole = pageText(page.text);
-    let text = ''; try { text = blocksToText(htmlToBlocks(readJobPage({ source, http, today: '2026-12-30', timeZone: 'America/New_York', windowDays: 30 }, page.text, j.url, null).descriptionHtml)); } catch { text = whole; }
-    console.log(`\nPAGE ${kind} ${j.requisitionId} | ${j.employer} | ${j.title} | ${j.postedOn} | first seen ${j.firstSeenAt} | PharmD ${j.degree.status} | LIC ${j.license.status}/${j.license.scope}/${(j.license.states ?? []).join(',')} | WHERE ${j.remote.scope} ${(j.remote.states ?? []).join(',')} | near ${j.remote.officeIfNearby ?? '-'} | visits ${j.remote.onsiteAtTimes ?? '-'} | PAY ${j.pay ? `${j.pay.min}-${j.pay.max}/${j.pay.unit}` : '-'} | TRAVEL ${j.travel?.maxPercent ?? (j.travel ? 'some' : '-')} | HOURS ${j.hours.map((h) => h.text).join(' ; ') || '-'} | closes ${j.closesOn ?? '-'} | ${j.locations.join('; ').slice(0, 200)} | ${j.url}`);
-    console.log(`  now: ${page.status} | dates ${posting?.datePosted ?? 'no data yet'} / ${record?.posted ?? '-'} | open ${record?.open ?? '-'} | label ${record?.workType ?? '-'}`);
-    for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) if (/pharm\.?\s?-?ds?\b|pharmacist|doctor(?:ate|al)? |licens|remote|hybrid|on-?site|in-?person|virtual|\bhome\b|\boffice\b(?! (?:suite|365))|travel|time zone|\$\s?\d|reside/i.test(line) && !/equal (?:employment )?opportunit|accommodation|cookies/i.test(line)) console.log(`   ${line.slice(0, 240)}`);
-  } catch (e) { console.log(`\nPAGE ${kind} ${j.requisitionId} | ${j.title} | ${j.url} | ${e.message}`); }
+    const page = await http.request(url); const text = pageText(page.text); const data = jobData(page.text);
+    const verdict = p ? judgePage({ requisitionId: p.requisition_id, title: p.title, url, listingKey: null }, { status: page.status, finalUrl: page.finalUrl ?? page.url ?? url, text: page.text }) : null;
+    console.log(`  now: ${page.status} | final ${page.finalUrl ?? page.url ?? '?'} | data title ${data?.title ?? '-'} | verdict ${JSON.stringify(verdict)} | apply words ${(text.match(/apply (?:now|today|online)|submit interest|apply for/gi) ?? []).slice(0, 4).join(', ')}`);
+    const notice = /[^.\n]{0,80}(?:no longer (?:available|accepting|open)|has been filled|been closed|position is closed|job is closed|not found|expired)[^.\n]{0,60}/i.exec(text); console.log(`  notice: ${notice?.[0]?.trim() ?? '-'}`);
+    if (kind === 'fresh') { const lines = (data?.description ? blocksToText(htmlToBlocks(String(data.description))) : text).split('\n').map((l) => l.trim()).filter(Boolean); for (const l of lines) if (/remote|home|telecommut|hybrid|reside|not eligible|schedule|shift|hours|weekend|years|licens|travel|on-?site/i.test(l)) console.log(`   ${l.slice(0, 330)}`); }
+  } catch (e) { console.log(`  now: ${e.name} ${e.message} ${e.status ?? ''}`); }
 }
+console.log('\nSCANS'); for (const s of all(db, "SELECT * FROM scans WHERE started_at >= '2026-12-29' ORDER BY id")) console.log(JSON.stringify(s).slice(0, 300));
