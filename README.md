@@ -6,7 +6,7 @@ It is set up for 132 employers: insurers, pharmacy benefit managers, drug makers
 
 ## Free ways to run it
 
-- **GitHub.** Searches by itself about every six hours and gives you a web page that opens on your phone. Your computer can stay off. The page and the code are public. It reads 83 of the 132 employers.
+- **GitHub.** Searches by itself about three times a day and gives you a web page that opens on your phone. Your computer can stay off. The page and the code are public. It reads 83 of the 132 employers.
 - **Your own computer.** Free, private, and has every feature. It searches only while the computer is on. It may also reach the other 49 employers. That has not been tried yet.
 
 ## Run it free on GitHub
