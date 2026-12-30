@@ -15,7 +15,7 @@ import { STATES, statesInLabel } from './places.ts';
  * Raise this when the rules change. Stored descriptions are then read again without contacting employers. Raise it too
  * when pages are read in a new way: every site is then visited again, and jobs it could not open before are opened.
  */
-export const RULES_VERSION = 'rules-16';
+export const RULES_VERSION = 'rules-17';
 
 export type View = 'pharmacist' | 'hidden' | 'eligible';
 export type Decision = 'publish' | 'review' | 'exclude';

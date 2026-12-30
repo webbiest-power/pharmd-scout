@@ -100,7 +100,7 @@ export function placeLabel(remote) {
 }
 
 const hoursLabel = ({ zones, preferred, atFirst }) =>
-  `${zones.length > 0 ? `${listOf(zones, 'or')} time ${preferred ? 'preferred' : 'hours'}` : preferred ? 'Preferred working hours' : 'Set working hours'}${atFirst ? ' at first' : ''}`;
+  `${zones.length >= 4 ? 'Hours follow your time zone' : zones.length > 0 ? `${listOf(zones, 'or')} time ${preferred ? 'preferred' : 'hours'}` : preferred ? 'Preferred working hours' : 'Set working hours'}${atFirst ? ' at first' : ''}`;
 
 /** Restrictions worth a warning before someone spends time on the posting. */
 export function stickersFor(job, today) {

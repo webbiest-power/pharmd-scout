@@ -131,7 +131,7 @@ export interface Hours {
 const ZONE_NAME = /\b(?:eastern|central|mountain|pacific)\s+(?:(?:standard|daylight)\s+)?(?:time|hours|business\s+hours|zone|tz|schedule|shift)\b|\btime\s+zones?\b/i;
 /** Codes such as EST count only in capitals and next to a clock time, the word "hours" or a preference. */
 const ZONE_CODE = /\d\s?(?:[aApP]\.?[mM]\.?)?\s?\(?\b(?:E[SD]?T|C[SD]?T|M[SD]?T|P[SD]?T)\b|\b(?:E[SD]?T|C[SD]?T|M[SD]?T|P[SD]?T)\s+(?:business\s+)?(?:hours|time)\b|\bpreference\s+for\s+(?:E[SD]?T|C[SD]?T|M[SD]?T|P[SD]?T)\b/;
-const NAMES_A_ZONE = /\b(eastern|central|mountain|pacific)\b(?=(?:\s*(?:,|\/|&|\bor\b|\band\b)+\s*(?:eastern|central|mountain|pacific)\b)*\s+(?:(?:standard|daylight)\s+)?(?:time|hours|business|zone|tz|schedule|shift)\b)/gi;
+const NAMES_A_ZONE = /\b(eastern|central|mountain|pacific)\b(?=(?:(?:\s*(?:,|\/|&|\bor\b|\band\b))+\s*(?:eastern|central|mountain|pacific)\b)*\s+(?:(?:standard|daylight)\s+)?(?:time|hours|business|zone|tz|schedule|shift)\b)/gi;
 const ZONES: Record<string, string> = { E: 'Eastern', C: 'Central', M: 'Mountain', P: 'Pacific', G: 'GMT' };
 
 const zonesIn = (text: string): string[] =>

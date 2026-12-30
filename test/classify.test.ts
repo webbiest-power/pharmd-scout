@@ -294,6 +294,10 @@ describe('facts', () => {
     const result = await read('# Requirements\n- PharmD required\n- 3+ years of managed care experience\n# Schedule\n- Must work 8am to 5pm Eastern time');
     assert.match(result.hours[0]!.text, /Eastern/);
     assert.match(result.experience[0]!, /3\+ years/);
+    const zones = async (line: string) => (await read(`# Requirements\n- PharmD required\n- ${line}`)).hours[0]?.zones;
+    assert.deepEqual(await zones('Work hours are 8 AM to 5 PM for Eastern, Central, and Mountain Time Zones, or 9 AM to 6 PM for the Pacific Time Zone'), ['Eastern', 'Central', 'Mountain', 'Pacific']);
+    assert.deepEqual(await zones('Hours are 8 to 5 in the Eastern, Central or Mountain time zone'), ['Eastern', 'Central', 'Mountain']);
+    assert.deepEqual(await zones('Must work Central/Mountain time'), ['Central', 'Mountain']);
   });
 });
 
